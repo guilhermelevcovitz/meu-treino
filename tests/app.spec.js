@@ -440,3 +440,89 @@ test('botão de tema usa ícones Lucide de sol e lua e alterna o tema', async ({
   await expect(button).toHaveAttribute('aria-label', 'Ativar modo escuro');
   expect(await page.evaluate(() => localStorage.getItem('meuTreinoTheme'))).toBe('light');
 });
+
+
+test('logo vetorizado preserva as três peças pretas e as duas pontas azuis separadas', async ({ page }) => {
+  const response = await page.request.get(new URL('./assets/img/meu-treino-logo.svg', page.url()).toString());
+  expect(response.ok()).toBeTruthy();
+  const source = await response.text();
+  expect((source.match(/class="black-piece"/g) || []).length).toBe(3);
+  expect((source.match(/class="blue-piece"/g) || []).length).toBe(2);
+  await expect(page.locator('header .brandLogo')).toHaveAttribute('src', './assets/img/meu-treino-logo.svg');
+});
+
+
+test('substitui treino em andamento pelos dois caminhos sem usar confirmação nativa', async ({ page }) => {
+  const nativeDialogs = [];
+  page.on('dialog', async dialog => {
+    nativeDialogs.push({ type: dialog.type(), message: dialog.message() });
+    await dialog.dismiss();
+  });
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [
+      { id: 801, name: 'Ficha A', archived: false, exercises: [{ id: 811, name: 'Supino reto', notes: '' }] },
+      { id: 802, name: 'Ficha B', archived: false, exercises: [{ id: 812, name: 'Agachamento', notes: '' }] }
+    ],
+    sessions: [],
+    activities: [],
+    activityCatalog: [],
+    exercises: [
+      { id: 811, name: 'Supino reto', notes: '' },
+      { id: 812, name: 'Agachamento', notes: '' }
+    ],
+    weights: {}
+  })));
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+
+  // Primeiro entrypoint: iniciar pela tela da ficha A.
+  await page.locator('#routines [data-routine-id="801"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+  await expect(page.locator('#page-workout')).toBeVisible();
+  await expect(page.locator('#workoutTitle')).toHaveText('Ficha A');
+
+  // Segundo entrypoint: tentar iniciar a ficha B pelo atalho do Menu.
+  await page.locator('#tab-home').click();
+  await page.locator('#quickStartWorkoutBtn').click();
+  await page.locator('#workoutPickerDialog [data-routine-id="802"]').click();
+  const replaceDialog = page.locator('#replaceWorkoutDialog');
+  await expect(replaceDialog).toBeVisible();
+  await expect(replaceDialog).toContainText('Ficha A');
+  await expect(replaceDialog).toContainText('Ficha B');
+
+  // Cancelar mantém o rascunho original e retorna ao treino atual.
+  await replaceDialog.getByRole('button', { name: /Manter treino atual/ }).click();
+  await expect(replaceDialog).not.toBeVisible();
+  await expect(page.locator('#page-workout')).toBeVisible();
+  await expect(page.locator('#workoutTitle')).toHaveText('Ficha A');
+  let draft = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoWorkoutDraftV1')));
+  expect(draft.workout.routineId).toBe(801);
+
+  // Confirmar a substituição pelo atalho inicia a ficha B, sem perder o fluxo.
+  await page.locator('#tab-home').click();
+  await page.locator('#quickStartWorkoutBtn').click();
+  await page.locator('#workoutPickerDialog [data-routine-id="802"]').click();
+  await expect(replaceDialog).toBeVisible();
+  await replaceDialog.getByRole('button', { name: /Descartar e iniciar novo/ }).click();
+  await expect(page.locator('#page-workout')).toBeVisible();
+  await expect(page.locator('#workoutTitle')).toHaveText('Ficha B');
+  draft = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoWorkoutDraftV1')));
+  expect(draft.workout.routineId).toBe(802);
+
+  // Terceiro início: substituir pela ação dentro da tela de outra ficha.
+  await page.locator('#tab-exercises').click();
+  await page.locator('#routines [data-routine-id="801"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+  await expect(replaceDialog).toBeVisible();
+  await expect(replaceDialog).toContainText('Ficha B');
+  await expect(replaceDialog).toContainText('Ficha A');
+  await replaceDialog.getByRole('button', { name: /Descartar e iniciar novo/ }).click();
+  await expect(page.locator('#page-workout')).toBeVisible();
+  await expect(page.locator('#workoutTitle')).toHaveText('Ficha A');
+
+  draft = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoWorkoutDraftV1')));
+  expect(draft.workout.routineId).toBe(801);
+  const sessions = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')).sessions);
+  expect(sessions).toHaveLength(0);
+  expect(nativeDialogs).toEqual([]);
+});

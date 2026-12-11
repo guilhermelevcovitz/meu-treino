@@ -94,6 +94,23 @@
   <div id="workoutPickerList" class="workoutPickerList"></div>
   <button type="button" class="secondary full pickerCancel" onclick="closeWorkoutPicker()">Cancelar</button>
 </dialog>
+<dialog id="replaceWorkoutDialog" class="workoutPickerDialog workoutReplaceDialog" aria-labelledby="replaceWorkoutTitle">
+  <div class="workoutPickerHeader">
+    <div>
+      <h2 id="replaceWorkoutTitle">Iniciar outro treino?</h2>
+      <p>Há um treino não finalizado. O rascunho atual será substituído; os treinos já salvos no histórico serão mantidos.</p>
+    </div>
+  </div>
+  <div class="replaceWorkoutSummary">
+    <div><span>Treino atual</span><strong id="replaceWorkoutCurrentName"></strong></div>
+    <div class="replaceWorkoutArrow" aria-hidden="true">↓</div>
+    <div><span>Novo treino</span><strong id="replaceWorkoutNextName"></strong></div>
+  </div>
+  <div class="replaceWorkoutActions">
+    <button type="button" class="secondary" id="cancelReplaceWorkoutBtn" onclick="cancelReplaceWorkout()">Manter treino atual</button>
+    <button type="button" id="confirmReplaceWorkoutBtn" onclick="confirmReplaceWorkout()">Descartar e iniciar novo</button>
+  </div>
+</dialog>
 <nav class="tabs" aria-label="Navegação principal">
   <button id="tab-home" class="active" onclick="showPage('home')" aria-label="Menu">
     <span class="tabIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="m3.5 10 8.5-7 8.5 7v10.5H14v-6h-4v6H3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>

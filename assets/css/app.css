@@ -794,3 +794,63 @@ html[data-theme="light"] .themeIcon [data-theme-icon="light"],
 html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   display:block;
 }
+
+
+/* Confirmação interna para substituir um rascunho de treino */
+.workoutReplaceDialog {
+  max-height:min(82dvh,620px);
+}
+
+.replaceWorkoutSummary {
+  display:grid;
+  gap:9px;
+  padding:13px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--bg);
+}
+
+.replaceWorkoutSummary>div:not(.replaceWorkoutArrow) {
+  display:grid;
+  gap:3px;
+}
+
+.replaceWorkoutSummary span {
+  color:var(--muted);
+  font-size:11px;
+  font-weight:650;
+}
+
+.replaceWorkoutSummary strong {
+  color:var(--text);
+  font-size:15px;
+  line-height:1.25;
+}
+
+.replaceWorkoutArrow {
+  color:var(--accent);
+  font-size:18px;
+  line-height:1;
+  padding-left:3px;
+}
+
+.replaceWorkoutActions {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+  margin-top:16px;
+}
+
+.replaceWorkoutActions button {
+  min-width:0;
+  min-height:48px;
+  padding:10px 9px;
+  font-size:13px;
+  line-height:1.2;
+}
+
+@media(max-width:380px) {
+  .replaceWorkoutActions {
+    grid-template-columns:1fr;
+  }
+}

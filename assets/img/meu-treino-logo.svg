@@ -1,10 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Halter diagonal">
-  <rect width="64" height="64" rx="15" fill="#ffffff"/>
-  <g transform="rotate(-27 32 32)">
-    <rect x="7" y="25" width="6" height="14" rx="3" fill="#2867e8"/>
-    <rect x="14" y="17" width="10" height="30" rx="5" fill="#202833"/>
-    <rect x="22" y="28" width="20" height="8" rx="2" fill="#202833"/>
-    <rect x="40" y="17" width="10" height="30" rx="5" fill="#202833"/>
-    <rect x="51" y="25" width="6" height="14" rx="3" fill="#2867e8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="570" height="570" viewBox="0 0 570 570" role="img" aria-label="Halter diagonal da marca Meu Treino">
+  <rect width="570" height="570" rx="72" fill="#f9f9fb"/>
+  <g fill="#191e25">
+    <path class="black-piece" d="M 164.0,241.0 L 143.0,250.0 L 136.0,257.0 L 133.0,265.0 L 133.0,275.0 L 195.0,419.0 L 203.0,428.0 L 212.0,432.0 L 221.0,432.0 L 245.0,422.0 L 250.0,417.0 L 254.0,407.0 L 253.0,397.0 L 191.0,253.0 L 185.0,246.0 L 178.0,242.0 Z"/>
+    <path class="black-piece" d="M 373.0,163.0 L 350.0,172.0 L 344.0,178.0 L 340.0,188.0 L 341.0,199.0 L 367.0,257.0 L 402.0,342.0 L 408.0,349.0 L 415.0,353.0 L 431.0,353.0 L 446.0,347.0 L 455.0,341.0 L 460.0,331.0 L 460.0,320.0 L 398.0,175.0 L 393.0,169.0 L 387.0,165.0 L 381.0,163.0 Z"/>
+    <path class="black-piece" d="M 346.0,254.0 L 230.0,300.0 L 247.0,341.0 L 251.0,342.0 L 363.0,297.0 L 363.0,293.0 Z"/>
+  </g>
+  <g fill="#0461bb">
+    <path class="blue-piece" d="M 115.0,296.0 L 104.0,303.0 L 98.0,313.0 L 96.0,320.0 L 96.0,329.0 L 105.0,352.0 L 131.0,409.0 L 138.0,416.0 L 149.0,421.0 L 162.0,421.0 L 169.0,419.0 L 174.0,416.0 L 173.0,410.0 L 137.0,328.0 L 136.0,323.0 L 123.0,295.0 L 121.0,294.0 Z"/>
+    <path class="blue-piece" d="M 424.0,180.0 L 420.0,183.0 L 420.0,186.0 L 470.0,301.0 L 478.0,300.0 L 486.0,295.0 L 492.0,289.0 L 496.0,280.0 L 496.0,267.0 L 465.0,194.0 L 457.0,185.0 L 449.0,180.0 L 442.0,178.0 L 431.0,178.0 Z"/>
   </g>
 </svg>

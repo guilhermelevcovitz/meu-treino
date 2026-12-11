@@ -160,7 +160,7 @@ document.getElementById('workoutPickerDialog').addEventListener('click',event=>{
 document.getElementById('workoutPickerDialog').addEventListener('close',()=>{
   const target=workoutPickerReturnFocus;
   workoutPickerReturnFocus=null;
-  if(target?.isConnected)target.focus({preventScroll:true});
+  if(target?.isConnected&&!document.querySelector('dialog[open]'))target.focus({preventScroll:true});
 });
 function quickRegisterActivity(){
   showPage('exercises');
@@ -170,38 +170,119 @@ function quickRegisterWeight(){
   showPage('weight');
   document.getElementById('weightValue')?.focus({preventScroll:true});
 }
+let pendingWorkoutRoutine=null;
+let workoutDraftResumePromptHandled=false;
+function readSavedWorkoutDraft(){
+  const raw=localStorage.getItem(DRAFT_KEY);
+  if(!raw)return null;
+  try{
+    const draft=JSON.parse(raw);
+    if(!draft?.workout||!Array.isArray(draft.workout.exercises))throw new Error('Rascunho inválido');
+    const routine=db.routines.find(item=>String(item.id)===String(draft.workout.routineId));
+    if(!routine){clearWorkoutDraft();return null}
+    return {draft,routine};
+  }catch(error){
+    clearWorkoutDraft();
+    return null;
+  }
+}
 function beginWorkout(routineToStart=null){
   const targetRoutine=routineToStart||currentRoutine;
   if(!targetRoutine||!Array.isArray(targetRoutine.exercises)||!targetRoutine.exercises.length){
     toast('Adicione exercícios à rotina primeiro');
     return;
   }
-  if(workout){
-    if(!confirm('Há um treino em andamento. Descartar esse rascunho e iniciar outro?'))return;
-    workout=null;
-    clearWorkoutDraft();
+  if(!workout){
+    workoutDraftResumePromptHandled=true;
+    const saved=readSavedWorkoutDraft();
+    if(saved){
+      workout=saved.draft.workout;
+      currentRoutine=saved.routine;
+      refMode=saved.draft.refMode||'exercise';
+    }
   }
+  if(workout){
+    openReplaceWorkoutDialog(targetRoutine);
+    return;
+  }
+  startWorkoutNow(targetRoutine);
+}
+function openReplaceWorkoutDialog(targetRoutine){
+  const dialog=document.getElementById('replaceWorkoutDialog');
+  if(!dialog)return;
+  pendingWorkoutRoutine=targetRoutine;
+  document.getElementById('replaceWorkoutCurrentName').textContent=workout?.routineName||'Treino em andamento';
+  document.getElementById('replaceWorkoutNextName').textContent=targetRoutine.name;
+  dialog.showModal();
+  document.getElementById('cancelReplaceWorkoutBtn')?.focus();
+}
+function cancelReplaceWorkout(){
+  pendingWorkoutRoutine=null;
+  const dialog=document.getElementById('replaceWorkoutDialog');
+  if(dialog?.open)dialog.close();
+  if(workout&&currentRoutine){
+    document.getElementById('workoutTitle').textContent=workout.routineName;
+    document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);
+    showPage('workout');
+    renderWorkout();
+  }
+}
+function confirmReplaceWorkout(){
+  const targetRoutine=pendingWorkoutRoutine;
+  pendingWorkoutRoutine=null;
+  const dialog=document.getElementById('replaceWorkoutDialog');
+  if(dialog?.open)dialog.close();
+  if(!targetRoutine)return;
+  const latestRoutine=db.routines.find(item=>String(item.id)===String(targetRoutine.id)&&!item.archived);
+  if(!latestRoutine){toast('Esta ficha não está mais disponível');return}
+  startWorkoutNow(latestRoutine);
+}
+function startWorkoutNow(targetRoutine){
   currentRoutine=targetRoutine;
   workout={
     id:Date.now(),
     routineId:currentRoutine.id,
     routineName:currentRoutine.name,
     startedAt:new Date().toISOString(),
-    exercises:currentRoutine.exercises.map(e=>({
-      exerciseId:e.id,
-      name:e.name,
-      notes:db.exercises.find(catalogExercise=>catalogExercise.id===e.id)?.notes||e.notes||'',
+    exercises:currentRoutine.exercises.map(exercise=>({
+      exerciseId:exercise.id,
+      name:exercise.name,
+      notes:db.exercises.find(catalogExercise=>String(catalogExercise.id)===String(exercise.id))?.notes||exercise.notes||'',
       sets:[0,1,2].map(()=>({weight:'',reps:''}))
     }))
   };
+  refMode='exercise';
   document.getElementById('workoutTitle').textContent=currentRoutine.name;
   document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);
-  refMode='exercise';
-  renderWorkout();
   persistWorkoutDraft();
   showPage('workout');
+  try{
+    renderWorkout();
+  }catch(error){
+    console.error('Falha ao montar o novo treino:',error);
+    document.getElementById('workoutExercises').innerHTML='<div class="empty">O treino foi iniciado e o rascunho foi salvo, mas houve um erro ao exibir os exercícios. Volte a esta tela ou reabra o aplicativo para recuperar o treino.</div>';
+    toast('Treino iniciado; houve um erro ao exibir os exercícios');
+  }
 }
-function resumeWorkoutDraft(){let raw=localStorage.getItem(DRAFT_KEY);if(!raw)return;try{let draft=JSON.parse(raw);if(!draft.workout||!Array.isArray(draft.workout.exercises))throw new Error('Rascunho inválido');let r=db.routines.find(x=>x.id===draft.workout.routineId);if(!r){clearWorkoutDraft();return}if(confirm('Existe um treino não finalizado de '+draft.workout.routineName+' iniciado em '+stampLabel(draft.workout.startedAt)+'. Deseja continuar de onde parou?')){workout=draft.workout;currentRoutine=r;refMode=draft.refMode||'exercise';document.getElementById('workoutTitle').textContent=workout.routineName;document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);renderWorkout();showPage('workout');toast('Treino recuperado')}else{if(confirm('Descartar definitivamente o rascunho?'))clearWorkoutDraft()}}catch(e){clearWorkoutDraft()}}
+function resumeWorkoutDraft(){
+  if(workoutDraftResumePromptHandled||workout)return;
+  workoutDraftResumePromptHandled=true;
+  const saved=readSavedWorkoutDraft();
+  if(!saved)return;
+  const {draft,routine}=saved;
+  if(confirm('Existe um treino não finalizado de '+draft.workout.routineName+' iniciado em '+stampLabel(draft.workout.startedAt)+'. Deseja continuar de onde parou?')){
+    workout=draft.workout;
+    currentRoutine=routine;
+    refMode=draft.refMode||'exercise';
+    document.getElementById('workoutTitle').textContent=workout.routineName;
+    document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);
+    renderWorkout();
+    showPage('workout');
+    toast('Treino recuperado');
+  }else if(confirm('Descartar definitivamente o rascunho?')){
+    clearWorkoutDraft();
+  }
+}
 function renderWorkout(){
   const el=document.getElementById('workoutExercises');
   el.innerHTML=workout.exercises.map((e,i)=>{
