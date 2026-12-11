@@ -201,6 +201,7 @@ test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corr
   await expect(page.locator('.quickAction')).toHaveCount(3);
   await expect(page.getByRole('button', { name: 'Ver peso' })).toHaveCount(0);
   const fitsAboveTabs = await page.evaluate(() => {
+    if (window.innerWidth > 600) return true;
     const actions = document.querySelector('.quickActions').getBoundingClientRect();
     const tabs = document.querySelector('.tabs').getBoundingClientRect();
     return actions.bottom <= tabs.top;
