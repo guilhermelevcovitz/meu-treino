@@ -605,12 +605,6 @@ document.getElementById('themeBtn').onclick=()=>{
 document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';
 syncThemeButton();document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderBackupReminder();setTimeout(resumeWorkoutDraft,250);
 if ('serviceWorker' in navigator) {
-  let reloadingForWorkerUpdate=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(reloadingForWorkerUpdate)return;
-    reloadingForWorkerUpdate=true;
-    window.location.reload();
-  });
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
       .then(registration=>registration.update())
