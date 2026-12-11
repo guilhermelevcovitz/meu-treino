@@ -1074,3 +1074,23 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 .workoutTopActions .subtleDanger { background:transparent; color:var(--danger); border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line)); }
 .workoutTopActions .subtleDanger:active { background:color-mix(in srgb,var(--danger) 10%,transparent); }
 @media(max-width:390px) { .workoutTopActions { gap:5px; } .workoutTopActions button { padding:8px 8px; font-size:12px; } }
+
+/* Ajustes de densidade e toque em telas móveis */
+@media(max-width:600px) {
+  .dayWeekdays { margin-top:7px; font-size:10px; }
+  .dayGrid { margin-top:4px; gap:4px; }
+  .dayCell { height:26px; }
+  .workoutTopActions {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);
+    gap:6px;
+    align-items:center;
+  }
+  .workoutTopActions .grow { display:none; }
+  .workoutTopActions button {
+    width:100%;
+    min-width:0;
+    padding:8px 6px;
+    font-size:12px;
+  }
+}
