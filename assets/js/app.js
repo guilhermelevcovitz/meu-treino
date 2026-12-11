@@ -186,5 +186,5 @@ function drawChart(containerId='weightChart'){let end=new Date();end.setHours(12
 window.addEventListener('pagehide',persistWorkoutDraft);
 document.getElementById('weightDate').addEventListener('change',loadWeightDate);
 document.getElementById('themeBtn').onclick=()=>{let t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem(THEME,t)};
-document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();resetActivityForm();renderActivityHistory();renderBackupReminder();setTimeout(resumeWorkoutDraft,250);
+document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderBackupReminder();setTimeout(resumeWorkoutDraft,250);
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.error('Falha ao registrar modo offline:', err))); }
