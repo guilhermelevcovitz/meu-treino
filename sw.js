@@ -1,17 +1,17 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v36-previous-date-footer';
+const CACHE = 'meu-treino-v37-align-previous-column';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=36',
+  './assets/css/app.css?v=37',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
-  './assets/img/meu-treino-logo.svg?v=36',
+  './assets/img/meu-treino-logo.svg?v=37',
   './assets/js/app.js',
-  './assets/js/app.js?v=36',
+  './assets/js/app.js?v=37',
   './manifest.webmanifest',
-  './manifest.webmanifest?v=36',
+  './manifest.webmanifest?v=37',
   './icon-192.png',
   './icon-512.png'
 ];
