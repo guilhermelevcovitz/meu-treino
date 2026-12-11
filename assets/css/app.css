@@ -452,15 +452,13 @@ label {
   white-space:pre-wrap;
 }
 
-.dayGrid {
-  display:grid;
-  grid-template-columns:repeat(10,1fr);
-  gap:5px;
-  margin-top:12px;
-}
+.dayWeekdays,.dayGrid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+.dayWeekdays { margin-top:12px; color:var(--muted); font-size:11px; font-weight:750; text-align:center; }
+.dayGrid { margin-top:5px; }
 
 .dayCell {
-  aspect-ratio:1;
+  height:38px;
+  min-width:0;
   border-radius:7px;
   background:var(--soft);
   display:flex;
@@ -470,6 +468,8 @@ label {
   color:var(--muted);
 }
 
+.dayCell.future { visibility:hidden; }
+.dayCell.today { outline:2px solid var(--accent); outline-offset:2px; }
 .dayCell.trained {
   background:var(--good);
   color:#fff;
@@ -1063,5 +1063,34 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   }
   .routineActions button {
     flex:1 1 28%;
+  }
+}
+
+/* Ajustes de calendário semanal, ações do treino e ícones */
+.analysisEntryButton { display:flex; align-items:center; justify-content:center; gap:9px; }
+.analysisEntryButton svg { flex:0 0 auto; }
+.workoutTopActions { gap:7px; }
+.workoutTopActions button { min-height:42px; padding:9px 11px; white-space:nowrap; }
+.workoutTopActions .subtleDanger { background:transparent; color:var(--danger); border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line)); }
+.workoutTopActions .subtleDanger:active { background:color-mix(in srgb,var(--danger) 10%,transparent); }
+@media(max-width:390px) { .workoutTopActions { gap:5px; } .workoutTopActions button { padding:8px 8px; font-size:12px; } }
+
+/* Ajustes de densidade e toque em telas móveis */
+@media(max-width:600px) {
+  .dayWeekdays { margin-top:7px; font-size:10px; }
+  .dayGrid { margin-top:4px; gap:4px; }
+  .dayCell { height:26px; }
+  .workoutTopActions {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);
+    gap:6px;
+    align-items:center;
+  }
+  .workoutTopActions .grow { display:none; }
+  .workoutTopActions button {
+    width:100%;
+    min-width:0;
+    padding:8px 6px;
+    font-size:12px;
   }
 }

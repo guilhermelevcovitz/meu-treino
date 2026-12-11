@@ -1,17 +1,17 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v39-backlog-issues-5-10';
+const CACHE = 'meu-treino-v40-ui-polish-calendar-cancel';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=39',
+  './assets/css/app.css?v=40',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
-  './assets/img/meu-treino-logo.svg?v=39',
+  './assets/img/meu-treino-logo.svg?v=40',
   './assets/js/app.js',
-  './assets/js/app.js?v=39',
+  './assets/js/app.js?v=40',
   './manifest.webmanifest',
-  './manifest.webmanifest?v=39',
+  './manifest.webmanifest?v=40',
   './icon-192.png',
   './icon-512.png'
 ];
