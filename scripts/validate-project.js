@@ -35,7 +35,7 @@ for (const reference of [
   './assets/css/app.css',
   './assets/js/app.js',
   'manifest.webmanifest',
-  'icon-192.png'
+  './assets/img/meu-treino-logo.svg'
 ]) {
   if (!html.includes(reference)) fail(`Referência ausente no index.html: ${reference}`);
 }
