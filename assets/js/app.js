@@ -485,6 +485,19 @@ function editWeight(d){document.getElementById('weightDate').value=d;loadWeightD
 function drawChart(containerId='weightChart'){let end=new Date();end.setHours(12,0,0,0);let days=[];for(let i=29;i>=0;i--){let d=new Date(end);d.setDate(d.getDate()-i);days.push(localDate(d))}let vals=[],last=null;days.forEach(d=>{if(db.weights[d]!==undefined)last=Number(db.weights[d]);vals.push({date:d,value:last,recorded:db.weights[d]!==undefined})});let known=vals.filter(x=>x.value!==null);let box=document.getElementById(containerId);if(!known.length){box.innerHTML='<div class="empty">Registre seu primeiro peso para visualizar o gráfico.</div>';return}let min=Math.min(...known.map(x=>x.value)),max=Math.max(...known.map(x=>x.value));let pad=Math.max((max-min)*.2,.8);min-=pad;max+=pad;let W=620,H=230,L=48,R=14,T=18,B=35;let x=i=>L+i*(W-L-R)/(days.length-1),y=v=>T+(max-v)*(H-T-B)/(max-min);let points=vals.map((v,i)=>v.value===null?null:[x(i),y(v.value)]);let path=points.map((p,i)=>p?(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1):'').filter(Boolean).join(' ');let circles=vals.map((v,i)=>v.value===null?'':`<circle cx="${x(i)}" cy="${y(v.value)}" r="${v.recorded?4.5:4}" fill="${v.recorded?'var(--accent)':'var(--panel)'}" stroke="var(--accent)" stroke-width="2"><title>${dateLabel(v.date)}: ${v.recorded?v.value+' kg':'sem registro; repetido valor anterior '+v.value+' kg'}</title></circle>`).join('');let ticks=[min,(min+max)/2,max];let grid=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end" fill="var(--muted)" font-size="11">${v.toFixed(1)}</text>`).join('');let labels=[{i:0,t:days[0].slice(8)+'/'+days[0].slice(5,7)},{i:14,t:days[14].slice(8)+'/'+days[14].slice(5,7)},{i:29,t:days[29].slice(8)+'/'+days[29].slice(5,7)}].map(a=>`<text x="${x(a.i)}" y="${H-9}" text-anchor="middle" fill="var(--muted)" font-size="11">${a.t}</text>`).join('');box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de evolução do peso">${grid}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${circles}${labels}</svg>`}
 window.addEventListener('pagehide',persistWorkoutDraft);
 document.getElementById('weightDate').addEventListener('change',loadWeightDate);
-document.getElementById('themeBtn').onclick=()=>{let t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem(THEME,t)};
-document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderBackupReminder();setTimeout(resumeWorkoutDraft,250);
+function syncThemeButton(){
+  const button=document.getElementById('themeBtn');
+  const isDark=document.documentElement.dataset.theme==='dark';
+  const nextTheme=isDark?'light':'dark';
+  button.setAttribute('aria-label','Ativar modo '+(nextTheme==='dark'?'escuro':'claro'));
+  button.title='Ativar modo '+(nextTheme==='dark'?'escuro':'claro');
+}
+document.getElementById('themeBtn').onclick=()=>{
+  const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=theme;
+  localStorage.setItem(THEME,theme);
+  syncThemeButton();
+};
+document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';
+syncThemeButton();document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderBackupReminder();setTimeout(resumeWorkoutDraft,250);
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.error('Falha ao registrar modo offline:', err))); }

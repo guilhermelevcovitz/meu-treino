@@ -407,3 +407,29 @@ test('a seção de fichas não exibe o selo OFFLINE', async ({ page }) => {
   await expect(routinesPanel).not.toContainText('OFFLINE');
   await expect(routinesPanel.getByRole('button', { name: /Criar ficha/ })).toBeVisible();
 });
+
+
+test('botão de tema usa ícones Lucide de sol e lua e alterna o tema', async ({ page }) => {
+  const button = page.locator('#themeBtn');
+  await expect(button).toBeVisible();
+  await expect(button).toHaveAttribute('aria-label', 'Ativar modo escuro');
+  await expect(button.locator('[data-theme-icon="light"]')).toBeVisible();
+  await expect(button.locator('[data-theme-icon="dark"]')).toBeHidden();
+  const lightSize = await button.locator('[data-theme-icon="light"]').evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return { width: box.width, height: box.height };
+  });
+  expect(lightSize).toEqual({ width: 22, height: 22 });
+
+  await button.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(button).toHaveAttribute('aria-label', 'Ativar modo claro');
+  await expect(button.locator('[data-theme-icon="dark"]')).toBeVisible();
+  await expect(button.locator('[data-theme-icon="light"]')).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('meuTreinoTheme'))).toBe('dark');
+
+  await button.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(button).toHaveAttribute('aria-label', 'Ativar modo escuro');
+  expect(await page.evaluate(() => localStorage.getItem('meuTreinoTheme'))).toBe('light');
+});
