@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v25-reference-logo-small-tabs';
+const CACHE = 'meu-treino-v26-exact-reference-logo';
 const ASSETS = [
   './',
   './index.html',
