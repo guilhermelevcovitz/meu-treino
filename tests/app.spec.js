@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('carrega a tela inicial e navega entre as áreas principais', async ({ page }) => {
-  await expect(page.getByText('Últimos 30 dias')).toBeVisible();
+  await expect(page.locator('#page-home').getByText('Últimos 30 dias')).toBeVisible();
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.getByRole('heading', { name: 'Controle de peso' })).toBeVisible();
   await page.getByRole('button', { name: /Atividade física/ }).first().click();
@@ -29,7 +29,7 @@ test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) =>
   await page.getByRole('button', { name: 'Gerenciar catálogo' }).click();
   page.once('dialog', dialog => dialog.accept('Exercício Playwright'));
   await page.getByRole('button', { name: /Cadastrar exercício/ }).click();
-  await expect(page.getByText('Exercício Playwright')).toBeVisible();
+  await expect(page.locator('#catalogList').getByText('Exercício Playwright')).toBeVisible();
 
   await page.getByRole('button', { name: /Atividade física/ }).first().click();
   await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
