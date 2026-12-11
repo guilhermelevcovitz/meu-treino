@@ -14,6 +14,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('carrega a tela inicial e navega entre as áreas principais', async ({ page }) => {
+  await expect(page.locator('body > header')).toHaveCount(1);
+  await expect(page.locator('body > main')).toHaveCount(1);
+  await expect(page.locator('header main')).toHaveCount(0);
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({ routines: [], sessions: [], activities: [], exercises: [{ id: 1, name: 'Supino' }], weights: {} })));
   await page.reload();
   await expect(page.locator('#catalogCount')).toHaveText('1');
