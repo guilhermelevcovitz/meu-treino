@@ -275,7 +275,7 @@ function editActivityCatalogItem(id){
   toast('Atividade atualizada no catálogo e no histórico');
 }
 function deleteActivityCatalogItem(id){
-  const item=db.activityCatalog.find(entry=>entry.id===id);
+  const item=db.activityCatalog.find(entry=>String(entry.id)===String(id));
   if(!item)return;
   const uses=db.activities.filter(activity=>exerciseKey(activity.type)===exerciseKey(item.name)).length;
   if(uses){
