@@ -1,10 +1,10 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v24-activity-catalog-clean-logo';
+const CACHE = 'meu-treino-v25-reference-logo-small-tabs';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/img/meu-treino-logo.svg',
+  './assets/img/meu-treino-logo.png',
   './assets/js/app.js',
   './manifest.webmanifest',
   './icon-192.png',

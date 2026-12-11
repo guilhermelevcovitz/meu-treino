@@ -164,7 +164,7 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   const logo = brand.locator('.brandLogo');
   const appName = brand.locator('h1');
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.svg');
+  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.png');
   await expect(logo).toHaveCSS('border-width', '0px');
   await expect(logo).toHaveCSS('box-shadow', 'none');
   await expect(appName).toHaveText('Meu Treino');
@@ -244,15 +244,25 @@ test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corr
   await expect(page.locator('#weightValue')).toBeFocused();
 });
 
-test('ícones da navegação e ações rápidas são SVGs específicos e visíveis', async ({ page }) => {
-  for (const id of ['tab-home', 'tab-exercises', 'tab-weight']) {
-    await expect(page.locator('#' + id + ' .tabIcon svg')).toBeVisible();
+test('ícones da navegação são pequenos e Peso usa gráfico de barras', async ({ page }) => {
+  const metrics = await page.evaluate(() => ({
+    navHeight: document.querySelector('.tabs').getBoundingClientRect().height,
+    icons: ['tab-home','tab-exercises','tab-weight'].map(id => {
+      const icon = document.querySelector('#' + id + ' .tabIcon svg').getBoundingClientRect();
+      return { width: icon.width, height: icon.height };
+    }),
+    weightGraphic: document.querySelector('#tab-weight .tabIcon svg').innerHTML
+  }));
+  expect(metrics.navHeight).toBeLessThanOrEqual(110);
+  for (const icon of metrics.icons) {
+    expect(icon.width).toBeLessThanOrEqual(26);
+    expect(icon.height).toBeLessThanOrEqual(26);
   }
-  await expect(page.locator('#tab-exercises')).toContainText('Exercícios');
-  await expect(page.locator('#tab-weight')).toContainText('Peso');
-  for (const id of ['quickStartWorkoutBtn', 'quickActivityBtn', 'quickWeightBtn']) {
-    await expect(page.locator('#' + id + ' .quickActionIcon svg')).toBeVisible();
-  }
+  expect(metrics.weightGraphic).toContain('M4 20V12');
+  await expect(page.locator('#tab-home .tabIcon svg')).toBeVisible();
+  await expect(page.locator('#tab-exercises .tabIcon svg')).toBeVisible();
+  await expect(page.locator('#tab-weight .tabIcon svg')).toBeVisible();
+  await expect(page.locator('#quickWeightBtn .quickActionIcon svg')).toBeVisible();
   await expect(page.locator('#workoutPickerDialog')).not.toBeVisible();
 });
 

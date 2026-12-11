@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
 <link rel="stylesheet" href="./assets/css/app.css"></head>
 <body>
-<header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><button class="ghost" id="themeBtn" aria-label="Alternar tema">☼ / ☾</button></header>
+<header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.png" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><button class="ghost" id="themeBtn" aria-label="Alternar tema">☼ / ☾</button></header>
 <main>
 <section id="page-home"><h2 class="pageTitle">Visão geral</h2><div class="panel"><div class="row"><div class="grow"><b>Últimos 30 dias</b><div class="muted small">Dias com academia, cardio ou esportes.</div></div><span class="pill" id="daysTrainedCount">0 dias</span></div><div id="trainingDays" class="dayGrid"></div><div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span></div><div class="muted small top">Mais recente à direita e abaixo os dias anteriores.</div></div>
 <div class="panel top"><div class="row"><b class="grow">Evolução do peso</b></div><div id="dashboardWeightChart" class="chartWrap top"></div><div class="legend top"><span>● Peso registrado</span><span>○ Dia sem registro (repete o anterior)</span></div></div>
@@ -19,7 +19,7 @@
     <span class="quickActionLabel">Registrar atividade</span>
   </button>
   <button type="button" class="quickAction" id="quickWeightBtn" onclick="quickRegisterWeight()">
-    <span class="quickActionIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="3"/><rect x="8" y="7" width="8" height="4" rx="1"/><path d="m12 8 1.7-1"/></g></svg></span>
+    <span class="quickActionIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V12M10 20V8M16 20V4M22 20H2"/></g></svg></span>
     <span class="quickActionLabel">Registrar peso</span>
   </button>
 </div></section>
@@ -91,15 +91,15 @@
 </dialog>
 <nav class="tabs" aria-label="Navegação principal">
   <button id="tab-home" class="active" onclick="showPage('home')" aria-label="Menu">
-    <span class="tabIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v10.5H14v-6h-4v6H3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+    <span class="tabIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="m3.5 10 8.5-7 8.5 7v10.5H14v-6h-4v6H3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
     <span class="tabLabel">Menu</span>
   </button>
   <button id="tab-exercises" onclick="showPage('exercises')" aria-label="Exercícios">
-    <span class="tabIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4M7 8v8M17 8v8M20 10v4M7 12h10"/></g></svg></span>
+    <span class="tabIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4M7 8v8M17 8v8M20 10v4M7 12h10"/></g></svg></span>
     <span class="tabLabel">Exercícios</span>
   </button>
   <button id="tab-weight" onclick="showPage('weight')" aria-label="Peso">
-    <span class="tabIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="3"/><rect x="8" y="7" width="8" height="4" rx="1"/><path d="m12 8 1.7-1"/></g></svg></span>
+    <span class="tabIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V12M10 20V8M16 20V4M22 20H2"/></g></svg></span>
     <span class="tabLabel">Peso</span>
   </button>
 </nav>
