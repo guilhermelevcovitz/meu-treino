@@ -30,18 +30,18 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=37');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=37', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=38');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=38', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=37',
+      src: 'assets/img/meu-treino-logo.svg?v=38',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=37', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=38', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -417,8 +417,10 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(toggle).toBeVisible();
   await expect(toggle).toBeChecked();
   await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
-  await expect(card.locator('.sethead span').nth(1)).toHaveCSS('text-align', 'right');
-  await expect(card.locator('.reference').first()).toHaveCSS('text-align', 'right');
+  await expect(card.locator('.sethead span').nth(0)).toHaveCSS('text-align', 'left');
+  await expect(card.locator('.sethead span').nth(1)).toHaveCSS('text-align', 'left');
+  await expect(card.locator('.setnum').first()).toHaveCSS('text-align', 'left');
+  await expect(card.locator('.reference').first()).toHaveCSS('text-align', 'left');
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 11/12/2026');
   await expect(card.locator('.sethead')).toContainText('Hoje · kg');
   await expect(card.locator('.sethead')).toContainText('Hoje · reps');
@@ -468,8 +470,10 @@ test('referência do último treino da ficha aceita IDs numéricos salvos como t
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 10/12/2026');
   const headerCell = card.locator('.sethead span').nth(1);
   const referenceCell = card.locator('.setrow .reference').first();
-  await expect(headerCell).toHaveCSS('text-align', 'right');
-  await expect(referenceCell).toHaveCSS('text-align', 'right');
+  await expect(card.locator('.sethead span').first()).toHaveCSS('text-align', 'left');
+  await expect(headerCell).toHaveCSS('text-align', 'left');
+  await expect(card.locator('.setnum').first()).toHaveCSS('text-align', 'left');
+  await expect(referenceCell).toHaveCSS('text-align', 'left');
 });
 
 test('a seção de fichas não exibe o selo OFFLINE', async ({ page }) => {
