@@ -1,0 +1,55 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+const fail = message => {
+  process.stderr.write(`ERRO: ${message}\n`);
+  process.exitCode = 1;
+};
+
+for (const file of [
+  'index.html',
+  'manifest.webmanifest',
+  'sw.js',
+  'assets/css/app.css',
+  'assets/js/app.js',
+  'icon-192.png',
+  'icon-512.png',
+  'README.md'
+]) {
+  if (!fs.existsSync(path.join(root, file))) fail(`Arquivo obrigatório ausente: ${file}`);
+}
+
+const html = read('index.html');
+const serviceWorker = read('sw.js');
+let manifest;
+
+try {
+  manifest = JSON.parse(read('manifest.webmanifest'));
+} catch {
+  fail('manifest.webmanifest não contém JSON válido.');
+}
+
+for (const reference of [
+  './assets/css/app.css',
+  './assets/js/app.js',
+  'manifest.webmanifest',
+  'icon-192.png'
+]) {
+  if (!html.includes(reference)) fail(`Referência ausente no index.html: ${reference}`);
+}
+
+if (manifest) {
+  for (const icon of manifest.icons || []) {
+    if (!fs.existsSync(path.join(root, icon.src))) fail(`Ícone declarado no manifesto não encontrado: ${icon.src}`);
+  }
+  if (!manifest.start_url || !manifest.scope) fail('Manifesto sem start_url ou scope.');
+}
+
+for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png']) {
+  if (!serviceWorker.includes(`'${asset}'`)) fail(`Arquivo não incluído no cache offline: ${asset}`);
+}
+
+if (process.exitCode) process.exit(process.exitCode);
+process.stdout.write('Validação estrutural concluída.\n');

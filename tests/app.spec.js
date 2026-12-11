@@ -69,3 +69,61 @@ test('não apresenta erros JavaScript durante a navegação básica', async ({ p
   await page.getByRole('button', { name: /Atividade física/ }).first().click();
   expect(page.__pageErrors).toEqual([]);
 });
+
+ 
+test('mostra a contagem do catálogo imediatamente após abrir o app', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [],
+      sessions: [],
+      activities: [],
+      exercises: [{ id: 1, name: 'Agachamento', notes: 'Manter a coluna neutra' }],
+      weights: {}
+    }));
+  });
+  await page.reload();
+  await expect(page.locator('#catalogCount')).toHaveText('1');
+});
+
+test('restaura backup antigo e reconstrói o catálogo de exercícios', async ({ page }) => {
+  page.once('dialog', dialog => dialog.accept());
+  const legacyBackup = {
+    routines: [{
+      id: 101,
+      name: 'Ficha antiga',
+      exercises: [{ id: 201, name: 'Agachamento', notes: 'Manter a coluna neutra' }]
+    }],
+    sessions: []
+  };
+
+  await page.locator('#backupFile').setInputFiles({
+    name: 'backup-antigo.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(legacyBackup))
+  });
+
+  await expect(page.locator('#catalogCount')).toHaveText('1');
+  await expect(page.locator('#routines')).toContainText('Ficha antiga');
+  await page.getByRole('button', { name: /Peso/ }).click();
+  await expect(page.locator('#weightList')).toContainText('Nenhum peso registrado.');
+});
+
+test('exibe observações cadastradas no catálogo durante o treino', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [{
+        id: 1,
+        name: 'Treino de teste',
+        exercises: [{ id: 10, name: 'Agachamento' }]
+      }],
+      sessions: [],
+      activities: [],
+      exercises: [{ id: 10, name: 'Agachamento', notes: 'Manter a coluna neutra' }],
+      weights: {}
+    }));
+  });
+  await page.reload();
+  await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
+  await page.getByRole('button', { name: /Iniciar treino/ }).click();
+  await expect(page.locator('#workoutExercises')).toContainText('Manter a coluna neutra');
+});

@@ -1,7 +1,9 @@
-name: E2E browser tests
+name: CI · validação e testes E2E
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -9,51 +11,38 @@ permissions:
   contents: read
 
 concurrency:
-  group: meu-treino-e2e-${{ github.ref }}
+  group: meu-treino-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  browser-tests:
-    name: Playwright · desktop and mobile
+  quality:
+    name: Validação e Playwright · desktop e mobile
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Install dependencies
-        run: npm install
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
 
-      - name: Install Playwright browsers
+      - name: Instalar Chromium para Playwright
         run: npx playwright install --with-deps chromium
 
-      - name: Wait for GitHub Pages to respond
-        run: |
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error https://guilhermelevcovitz.github.io/meu-treino/ -o /tmp/meu-treino.html; then
-              if grep -q '<title>Meu Treino</title>' /tmp/meu-treino.html; then
-                echo "GitHub Pages está respondendo."
-                exit 0
-              fi
-            fi
-            echo "Aguardando GitHub Pages (tentativa $attempt/30)..."
-            sleep 10
-          done
-          echo "GitHub Pages não respondeu como esperado."
-          exit 1
+      - name: Validar arquivos e sintaxe
+        run: npm run check
 
-      - name: Run end-to-end tests
+      - name: Executar testes E2E
         run: npm run test:e2e
         env:
           CI: true
-          BASE_URL: https://guilhermelevcovitz.github.io/meu-treino/
 
-      - name: Upload test report and diagnostics
+      - name: Publicar relatório de testes
         if: always()
         uses: actions/upload-artifact@v4
         with:
