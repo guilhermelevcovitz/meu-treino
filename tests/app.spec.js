@@ -602,7 +602,7 @@ test('substitui treino em andamento pelos dois caminhos sem usar confirmação n
 test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao editar histórico', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
     routines: [{ id: 1, name: 'Ficha decimal', archived: false, exercises: [{ id: 2, name: 'Supino' }] }],
-    sessions: [], activities: [], exercises: [{ id: 2, name: 'Supino', notes: '' }], weights: {}
+    sessions: [{ id: 3, routineId: 1, routineName: 'Ficha decimal', startedAt: new Date(Date.now() - 86400000).toISOString(), exercises: [{ exerciseId: 2, name: 'Supino', sets: [{ weight: 20.5, reps: 10 }] }] }], activities: [], exercises: [{ id: 2, name: 'Supino', notes: '' }], weights: {}
   })));
   await page.reload();
 
@@ -617,6 +617,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.locator('#routines [data-routine-id="1"]').getByRole('button', { name: 'Abrir' }).click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+  await expect(page.locator('#workoutExercises .reference').first()).toContainText('20,5 kg');
   const loads = page.locator('#workoutExercises input[placeholder="kg"]');
   await loads.nth(0).fill('22,5');
   await page.locator('#workoutExercises input[placeholder="reps"]').nth(0).fill('8');
@@ -630,7 +631,12 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   await page.getByLabel('Carga em kg').nth(0).fill('24,75');
   await page.getByRole('button', { name: 'Salvar alterações' }).first().click();
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
-  expect(stored.sessions[0].exercises[0].sets[0].weight).toBe(24.75);
+  expect(stored.sessions.find(session => session.id !== 3).exercises[0].sets[0].weight).toBe(24.75);
+  const [report] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.locator('#routineHistory').getByRole('button', { name: 'Relatório' }).first().click()
+  ]);
+  await expect(report.locator('body')).toContainText('24,75 kg');
 });
 
 test('backup fica em Configurações e não aparece mais na tela Exercícios', async ({ page }) => {
