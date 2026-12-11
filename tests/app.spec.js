@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
       pageErrors.push(message.text());
     }
   });
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Atividade física' })).toBeVisible();
   page.__pageErrors = pageErrors;
 });
