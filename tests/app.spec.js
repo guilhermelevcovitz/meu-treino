@@ -304,6 +304,34 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   expect(stored.activities.some(item => item.type === 'Patins')).toBeTruthy();
   expect(stored.activities.some(item => item.type === 'Escalada indoor')).toBeTruthy();
 });
+test('excluir atividade do catálogo funciona com ID da interface e preserva registros históricos', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [], sessions: [],
+    activities: [{ id: 61, type: 'Patins', date: '2026-12-10', duration: 30, distance: 3, calories: null, notes: '' }],
+    activityCatalog: [{ id: 7001, name: 'Patins' }, { id: 7002, name: 'Escalada indoor' }],
+    exercises: [], weights: {}
+  })));
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
+
+  const unusedRow = page.locator('#activityCatalogList [data-activity-catalog-id="7002"]');
+  page.once('dialog', dialog => dialog.accept());
+  await unusedRow.getByRole('button', { name: 'Excluir' }).click();
+  await expect(page.locator('#activityCatalogList')).not.toContainText('Escalada indoor');
+
+  const usedRow = page.locator('#activityCatalogList [data-activity-catalog-id="7001"]');
+  page.once('dialog', dialog => dialog.accept());
+  await usedRow.getByRole('button', { name: 'Excluir' }).click();
+  await expect(page.locator('#activityCatalogList')).toContainText('Patins');
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.activityCatalog.some(item => item.name === 'Escalada indoor')).toBeFalsy();
+  expect(stored.activityCatalog.some(item => item.name === 'Patins')).toBeTruthy();
+  expect(stored.activities).toHaveLength(1);
+  expect(stored.activities[0].type).toBe('Patins');
+});
+
 test('renomear modalidade preserva histórico e não recria o nome antigo ao recarregar', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
     routines: [], sessions: [],
