@@ -30,6 +30,7 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
 });
 
 test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) => {
+  await page.getByRole('button', { name: /Exercícios/ }).click();
   page.once('dialog', dialog => dialog.accept('Ficha Playwright'));
   await page.getByRole('button', { name: /Criar ficha/ }).click();
   await expect(page.getByRole('heading', { name: 'Ficha Playwright' })).toBeVisible();
@@ -52,6 +53,7 @@ test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) =>
 });
 
 test('registra uma atividade e um peso, mantendo os dados após recarregar', async ({ page }) => {
+  await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.locator('#activityDuration').fill('35');
   await page.locator('#activityDistance').fill('5');
   await page.getByRole('button', { name: 'Salvar atividade' }).click();
@@ -91,6 +93,7 @@ test('mostra a contagem do catálogo imediatamente após abrir o app', async ({ 
 });
 
 test('restaura backup antigo e reconstrói o catálogo de exercícios', async ({ page }) => {
+  await page.getByRole('button', { name: /Exercícios/ }).click();
   page.once('dialog', dialog => dialog.accept());
   const legacyBackup = {
     routines: [{
@@ -114,6 +117,7 @@ test('restaura backup antigo e reconstrói o catálogo de exercícios', async ({
 });
 
 test('exibe observações cadastradas no catálogo durante o treino', async ({ page }) => {
+  await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.evaluate(() => {
     localStorage.setItem('meuTreinoDataV2', JSON.stringify({
       routines: [{
