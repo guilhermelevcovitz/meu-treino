@@ -628,7 +628,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   const createdSession = stored.sessions.find(session => session.id !== 3);
   expect(createdSession.exercises[0].sets.map(set => set.weight)).toEqual([22.5, 30.75]);
-  await page.locator('#routineHistory').getByRole('button', { name: 'Editar' }).click();
+  await page.locator('#routineHistory').getByRole('button', { name: 'Editar' }).first().click();
   await page.getByLabel('Carga em kg').nth(0).fill('24,75');
   await page.getByRole('button', { name: 'Salvar alterações' }).first().click();
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
