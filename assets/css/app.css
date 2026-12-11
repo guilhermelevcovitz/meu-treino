@@ -48,46 +48,52 @@ header {
 
 .brand {
   display:flex;
+  flex-direction:row;
   align-items:center;
   gap:10px;
   min-width:0;
 }
 
 .brandLogo {
-  width:42px;
-  height:42px;
-  flex:0 0 42px;
+  width:44px;
+  height:44px;
+  flex:0 0 44px;
   display:block;
-  border-radius:11px;
+  object-fit:contain;
+  border-radius:12px;
+  background:#fff;
 }
 
 .brand h1 {
+  display:block;
+  white-space:nowrap;
   font-size:20px;
+  line-height:1.2;
   margin:0;
   font-weight:800;
   letter-spacing:-.45px;
 }
 
 h2.pageTitle {
-  position:relative;
-  font-size:26px;
-  line-height:1.18;
+  display:flex;
+  align-items:center;
+  width:100%;
+  min-height:58px;
+  font-size:24px;
+  line-height:1.2;
   font-weight:800;
-  letter-spacing:-.65px;
-  margin:7px 0 22px;
-  padding:3px 0 14px;
-  border-bottom:1px solid var(--line);
+  letter-spacing:-.5px;
+  color:var(--text);
+  background:var(--soft);
+  border:1px solid var(--line);
+  border-left:6px solid var(--accent);
+  border-radius:12px;
+  margin:0 0 22px;
+  padding:14px 16px;
 }
 
-h2.pageTitle::after {
-  content:"";
-  position:absolute;
-  left:0;
-  bottom:-1px;
-  width:46px;
-  height:3px;
-  border-radius:3px;
-  background:var(--accent);
+h2.pageTitle.top {
+  margin-top:12px;
 }
 
 h3 {

@@ -132,6 +132,7 @@ test('exibe observações cadastradas no catálogo durante o treino', async ({ p
     }));
   });
   await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
   await page.getByRole('button', { name: /Iniciar treino/ }).click();
   await expect(page.locator('#workoutExercises')).toContainText('Manter a coluna neutra');
@@ -158,18 +159,40 @@ test('menu inicial reúne dias ativos e gráfico de peso; exercícios fica em ab
   await expect(page.locator('#weightChart svg')).toBeVisible();
 });
 
-test('exibe a marca no cabeçalho e diferencia título de página dos subtítulos', async ({ page }) => {
-  const logo = page.locator('header .brandLogo');
+test('exibe a marca ao lado do nome e destaca o título da página', async ({ page }) => {
+  const brand = page.locator('header .brand');
+  const logo = brand.locator('.brandLogo');
+  const appName = brand.locator('h1');
   await expect(logo).toBeVisible();
   await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.svg');
+  await expect(appName).toHaveText('Meu Treino');
+
+  const headerLayout = await page.evaluate(() => {
+    const brand = document.querySelector('header .brand');
+    const logo = brand.querySelector('.brandLogo').getBoundingClientRect();
+    const name = brand.querySelector('h1').getBoundingClientRect();
+    return {
+      direction: getComputedStyle(brand).flexDirection,
+      logoRight: logo.right,
+      nameLeft: name.left,
+      verticalCenterDifference: Math.abs((logo.top + logo.height / 2) - (name.top + name.height / 2))
+    };
+  });
+  expect(headerLayout.direction).toBe('row');
+  expect(headerLayout.nameLeft).toBeGreaterThanOrEqual(headerLayout.logoRight);
+  expect(headerLayout.verticalCenterDifference).toBeLessThan(3);
+
   await page.getByRole('button', { name: /Exercícios/ }).click();
   const title = page.locator('#page-exercises h2.pageTitle');
   const subtitle = page.locator('#page-exercises h3').first();
   await expect(title).toHaveText('Exercícios');
   await expect(subtitle).toHaveText('Academia');
-  const sizes = await page.evaluate(() => ({
-    title: parseFloat(getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).fontSize),
-    subtitle: parseFloat(getComputedStyle(document.querySelector('#page-exercises h3')).fontSize)
+  await expect(title).toHaveCSS('border-left-width', '6px');
+  const styles = await page.evaluate(() => ({
+    titleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).fontSize),
+    subtitleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h3')).fontSize),
+    titleBackground: getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).backgroundColor
   }));
-  expect(sizes.title).toBeGreaterThan(sizes.subtitle);
-});
+  expect(styles.titleSize).toBeGreaterThan(styles.subtitleSize);
+  expect(styles.titleBackground).not.toBe('rgba(0, 0, 0, 0)');
+});;
