@@ -21,11 +21,12 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await expect(page.locator('#dashboardWeightChart')).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
+  await expect(page.locator('#routines')).toBeVisible();
   await expect(page.locator('#page-exercises').getByText('Últimos 30 dias')).toHaveCount(0);
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.getByRole('heading', { name: 'Controle de peso' })).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'Atividade física' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
 });
 
 test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) => {
@@ -38,7 +39,7 @@ test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) =>
   await page.getByRole('button', { name: /Cadastrar exercício/ }).click();
   await expect(page.locator('#catalogList').getByText('Exercício Playwright')).toBeVisible();
 
-  await page.getByRole('button', { name: /Atividade física/ }).first().click();
+  await page.getByRole('button', { name: /Exercícios/ }).first().click();
   await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
   await page.locator('#exerciseCatalogSelect').selectOption({ label: 'Exercício Playwright' });
   await page.getByRole('button', { name: /Adicionar à ficha/ }).click();
@@ -64,13 +65,13 @@ test('registra uma atividade e um peso, mantendo os dados após recarregar', asy
   await page.reload();
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.locator('#weightList')).toContainText('78,5 kg');
-  await page.getByRole('button', { name: /Atividade física/ }).first().click();
+  await page.getByRole('button', { name: /Exercícios/ }).first().click();
   await expect(page.locator('#activityHistory')).toContainText('Corrida');
 });
 
 test('não apresenta erros JavaScript durante a navegação básica', async ({ page }) => {
   await page.getByRole('button', { name: /Peso/ }).click();
-  await page.getByRole('button', { name: /Atividade física/ }).first().click();
+  await page.getByRole('button', { name: /Exercícios/ }).first().click();
   expect(page.__pageErrors).toEqual([]);
 });
 

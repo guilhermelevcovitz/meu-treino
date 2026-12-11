@@ -21,14 +21,36 @@ function toast(t){let e=document.createElement('div');e.className='toast';e.text
 /* Navegação e fichas de treino */
 let currentPage='home';
 function showPage(p,fromPopState=false){
-  if(!document.getElementById('page-'+p))return;
-  if(p!==currentPage&&!fromPopState){history.pushState({meuTreinoPage:p},'',location.href)}
+  const target=document.getElementById('page-'+p);
+  if(!target)return;
+  const changed=p!==currentPage;
+  if(changed&&!fromPopState)history.pushState({meuTreinoPage:p},'',location.href);
   currentPage=p;
-  ['home','exercises','routine','workout','weight','analysis','edit-session','catalog'].forEach(x=>document.getElementById('page-'+x).classList.toggle('hidden',x!==p));
+  ['home','exercises','routine','workout','weight','analysis','edit-session','catalog'].forEach(name=>{
+    const section=document.getElementById('page-'+name);
+    if(section)section.classList.toggle('hidden',name!==p);
+  });
   document.getElementById('tab-home').classList.toggle('active',p==='home');
-  document.getElementById('tab-exercises').classList.toggle('active',p==='exercises'||p==='routine'||p==='workout'||p==='analysis'||p==='edit-session'||p==='catalog');
+  document.getElementById('tab-exercises').classList.toggle('active',['exercises','routine','workout','analysis','edit-session','catalog'].includes(p));
   document.getElementById('tab-weight').classList.toggle('active',p==='weight');
-  if(p==='home'){renderTrainingDays();drawChart('dashboardWeightChart')}if(p==='exercises'){renderRoutines();renderCatalogCount()}if(p==='routine')renderRoutine();if(p==='catalog')renderCatalog();if(p==='weight')renderWeight();if(p==='analysis')renderAnalysis();
+
+  if(p==='home'){
+    renderTrainingDays();
+    drawChart('dashboardWeightChart');
+  }else if(p==='exercises'){
+    renderRoutines();
+    renderCatalogCount();
+  }else if(p==='routine'){
+    renderRoutine();
+  }else if(p==='catalog'){
+    renderCatalog();
+  }else if(p==='weight'){
+    renderWeight();
+  }else if(p==='analysis'){
+    renderAnalysis();
+  }
+
+  if(changed&&!fromPopState)window.scrollTo({top:0,behavior:'instant'});
 }
 history.replaceState({meuTreinoPage:'home'},'',location.href);
 window.addEventListener('popstate',event=>{
