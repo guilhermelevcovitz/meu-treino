@@ -197,13 +197,35 @@ function beginWorkout(routineToStart=null){
   document.getElementById('workoutTitle').textContent=currentRoutine.name;
   document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);
   refMode='exercise';
-  document.getElementById('referenceToggle').checked=true;
   renderWorkout();
   persistWorkoutDraft();
   showPage('workout');
 }
-function resumeWorkoutDraft(){let raw=localStorage.getItem(DRAFT_KEY);if(!raw)return;try{let draft=JSON.parse(raw);if(!draft.workout||!Array.isArray(draft.workout.exercises))throw new Error('Rascunho inválido');let r=db.routines.find(x=>x.id===draft.workout.routineId);if(!r){clearWorkoutDraft();return}if(confirm('Existe um treino não finalizado de '+draft.workout.routineName+' iniciado em '+stampLabel(draft.workout.startedAt)+'. Deseja continuar de onde parou?')){workout=draft.workout;currentRoutine=r;refMode=draft.refMode||'exercise';document.getElementById('referenceToggle').checked=refMode==='exercise';document.getElementById('workoutTitle').textContent=workout.routineName;document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);renderWorkout();showPage('workout');toast('Treino recuperado')}else{if(confirm('Descartar definitivamente o rascunho?'))clearWorkoutDraft()}}catch(e){clearWorkoutDraft()}}
-function renderWorkout(){let el=document.getElementById('workoutExercises');el.innerHTML=workout.exercises.map((e,i)=>{let ex=currentRoutine.exercises.find(x=>x.id===e.exerciseId)||e,prev=previousExercise(ex),pe=prev?.entry,history=exerciseHistory(ex),best=history.best,previousVolume=history.previousVolume;return `<div class="panel"><b>${esc(e.name)}</b>${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}<div class="grid2 top"><div class="metric"><strong>${history.totalSessions}</strong><span>Treinos registrados</span></div><div class="metric"><strong>${best?best.toLocaleString('pt-BR')+' kg':'—'}</strong><span>Maior carga registrada</span></div></div><div class="muted small top">${history.bestSession?'Recorde em '+esc(stampLabel(history.bestSession.startedAt)): 'O recorde aparecerá após registrar cargas.'}</div>${prev?`<div class="panel top" style="margin:10px 0;padding:10px;background:var(--soft);border:0"><div class="row"><b class="grow">Último desempenho</b><span class="small muted">${esc(new Date(prev.session.startedAt).toLocaleDateString('pt-BR'))}</span></div><div class="row top"><span class="small muted">Volume anterior</span><b>${Math.round(previousVolume).toLocaleString('pt-BR')} kg × reps</b></div></div>`:''}<div class="sethead"><span>Série</span><span>Anterior</span><span>Hoje · kg</span><span>Hoje · reps</span></div>${e.sets.map((s,j)=>{let p=pe?.sets?.[j];return `<div class="setrow"><span class="setnum">${j+1}</span><div class="reference">${p?`<strong>${p.weight} kg</strong>${p.reps} reps`:'—'}</div><input type="number" min="0" step="0.5" placeholder="kg" value="${esc(s.weight)}" oninput="workout.exercises[${i}].sets[${j}].weight=this.value;persistWorkoutDraft()"><input type="number" min="0" step="1" placeholder="reps" value="${esc(s.reps)}" oninput="workout.exercises[${i}].sets[${j}].reps=this.value;persistWorkoutDraft()"></div>`}).join('')}<div class="dateMeta">Último registro: ${prev?.session?esc(stampLabel(prev.session.startedAt)):'sem registro anterior'}</div></div>`}).join('')}
+function resumeWorkoutDraft(){let raw=localStorage.getItem(DRAFT_KEY);if(!raw)return;try{let draft=JSON.parse(raw);if(!draft.workout||!Array.isArray(draft.workout.exercises))throw new Error('Rascunho inválido');let r=db.routines.find(x=>x.id===draft.workout.routineId);if(!r){clearWorkoutDraft();return}if(confirm('Existe um treino não finalizado de '+draft.workout.routineName+' iniciado em '+stampLabel(draft.workout.startedAt)+'. Deseja continuar de onde parou?')){workout=draft.workout;currentRoutine=r;refMode=draft.refMode||'exercise';document.getElementById('workoutTitle').textContent=workout.routineName;document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);renderWorkout();showPage('workout');toast('Treino recuperado')}else{if(confirm('Descartar definitivamente o rascunho?'))clearWorkoutDraft()}}catch(e){clearWorkoutDraft()}}
+function renderWorkout(){
+  const el=document.getElementById('workoutExercises');
+  el.innerHTML=workout.exercises.map((e,i)=>{
+    const ex=currentRoutine.exercises.find(x=>x.id===e.exerciseId)||e;
+    const history=exerciseHistory(ex);
+    const recordValue=history.best?history.best.toLocaleString('pt-BR')+' kg':'—';
+    const recordDate=history.bestSession?new Date(history.bestSession.startedAt).toLocaleDateString('pt-BR'):'sem registro';
+    return `<div class="panel workoutExerciseCard">
+      <b>${esc(e.name)}</b>
+      ${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}
+      <div class="workoutRecord">
+        <span class="workoutRecordLabel">Maior carga registrada</span>
+        <strong>${recordValue}</strong>
+        <span class="workoutRecordDate">${esc(recordDate)}</span>
+      </div>
+      <div class="sethead"><span>Série</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
+      ${e.sets.map((set,j)=>`<div class="setrow">
+        <span class="setnum">${j+1}</span>
+        <input type="number" min="0" step="0.5" placeholder="kg" value="${esc(set.weight)}" oninput="workout.exercises[${i}].sets[${j}].weight=this.value;persistWorkoutDraft()">
+        <input type="number" min="0" step="1" placeholder="reps" value="${esc(set.reps)}" oninput="workout.exercises[${i}].sets[${j}].reps=this.value;persistWorkoutDraft()">
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+}
 function saveWorkout(){if(!workout)return;let entries=workout.exercises.map(e=>({exerciseId:e.exerciseId,name:e.name,sets:e.sets.map((s,j)=>({weight:Number(s.weight)||0,reps:Number(s.reps)||0})).filter((s,j)=>e.sets[j].weight!==''||e.sets[j].reps!=='' )}));if(!entries.some(e=>e.sets.length)){toast('Preencha pelo menos uma série');return}db.sessions.push({id:workout.id,routineId:workout.routineId,routineName:workout.routineName,startedAt:workout.startedAt,exercises:entries});saveDB();clearWorkoutDraft();workout=null;toast('Treino finalizado e salvo');showPage('routine')}
 let editingSession=null;
 /* Edição e relatórios de sessões */

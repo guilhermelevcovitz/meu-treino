@@ -307,9 +307,34 @@ label {
 
 .sethead,.setrow {
   display:grid;
-  grid-template-columns:38px 1fr 1fr 1fr;
+  grid-template-columns:38px minmax(0,1fr) minmax(0,1fr);
   gap:6px;
   align-items:center;
+}
+.workoutRecord {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:4px 8px;
+  margin-top:9px;
+  padding:7px 10px;
+  border-radius:10px;
+  background:var(--soft);
+  line-height:1.25;
+}
+.workoutRecordLabel {
+  font-size:11px;
+  color:var(--muted);
+  font-weight:600;
+}
+.workoutRecord strong {
+  font-size:14px;
+  color:var(--text);
+  font-weight:800;
+}
+.workoutRecordDate {
+  font-size:11px;
+  color:var(--muted);
 }
 
 .sethead {

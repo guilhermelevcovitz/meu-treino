@@ -65,7 +65,7 @@
 </section>
 <section id="page-workout" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('routine')">← Rotina</button><div class="grow"></div><button onclick="saveWorkout()">Finalizar treino</button></div>
-<h2 id="workoutTitle" class="pageTitle top">Treino</h2><div class="dateMeta" id="workoutStart"></div><div class="dateMeta" id="draftStatus">As alterações são salvas automaticamente neste aparelho.</div><div class="panel top"><div class="row"><b class="grow">Referências anteriores</b><label class="row" style="margin:0;gap:7px"><input id="referenceToggle" type="checkbox" checked style="width:auto" onchange="refMode=this.checked?'exercise':'routine';persistWorkoutDraft();renderWorkout()"> Último treino do exercício</label></div><div class="muted small">Ativado: busca a última vez em que cada exercício foi realizado. Desativado: usa o último treino da rotina.</div></div><div id="workoutExercises"></div>
+<h2 id="workoutTitle" class="pageTitle top">Treino</h2><div class="dateMeta" id="workoutStart"></div><div class="dateMeta" id="draftStatus">As alterações são salvas automaticamente neste aparelho.</div><div id="workoutExercises"></div>
 </section>
 <section id="page-edit-session" class="hidden">
 <div class="row"><button class="secondary" onclick="cancelEditSession()">← Voltar</button><div class="grow"></div><button onclick="saveEditedSession()">Salvar alterações</button></div>

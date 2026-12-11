@@ -355,3 +355,47 @@ test('renomear modalidade preserva histórico e não recria o nome antigo ao rec
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.activities[0].type).toBe('Corrida leve');
 });
+
+test('treino mostra somente maior carga e data do recorde em resumo compacto', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [{
+      id: 701,
+      name: 'Ficha recorde',
+      exercises: [{ id: 702, name: 'Supino reto' }]
+    }],
+    sessions: [{
+      id: 703,
+      routineId: 701,
+      routineName: 'Ficha recorde',
+      startedAt: '2026-12-10T12:00:00.000Z',
+      exercises: [{
+        exerciseId: 702,
+        name: 'Supino reto',
+        sets: [{ weight: 20, reps: 10 }, { weight: 25, reps: 8 }, { weight: 22, reps: 9 }]
+      }]
+    }],
+    activities: [],
+    activityCatalog: [],
+    exercises: [{ id: 702, name: 'Supino reto', notes: '' }],
+    weights: {}
+  })));
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
+  await page.getByRole('button', { name: /Iniciar treino/ }).click();
+
+  const card = page.locator('#workoutExercises .workoutExerciseCard');
+  await expect(card).toContainText('Maior carga registrada');
+  await expect(card).toContainText('25 kg');
+  await expect(card).toContainText('10/12/2026');
+  await expect(card).not.toContainText('Treinos registrados');
+  await expect(card).not.toContainText('Último desempenho');
+  await expect(card).not.toContainText('Volume anterior');
+  await expect(card).not.toContainText('Último registro');
+  await expect(card.locator('.reference')).toHaveCount(0);
+  await expect(page.locator('#referenceToggle')).toHaveCount(0);
+  await expect(card.locator('.sethead')).toContainText('Hoje · kg');
+  await expect(card.locator('.sethead')).toContainText('Hoje · reps');
+  await expect(card.locator('input[placeholder="kg"]')).toHaveCount(3);
+  await expect(card.locator('input[placeholder="reps"]')).toHaveCount(3);
+});
