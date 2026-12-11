@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v32-traced-logo-workout-confirm';
+const CACHE = 'meu-treino-v33-previous-set-reference';
 const ASSETS = [
   './',
   './index.html',

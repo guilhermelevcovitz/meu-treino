@@ -70,7 +70,19 @@
 </section>
 <section id="page-workout" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('routine')">← Rotina</button><div class="grow"></div><button onclick="saveWorkout()">Finalizar treino</button></div>
-<h2 id="workoutTitle" class="pageTitle top">Treino</h2><div class="dateMeta" id="workoutStart"></div><div class="dateMeta" id="draftStatus">As alterações são salvas automaticamente neste aparelho.</div><div id="workoutExercises"></div>
+<h2 id="workoutTitle" class="pageTitle top">Treino</h2><div class="dateMeta" id="workoutStart"></div><div class="dateMeta" id="draftStatus">As alterações são salvas automaticamente neste aparelho.</div>
+<div class="panel referenceModePanel top">
+  <span class="referenceModeTitle">Comparar séries com</span>
+  <div class="referenceModeOptions">
+    <span>Último da ficha</span>
+    <label class="referenceModeSwitch" aria-label="Alternar referência entre ficha e exercício">
+      <input id="referenceToggle" type="checkbox" checked onchange="refMode=this.checked?'exercise':'routine';persistWorkoutDraft();renderWorkout()">
+      <span class="referenceModeTrack"></span>
+    </label>
+    <span>Último do exercício</span>
+  </div>
+</div>
+<div id="workoutExercises"></div>
 </section>
 <section id="page-edit-session" class="hidden">
 <div class="row"><button class="secondary" onclick="cancelEditSession()">← Voltar</button><div class="grow"></div><button onclick="saveEditedSession()">Salvar alterações</button></div>

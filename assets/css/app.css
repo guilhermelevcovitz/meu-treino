@@ -307,8 +307,8 @@ label {
 
 .sethead,.setrow {
   display:grid;
-  grid-template-columns:38px minmax(0,1fr) minmax(0,1fr);
-  gap:6px;
+  grid-template-columns:32px minmax(66px,.78fr) minmax(76px,1fr) minmax(76px,1fr);
+  gap:5px;
   align-items:center;
 }
 .workoutRecord {
@@ -852,5 +852,104 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 @media(max-width:380px) {
   .replaceWorkoutActions {
     grid-template-columns:1fr;
+  }
+}
+
+
+/* Seletor compacto dos dois modos de referência anterior */
+.referenceModePanel {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:7px 12px;
+  padding:10px 12px;
+}
+
+.referenceModeTitle {
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted);
+}
+
+.referenceModeOptions {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  font-size:11px;
+  color:var(--text);
+}
+
+.referenceModeOptions>span {
+  white-space:nowrap;
+}
+
+.referenceModeSwitch {
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  width:38px;
+  height:22px;
+  flex:0 0 38px;
+  margin:0;
+  cursor:pointer;
+}
+
+.referenceModeSwitch input {
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0;
+}
+
+.referenceModeTrack {
+  position:absolute;
+  inset:0;
+  border-radius:999px;
+  background:var(--line);
+  transition:background .15s ease;
+}
+
+.referenceModeTrack::before {
+  content:"";
+  position:absolute;
+  width:16px;
+  height:16px;
+  left:3px;
+  top:3px;
+  border-radius:50%;
+  background:var(--panel);
+  box-shadow:0 1px 3px rgba(0,0,0,.22);
+  transition:transform .15s ease;
+}
+
+.referenceModeSwitch input:checked + .referenceModeTrack {
+  background:var(--accent);
+}
+
+.referenceModeSwitch input:checked + .referenceModeTrack::before {
+  transform:translateX(16px);
+}
+
+.referenceModeSwitch input:focus-visible + .referenceModeTrack {
+  outline:3px solid var(--accent);
+  outline-offset:2px;
+}
+
+@media(max-width:380px) {
+  .referenceModePanel {
+    align-items:flex-start;
+  }
+  .referenceModeOptions {
+    width:100%;
+    justify-content:space-between;
+  }
+  .sethead,.setrow {
+    grid-template-columns:26px minmax(58px,.78fr) minmax(68px,1fr) minmax(68px,1fr);
+    gap:4px;
+  }
+  .reference {
+    font-size:11px;
   }
 }

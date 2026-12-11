@@ -284,9 +284,13 @@ function resumeWorkoutDraft(){
   }
 }
 function renderWorkout(){
+  const toggle=document.getElementById('referenceToggle');
+  if(toggle)toggle.checked=refMode==='exercise';
   const el=document.getElementById('workoutExercises');
   el.innerHTML=workout.exercises.map((e,i)=>{
     const ex=currentRoutine.exercises.find(x=>x.id===e.exerciseId)||e;
+    const previous=previousExercise(ex);
+    const previousSets=previous?.entry?.sets||[];
     const history=exerciseHistory(ex);
     const recordValue=history.best?history.best.toLocaleString('pt-BR')+' kg':'—';
     const recordDate=history.bestSession?new Date(history.bestSession.startedAt).toLocaleDateString('pt-BR'):'sem registro';
@@ -298,12 +302,17 @@ function renderWorkout(){
         <strong>${recordValue}</strong>
         <span class="workoutRecordDate">${esc(recordDate)}</span>
       </div>
-      <div class="sethead"><span>Série</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
-      ${e.sets.map((set,j)=>`<div class="setrow">
-        <span class="setnum">${j+1}</span>
-        <input type="number" min="0" step="0.5" placeholder="kg" value="${esc(set.weight)}" oninput="workout.exercises[${i}].sets[${j}].weight=this.value;persistWorkoutDraft()">
-        <input type="number" min="0" step="1" placeholder="reps" value="${esc(set.reps)}" oninput="workout.exercises[${i}].sets[${j}].reps=this.value;persistWorkoutDraft()">
-      </div>`).join('')}
+      <div class="sethead"><span>Série</span><span>Anterior</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
+      ${e.sets.map((set,j)=>{
+        const prior=previousSets[j];
+        const priorDisplay=prior?`<strong>${esc(prior.weight??'—')} kg</strong>${esc(prior.reps??'—')} reps`:'—';
+        return `<div class="setrow">
+          <span class="setnum">${j+1}</span>
+          <div class="reference">${priorDisplay}</div>
+          <input type="number" min="0" step="0.5" placeholder="kg" value="${esc(set.weight)}" oninput="workout.exercises[${i}].sets[${j}].weight=this.value;persistWorkoutDraft()">
+          <input type="number" min="0" step="1" placeholder="reps" value="${esc(set.reps)}" oninput="workout.exercises[${i}].sets[${j}].reps=this.value;persistWorkoutDraft()">
+        </div>`;
+      }).join('')}
     </div>`;
   }).join('');
 }

@@ -362,33 +362,30 @@ test('renomear modalidade preserva histórico e não recria o nome antigo ao rec
   expect(stored.activities[0].type).toBe('Corrida leve');
 });
 
-test('treino mostra somente maior carga e data do recorde em resumo compacto', async ({ page }) => {
+test('treino mantém recorde compacto, séries anteriores e seletor dos dois modos', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
-    routines: [{
-      id: 701,
-      name: 'Ficha recorde',
-      exercises: [{ id: 702, name: 'Supino reto' }]
-    }],
-    sessions: [{
-      id: 703,
-      routineId: 701,
-      routineName: 'Ficha recorde',
-      startedAt: '2026-12-10T12:00:00.000Z',
-      exercises: [{
-        exerciseId: 702,
-        name: 'Supino reto',
-        sets: [{ weight: 20, reps: 10 }, { weight: 25, reps: 8 }, { weight: 22, reps: 9 }]
-      }]
-    }],
-    activities: [],
-    activityCatalog: [],
+    routines: [
+      { id: 701, name: 'Ficha A', archived: false, exercises: [{ id: 702, name: 'Supino reto' }] },
+      { id: 704, name: 'Ficha B', archived: false, exercises: [{ id: 702, name: 'Supino reto' }] }
+    ],
+    sessions: [
+      {
+        id: 703, routineId: 701, routineName: 'Ficha A', startedAt: '2026-12-10T12:00:00.000Z',
+        exercises: [{ exerciseId: 702, name: 'Supino reto', sets: [{ weight: 20, reps: 10 }, { weight: 25, reps: 8 }, { weight: 22, reps: 9 }] }]
+      },
+      {
+        id: 705, routineId: 704, routineName: 'Ficha B', startedAt: '2026-12-11T12:00:00.000Z',
+        exercises: [{ exerciseId: 702, name: 'Supino reto', sets: [{ weight: 18, reps: 12 }, { weight: 19, reps: 10 }, { weight: 20, reps: 8 }] }]
+      }
+    ],
+    activities: [], activityCatalog: [],
     exercises: [{ id: 702, name: 'Supino reto', notes: '' }],
     weights: {}
   })));
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
-  await page.getByRole('button', { name: /Iniciar treino/ }).click();
+  await page.locator('#routines [data-routine-id="701"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
 
   const card = page.locator('#workoutExercises .workoutExerciseCard');
   await expect(card).toContainText('Maior carga registrada');
@@ -398,10 +395,25 @@ test('treino mostra somente maior carga e data do recorde em resumo compacto', a
   await expect(card).not.toContainText('Último desempenho');
   await expect(card).not.toContainText('Volume anterior');
   await expect(card).not.toContainText('Último registro');
-  await expect(card.locator('.reference')).toHaveCount(0);
-  await expect(page.locator('#referenceToggle')).toHaveCount(0);
+
+  const toggle = page.locator('#referenceToggle');
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toBeChecked();
+  await expect(card.locator('.sethead')).toContainText('Anterior');
   await expect(card.locator('.sethead')).toContainText('Hoje · kg');
   await expect(card.locator('.sethead')).toContainText('Hoje · reps');
+  await expect(card.locator('.reference')).toHaveCount(3);
+  await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
+  await expect(card.locator('.reference').nth(0)).toContainText('12 reps');
+
+  await toggle.uncheck();
+  await expect(card.locator('.reference').nth(0)).toContainText('20 kg');
+  await expect(card.locator('.reference').nth(0)).toContainText('10 reps');
+  const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoWorkoutDraftV1')));
+  expect(draft.refMode).toBe('routine');
+
+  await toggle.check();
+  await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
   await expect(card.locator('input[placeholder="kg"]')).toHaveCount(3);
   await expect(card.locator('input[placeholder="reps"]')).toHaveCount(3);
 });
