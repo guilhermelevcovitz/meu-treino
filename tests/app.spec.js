@@ -416,7 +416,7 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   const toggle = page.locator('#referenceToggle');
   await expect(toggle).toBeVisible();
   await expect(toggle).toBeChecked();
-  await expect(card.locator('.sethead')).toHaveText('SérieAnteriorHoje · kgHoje · reps');
+  await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 11/12/2026');
   await expect(card.locator('.sethead')).toContainText('Hoje · kg');
   await expect(card.locator('.sethead')).toContainText('Hoje · reps');
@@ -459,10 +459,10 @@ test('referência do último treino da ficha aceita IDs numéricos salvos como t
   await expect(toggle).toBeChecked();
   await page.locator('.referenceModeSwitch').click();
   await expect(toggle).not.toBeChecked();
-  await expect(card.locator('.sethead')).toContainText('Anterior');
+  await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
   await expect(card.locator('.reference').first()).toContainText('35 kg');
   await expect(card.locator('.reference').first()).toContainText('10 reps');
-  await expect(card.locator('.sethead')).toHaveText('SérieAnteriorHoje · kgHoje · reps');
+  await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 10/12/2026');
 });
 
