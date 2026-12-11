@@ -5,6 +5,24 @@ let db=JSON.parse(localStorage.getItem(KEY)||'null');
 if(!db){let old=JSON.parse(localStorage.getItem('meuTreinoDataV1')||'null');db={routines:old?.routines||[],sessions:old?.sessions||[],activities:[],weights:{}}}
 db.activities=Array.isArray(db.activities)?db.activities:[];
 db.exercises=Array.isArray(db.exercises)?db.exercises:[];
+const DEFAULT_ACTIVITY_CATALOG=['Corrida','Caminhada','Bicicleta','Natação','Elíptico','Escada','Remo','Tênis','Beach tennis','Futebol'];
+function normalizeActivityCatalog(catalog,activityRecords=[]){
+  const result=[],seen=new Set();
+  const add=entry=>{
+    const name=(typeof entry==='string'?entry:entry?.name||'').trim();
+    if(!name)return;
+    const key=String(name).toLocaleLowerCase('pt-BR');
+    if(seen.has(key))return;
+    seen.add(key);
+    const source=entry&&typeof entry==='object'?entry:{};
+    result.push({id:source.id||Date.now()+result.length,name,createdAt:source.createdAt||new Date().toISOString()});
+  };
+  (Array.isArray(catalog)?catalog:[]).forEach(add);
+  DEFAULT_ACTIVITY_CATALOG.forEach(add);
+  (Array.isArray(activityRecords)?activityRecords:[]).forEach(item=>add(item?.type));
+  return result;
+}
+db.activityCatalog=normalizeActivityCatalog(db.activityCatalog,db.activities);
 let legacyExerciseIds={};
 const exerciseKey=name=>String(name||'').trim().toLocaleLowerCase('pt-BR');
 const catalogByName=new Map(db.exercises.map(e=>[exerciseKey(e.name),e]));
@@ -26,12 +44,12 @@ function showPage(p,fromPopState=false){
   const changed=p!==currentPage;
   if(changed&&!fromPopState)history.pushState({meuTreinoPage:p},'',location.href);
   currentPage=p;
-  ['home','exercises','routine','workout','weight','analysis','edit-session','catalog'].forEach(name=>{
+  ['home','exercises','routine','workout','weight','analysis','edit-session','catalog','activity-catalog'].forEach(name=>{
     const section=document.getElementById('page-'+name);
     if(section)section.classList.toggle('hidden',name!==p);
   });
   document.getElementById('tab-home').classList.toggle('active',p==='home');
-  document.getElementById('tab-exercises').classList.toggle('active',['exercises','routine','workout','analysis','edit-session','catalog'].includes(p));
+  document.getElementById('tab-exercises').classList.toggle('active',['exercises','routine','workout','analysis','edit-session','catalog','activity-catalog'].includes(p));
   document.getElementById('tab-weight').classList.toggle('active',p==='weight');
 
   if(p==='home'){
@@ -44,6 +62,8 @@ function showPage(p,fromPopState=false){
     renderRoutine();
   }else if(p==='catalog'){
     renderCatalog();
+  }else if(p==='activity-catalog'){
+    renderActivityCatalog();
   }else if(p==='weight'){
     renderWeight();
   }else if(p==='analysis'){
@@ -200,10 +220,149 @@ function viewSession(id){let s=db.sessions.find(x=>x.id===id);let lines=s.exerci
 function renderAnalysis(){let now=new Date(),cut=new Date(now);cut.setDate(cut.getDate()-29);let recent=db.sessions.filter(s=>new Date(s.startedAt)>=cut);let activeDays=new Set(recent.map(s=>localDate(new Date(s.startedAt)))).size;let volume=recent.reduce((a,s)=>a+s.exercises.reduce((b,e)=>b+(e.sets||[]).reduce((c,z)=>c+(Number(z.weight)||0)*(Number(z.reps)||0),0),0),0);let totalSets=recent.reduce((a,s)=>a+s.exercises.reduce((b,e)=>b+(e.sets||[]).length,0),0);document.getElementById('analysisMetrics').innerHTML=`<div class="metric"><strong>${recent.length}</strong><span>Treinos · 30 dias</span></div><div class="metric"><strong>${activeDays}</strong><span>Dias ativos</span></div><div class="metric"><strong>${totalSets}</strong><span>Séries registradas</span></div><div class="metric"><strong>${Math.round(volume).toLocaleString('pt-BR')}</strong><span>Volume (kg × reps)</span></div>`;let weeks=[];for(let i=7;i>=0;i--){let end=new Date();end.setHours(23,59,59,999);end.setDate(end.getDate()-i*7);let start=new Date(end);start.setDate(start.getDate()-6);let ss=db.sessions.filter(s=>new Date(s.startedAt)>=start&&new Date(s.startedAt)<=end);let v=ss.reduce((a,s)=>a+s.exercises.reduce((b,e)=>b+(e.sets||[]).reduce((c,z)=>c+(Number(z.weight)||0)*(Number(z.reps)||0),0),0),0);weeks.push({label:start.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),value:v})}let max=Math.max(1,...weeks.map(w=>w.value));document.getElementById('weeklyVolume').innerHTML=`<div style="display:flex;align-items:end;gap:6px;height:150px">${weeks.map(w=>`<div style="flex:1;text-align:center"><div title="${Math.round(w.value)} kg × reps" style="height:${Math.max(3,w.value/max*112)}px;background:var(--accent);border-radius:6px 6px 0 0"></div><div class="muted" style="font-size:10px;margin-top:5px">${w.label}</div></div>`).join('')}</div>`;let byRoutine=db.routines.map(r=>({name:r.name,count:db.sessions.filter(s=>s.routineId===r.id&&new Date(s.startedAt)>=cut).length})).sort((a,b)=>b.count-a.count);document.getElementById('routineAnalysis').innerHTML=byRoutine.length?byRoutine.map(r=>`<div class="item row"><span class="grow">${esc(r.name)}</span><b>${r.count} treino(s)</b></div>`).join(''):'<div class="empty">Sem fichas cadastradas.</div>';let counts={};recent.forEach(s=>s.exercises.forEach(e=>{if(e.sets?.length)counts[e.name]=(counts[e.name]||0)+1}));let top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);document.getElementById('exerciseAnalysis').innerHTML=top.length?top.map(([n,c])=>`<div class="item row"><span class="grow">${esc(n)}</span><b>${c} treino(s)</b></div>`).join(''):'<div class="empty">Ainda não há exercícios registrados nos últimos 30 dias.</div>'}
 /* Atividades físicas, backup e restauração */
 let editingActivityId=null;
-function toggleOtherActivity(){let other=document.getElementById('activityType').value==='Outro';document.getElementById('otherActivityWrap').classList.toggle('hidden',!other)}
-function resetActivityForm(){editingActivityId=null;document.getElementById('activityFormTitle').textContent='Registrar atividade';document.getElementById('saveActivityBtn').textContent='Salvar atividade';document.getElementById('cancelActivityEdit').classList.add('hidden');document.getElementById('activityType').value='Corrida';document.getElementById('otherActivityName').value='';document.getElementById('activityDate').value=localDate();document.getElementById('activityDuration').value='';document.getElementById('activityDistance').value='';document.getElementById('activityCalories').value='';document.getElementById('activityNotes').value='';toggleOtherActivity()}
-function saveActivity(){let wasEditing=!!editingActivityId;let type=document.getElementById('activityType').value,other=document.getElementById('otherActivityName').value.trim(),date=document.getElementById('activityDate').value,duration=Number(document.getElementById('activityDuration').value),distance=document.getElementById('activityDistance').value,calories=document.getElementById('activityCalories').value;if(type==='Outro'&&!other){toast('Informe o nome da atividade');return}if(!date){toast('Informe a data');return}if(!Number.isFinite(duration)||duration<=0){toast('Informe a duração em minutos');return}let item={id:editingActivityId||Date.now(),type:type==='Outro'?other:type,date,duration,distance:distance===''?null:Number(distance),calories:calories===''?null:Number(calories),notes:document.getElementById('activityNotes').value.trim()};if(editingActivityId){let idx=db.activities.findIndex(a=>a.id===editingActivityId);if(idx>=0)db.activities[idx]=item}else db.activities.push(item);saveDB();renderActivityHistory();renderTrainingDays();resetActivityForm();toast(wasEditing?'Atividade atualizada':'Atividade registrada')}
-function editActivity(id){let a=db.activities.find(x=>x.id===id);if(!a)return;editingActivityId=id;let options=['Corrida','Caminhada','Bicicleta','Natação','Elíptico','Escada','Remo','Tênis','Beach tennis','Futebol'];let known=options.includes(a.type);document.getElementById('activityType').value=known?a.type:'Outro';document.getElementById('otherActivityName').value=known?'':a.type;document.getElementById('activityDate').value=a.date;document.getElementById('activityDuration').value=a.duration;document.getElementById('activityDistance').value=a.distance??'';document.getElementById('activityCalories').value=a.calories??'';document.getElementById('activityNotes').value=a.notes||'';document.getElementById('activityFormTitle').textContent='Editar atividade';document.getElementById('saveActivityBtn').textContent='Salvar alterações';document.getElementById('cancelActivityEdit').classList.remove('hidden');toggleOtherActivity();document.getElementById('activityFormTitle').scrollIntoView({behavior:'smooth',block:'center'})}
+function renderActivityTypeOptions(selectedName=''){
+  const select=document.getElementById('activityType');
+  if(!select)return;
+  const selectedKey=exerciseKey(selectedName);
+  const catalog=[...db.activityCatalog].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+  select.innerHTML='<option value="">Selecione uma atividade do catálogo</option>'+catalog.map(item=>`<option value="${esc(item.name)}">${esc(item.name)}</option>`).join('');
+  const selected=catalog.find(item=>exerciseKey(item.name)===selectedKey);
+  select.value=selected?selected.name:'';
+}
+function renderActivityCatalogCount(){
+  const counter=document.getElementById('activityCatalogCount');
+  if(counter)counter.textContent=db.activityCatalog.length;
+}
+function addActivityCatalogItem(){
+  const input=document.getElementById('activityCatalogName');
+  const name=input.value.trim();
+  if(!name){toast('Informe o nome da atividade');input.focus();return}
+  if(db.activityCatalog.some(item=>exerciseKey(item.name)===exerciseKey(name))){
+    toast('Esta atividade já existe no catálogo');
+    input.focus();
+    return;
+  }
+  db.activityCatalog.push({id:Date.now(),name,createdAt:new Date().toISOString()});
+  saveDB();
+  input.value='';
+  renderActivityCatalog();
+  renderActivityCatalogCount();
+  renderActivityTypeOptions(name);
+  toast('Atividade adicionada ao catálogo');
+  input.focus();
+}
+function editActivityCatalogItem(id){
+  const item=db.activityCatalog.find(entry=>entry.id===id);
+  if(!item)return;
+  const nextName=prompt('Nome da atividade:',item.name);
+  if(nextName===null)return;
+  const name=nextName.trim();
+  if(!name){alert('O nome não pode ficar vazio.');return}
+  if(db.activityCatalog.some(entry=>entry.id!==id&&exerciseKey(entry.name)===exerciseKey(name))){
+    toast('Já existe uma atividade com esse nome');
+    return;
+  }
+  const oldKey=exerciseKey(item.name);
+  db.activities.forEach(activity=>{
+    if(exerciseKey(activity.type)===oldKey)activity.type=name;
+  });
+  item.name=name;
+  saveDB();
+  renderActivityCatalog();
+  renderActivityCatalogCount();
+  renderActivityTypeOptions(name);
+  renderActivityHistory();
+  toast('Atividade atualizada no catálogo e no histórico');
+}
+function deleteActivityCatalogItem(id){
+  const item=db.activityCatalog.find(entry=>entry.id===id);
+  if(!item)return;
+  const uses=db.activities.filter(activity=>exerciseKey(activity.type)===exerciseKey(item.name)).length;
+  if(uses){
+    alert('Esta atividade aparece em '+uses+' registro(s) do histórico. O catálogo não pode removê-la enquanto esses registros existirem.');
+    return;
+  }
+  if(!confirm('Excluir '+item.name+' do catálogo?'))return;
+  db.activityCatalog=db.activityCatalog.filter(entry=>entry.id!==id);
+  saveDB();
+  renderActivityCatalog();
+  renderActivityCatalogCount();
+  renderActivityTypeOptions();
+  toast('Atividade excluída do catálogo');
+}
+function renderActivityCatalog(){
+  const list=document.getElementById('activityCatalogList');
+  if(!list)return;
+  const query=exerciseKey(document.getElementById('activityCatalogSearch')?.value||'');
+  const items=db.activityCatalog.filter(item=>exerciseKey(item.name).includes(query)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
+  const counter=document.getElementById('activityCatalogPageCount');
+  if(counter)counter.textContent=items.length+' de '+db.activityCatalog.length+' atividades';
+  list.innerHTML=items.length?items.map(item=>{
+    const uses=db.activities.filter(activity=>exerciseKey(activity.type)===exerciseKey(item.name)).length;
+    return `<div class="item"><div class="row"><span class="grow"><b>${esc(item.name)}</b></span><span class="pill">${uses} registro(s)</span></div><div class="row top"><button class="secondary grow" onclick="editActivityCatalogItem(${item.id})">Editar</button><button class="danger" onclick="deleteActivityCatalogItem(${item.id})">Excluir</button></div></div>`;
+  }).join(''):'<div class="empty">Nenhuma atividade encontrada. Cadastre uma atividade acima.</div>';
+}
+function resetActivityForm(){
+  editingActivityId=null;
+  document.getElementById('activityFormTitle').textContent='Registrar atividade';
+  document.getElementById('saveActivityBtn').textContent='Salvar atividade';
+  document.getElementById('cancelActivityEdit').classList.add('hidden');
+  renderActivityTypeOptions('Corrida');
+  document.getElementById('activityDate').value=localDate();
+  document.getElementById('activityDuration').value='';
+  document.getElementById('activityDistance').value='';
+  document.getElementById('activityCalories').value='';
+  document.getElementById('activityNotes').value='';
+}
+function saveActivity(){
+  const wasEditing=!!editingActivityId;
+  const type=document.getElementById('activityType').value;
+  const date=document.getElementById('activityDate').value;
+  const duration=Number(document.getElementById('activityDuration').value);
+  const distance=document.getElementById('activityDistance').value;
+  const calories=document.getElementById('activityCalories').value;
+  if(!type||!db.activityCatalog.some(item=>exerciseKey(item.name)===exerciseKey(type))){
+    toast('Selecione uma atividade do catálogo');
+    return;
+  }
+  if(!date){toast('Informe a data');return}
+  if(!Number.isFinite(duration)||duration<=0){toast('Informe a duração em minutos');return}
+  const item={
+    id:editingActivityId||Date.now(),
+    type,
+    date,
+    duration,
+    distance:distance===''?null:Number(distance),
+    calories:calories===''?null:Number(calories),
+    notes:document.getElementById('activityNotes').value.trim()
+  };
+  if(editingActivityId){
+    const index=db.activities.findIndex(activity=>activity.id===editingActivityId);
+    if(index>=0)db.activities[index]=item;
+  }else{
+    db.activities.push(item);
+  }
+  saveDB();
+  renderActivityHistory();
+  renderTrainingDays();
+  resetActivityForm();
+  toast(wasEditing?'Atividade atualizada':'Atividade registrada');
+}
+function editActivity(id){
+  const activity=db.activities.find(item=>item.id===id);
+  if(!activity)return;
+  editingActivityId=id;
+  renderActivityTypeOptions(activity.type);
+  document.getElementById('activityDate').value=activity.date;
+  document.getElementById('activityDuration').value=activity.duration;
+  document.getElementById('activityDistance').value=activity.distance??'';
+  document.getElementById('activityCalories').value=activity.calories??'';
+  document.getElementById('activityNotes').value=activity.notes||'';
+  document.getElementById('activityFormTitle').textContent='Editar atividade';
+  document.getElementById('saveActivityBtn').textContent='Salvar alterações';
+  document.getElementById('cancelActivityEdit').classList.remove('hidden');
+  document.getElementById('activityFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
+}
 function cancelActivityEdit(){resetActivityForm()}
 function deleteActivity(id){if(!confirm('Excluir esta atividade do histórico?'))return;db.activities=db.activities.filter(a=>a.id!==id);saveDB();renderActivityHistory();renderTrainingDays();if(editingActivityId===id)resetActivityForm();toast('Atividade excluída')}
 function renderActivityHistory(){let list=[...(db.activities||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);document.getElementById('activityCount').textContent=list.length+' atividade(s)';document.getElementById('activityHistory').innerHTML=list.length?list.map(a=>`<div class="item"><div class="row"><b class="grow">${esc(a.type)}</b><span class="pill">${a.duration} min</span></div><div class="dateMeta">${esc(dateLabel(a.date))}${a.distance!==null&&a.distance!==undefined?' · '+a.distance+' km':''}${a.calories!==null&&a.calories!==undefined?' · '+a.calories+' kcal':''}</div>${a.notes?`<div class="note">${esc(a.notes)}</div>`:''}<div class="row top"><button class="secondary grow" onclick="editActivity(${a.id})">Editar</button><button class="danger" onclick="deleteActivity(${a.id})">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhuma atividade registrada ainda.</div>'}
@@ -224,6 +383,7 @@ function normalizeImportedBackup(data){
       return {...s,exercises:Array.isArray(s.exercises)?s.exercises:[]};
     }),
     activities:Array.isArray(data.activities)?data.activities:[],
+    activityCatalog:normalizeActivityCatalog(data.activityCatalog,Array.isArray(data.activities)?data.activities:[]),
     exercises:Array.isArray(data.exercises)?data.exercises:[],
     weights:data.weights&&typeof data.weights==='object'&&!Array.isArray(data.weights)?data.weights:{}
   };
@@ -279,6 +439,9 @@ function importBackup(ev){
       saveDB();
       renderRoutines();
       renderCatalogCount();
+      renderActivityCatalog();
+      renderActivityCatalogCount();
+      renderActivityTypeOptions();
       renderActivityHistory();
       renderTrainingDays();
       renderBackupReminder();
@@ -301,5 +464,5 @@ function drawChart(containerId='weightChart'){let end=new Date();end.setHours(12
 window.addEventListener('pagehide',persistWorkoutDraft);
 document.getElementById('weightDate').addEventListener('change',loadWeightDate);
 document.getElementById('themeBtn').onclick=()=>{let t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem(THEME,t)};
-document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderBackupReminder();setTimeout(resumeWorkoutDraft,250);
+document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderBackupReminder();setTimeout(resumeWorkoutDraft,250);
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.error('Falha ao registrar modo offline:', err))); }

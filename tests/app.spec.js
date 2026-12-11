@@ -253,3 +253,51 @@ test('ícones da navegação e ações rápidas são SVGs específicos e visíve
   }
   await expect(page.locator('#workoutPickerDialog')).not.toBeVisible();
 });
+
+test('catálogo de atividades migra histórico antigo e permite cadastrar novas modalidades', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [], sessions: [],
+      activities: [{ id: 41, type: 'Patins', date: '2026-12-10', duration: 35, distance: 4.2, calories: null, notes: 'Passeio' }],
+      exercises: [], weights: {}
+    }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await expect(page.locator('#activityCatalogCount')).not.toHaveText('0');
+  await expect(page.locator('#activityHistory')).toContainText('Patins');
+
+  await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
+  await expect(page.locator('#page-activity-catalog')).toBeVisible();
+  await expect(page.locator('#activityCatalogList')).toContainText('Patins');
+  await page.locator('#activityCatalogName').fill('Escalada indoor');
+  await page.locator('#addActivityCatalogButton').click();
+  await expect(page.locator('#activityCatalogList')).toContainText('Escalada indoor');
+
+  await page.getByRole('button', { name: /Exercícios/ }).first().click();
+  await page.locator('#activityType').selectOption({ label: 'Escalada indoor' });
+  await page.locator('#activityDuration').fill('50');
+  await page.locator('#activityDistance').fill('2');
+  await page.getByRole('button', { name: 'Salvar atividade' }).click();
+  await expect(page.locator('#activityHistory')).toContainText('Escalada indoor');
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.activityCatalog.some(item => item.name === 'Escalada indoor')).toBeTruthy();
+  expect(stored.activities.some(item => item.type === 'Patins')).toBeTruthy();
+  expect(stored.activities.some(item => item.type === 'Escalada indoor')).toBeTruthy();
+});
+test('renomear modalidade no catálogo atualiza os registros sem perder os dados', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [], sessions: [],
+    activities: [{ id: 51, type: 'Corrida', date: '2026-12-09', duration: 25, distance: 3, calories: 200, notes: 'Leve' }],
+    exercises: [], weights: {}
+  })));
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
+  page.once('dialog', dialog => dialog.accept('Corrida leve'));
+  const runningRow = page.locator('#activityCatalogList .item').filter({ hasText: 'Corrida' }).first();
+  await runningRow.getByRole('button', { name: 'Editar' }).click();
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.activities[0]).toMatchObject({ type: 'Corrida leve', duration: 25, distance: 3, calories: 200, notes: 'Leve' });
+});
