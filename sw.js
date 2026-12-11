@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v33-previous-set-reference';
+const CACHE = 'meu-treino-v34-reference-switch-hitarea';
 const ASSETS = [
   './',
   './index.html',

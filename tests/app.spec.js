@@ -406,13 +406,15 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
   await expect(card.locator('.reference').nth(0)).toContainText('12 reps');
 
-  await toggle.uncheck();
+  await page.locator('.referenceModeSwitch').click();
+  await expect(toggle).not.toBeChecked();
   await expect(card.locator('.reference').nth(0)).toContainText('20 kg');
   await expect(card.locator('.reference').nth(0)).toContainText('10 reps');
   const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoWorkoutDraftV1')));
   expect(draft.refMode).toBe('routine');
 
-  await toggle.check();
+  await page.locator('.referenceModeSwitch').click();
+  await expect(toggle).toBeChecked();
   await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
   await expect(card.locator('input[placeholder="kg"]')).toHaveCount(3);
   await expect(card.locator('input[placeholder="reps"]')).toHaveCount(3);
