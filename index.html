@@ -7,10 +7,11 @@
 <body>
 <header><h1>Meu Treino</h1><button class="ghost" id="themeBtn">☼ / ☾</button></header>
 <main>
-<section id="page-home">
-<h2>Atividade física</h2>
+<section id="page-home"><h2>Visão geral</h2><div class="panel"><div class="row"><div class="grow"><b>Últimos 30 dias</b><div class="muted small">Dias com academia, cardio ou esportes.</div></div><span class="pill" id="daysTrainedCount">0 dias</span></div><div id="trainingDays" class="dayGrid"></div><div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span></div><div class="muted small top">Mais recente à direita e abaixo os dias anteriores.</div></div>
+<div class="panel top"><div class="row"><b class="grow">Evolução do peso</b><button class="secondary" onclick="showPage('weight')">Ver peso</button></div><div id="dashboardWeightChart" class="chartWrap top"></div><div class="legend top"><span>● Peso registrado</span><span>○ Dia sem registro (repete o anterior)</span></div></div></section>
+<section id="page-exercises" class="hidden">
+<h2>Exercícios</h2>
 <div class="panel top hidden" id="backupReminder"><div class="row"><b class="grow" id="backupReminderTitle">Lembrete de backup</b><span class="pill" id="backupReminderBadge">Backup</span></div><div class="muted small top" id="backupReminderText"></div><button class="secondary full top" onclick="exportBackup()">Exportar backup agora</button></div>
-<div class="panel"><div class="row"><div class="grow"><b>Últimos 30 dias</b><div class="muted small">Dias com academia, cardio ou esportes.</div></div><span class="pill" id="daysTrainedCount">0 dias</span></div><div id="trainingDays" class="dayGrid"></div><div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span></div><div class="muted small top">Mais recente à direita e abaixo os dias anteriores.</div></div>
 <h3 class="top">Academia</h3><div class="panel"><div class="row"><div class="grow"><b>Suas fichas</b><div class="muted small">Organize suas fichas de treino.</div></div><span class="pill">OFFLINE</span></div><button class="full top" onclick="createRoutine()">＋ Criar ficha</button><button class="secondary full top" onclick="showPage('catalog')">▤ Catálogo de exercícios · <span id="catalogCount">0</span></button></div><div id="routines"></div><div id="archivedRoutines"></div>
 <div class="panel top"><button class="full" onclick="showPage('analysis')">📊 Análise de desempenho</button></div>
 <hr class="sectionDivider"><h3>Cardio e outras atividades</h3><div class="muted small">Registre corridas, caminhadas, esportes e outras atividades físicas.</div>
@@ -46,5 +47,5 @@
 <div class="panel"><b>Registros</b><div id="weightList"></div></div>
 </section>
 </main>
-<nav class="tabs"><button id="tab-home" class="active" onclick="showPage('home')">▦<br>Atividade física</button><button id="tab-weight" onclick="showPage('weight')">◉<br>Peso</button></nav>
+<nav class="tabs"><button id="tab-home" class="active" onclick="showPage('home')">⌂<br>Menu</button><button id="tab-exercises" onclick="showPage('exercises')">▦<br>Exercícios</button><button id="tab-weight" onclick="showPage('weight')">◉<br>Peso</button></nav>
 <script src="./assets/js/app.js" defer></script></body></html>

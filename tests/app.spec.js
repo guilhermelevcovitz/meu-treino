@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
     }
   });
   await page.goto('./');
-  await expect(page.getByRole('heading', { name: 'Atividade física' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
   page.__pageErrors = pageErrors;
 });
 
@@ -18,9 +18,13 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await page.reload();
   await expect(page.locator('#catalogCount')).toHaveText('1');
   await expect(page.locator('#page-home').getByText('Últimos 30 dias')).toBeVisible();
+  await expect(page.locator('#dashboardWeightChart')).toBeVisible();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
+  await expect(page.locator('#page-exercises').getByText('Últimos 30 dias')).toHaveCount(0);
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.getByRole('heading', { name: 'Controle de peso' })).toBeVisible();
-  await page.getByRole('button', { name: /Atividade física/ }).first().click();
+  await page.getByRole('button', { name: /Exercícios/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Atividade física' })).toBeVisible();
 });
 
@@ -126,4 +130,25 @@ test('exibe observações cadastradas no catálogo durante o treino', async ({ p
   await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
   await page.getByRole('button', { name: /Iniciar treino/ }).click();
   await expect(page.locator('#workoutExercises')).toContainText('Manter a coluna neutra');
+});
+
+test('menu inicial reúne dias ativos e gráfico de peso; exercícios fica em aba própria', async ({ page }) => {
+  await page.evaluate(() => {
+    const now = new Date();
+    const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [], sessions: [], activities: [], exercises: [], weights: { [date]: 78.4 }
+    }));
+  });
+  await page.reload();
+  await expect(page.locator('#page-home')).toBeVisible();
+  await expect(page.locator('#trainingDays')).toBeVisible();
+  await expect(page.locator('#dashboardWeightChart svg')).toBeVisible();
+  await expect(page.locator('.tabs button')).toHaveCount(3);
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await expect(page.locator('#page-exercises')).toBeVisible();
+  await expect(page.locator('#page-exercises #trainingDays')).toHaveCount(0);
+  await expect(page.locator('#page-exercises #weightChart')).toHaveCount(0);
+  await page.getByRole('button', { name: /Peso/ }).click();
+  await expect(page.locator('#weightChart svg')).toBeVisible();
 });
