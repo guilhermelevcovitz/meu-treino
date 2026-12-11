@@ -417,6 +417,8 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(toggle).toBeVisible();
   await expect(toggle).toBeChecked();
   await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
+  await expect(card.locator('.sethead span').nth(1)).toHaveCSS('text-align', 'right');
+  await expect(card.locator('.reference').first()).toHaveCSS('text-align', 'right');
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 11/12/2026');
   await expect(card.locator('.sethead')).toContainText('Hoje · kg');
   await expect(card.locator('.sethead')).toContainText('Hoje · reps');
