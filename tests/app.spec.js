@@ -14,6 +14,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('carrega a tela inicial e navega entre as áreas principais', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({ routines: [], sessions: [], activities: [], exercises: [{ id: 1, name: 'Supino' }], weights: {} })));
+  await page.reload();
+  await expect(page.locator('#catalogCount')).toHaveText('1');
   await expect(page.locator('#page-home').getByText('Últimos 30 dias')).toBeVisible();
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.getByRole('heading', { name: 'Controle de peso' })).toBeVisible();
