@@ -61,7 +61,14 @@ header {
   border-radius:11px;
 }
 
-.brand h2.pageTitle {
+.brand h1 {
+  font-size:20px;
+  margin:0;
+  font-weight:800;
+  letter-spacing:-.45px;
+}
+
+h2.pageTitle {
   position:relative;
   font-size:26px;
   line-height:1.18;
