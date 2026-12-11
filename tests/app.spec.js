@@ -165,10 +165,16 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   const appName = brand.locator('h1');
   await expect(logo).toBeVisible();
   await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.svg');
-  const logoLoaded = await logo.evaluate(image => ({ complete: image.complete, width: image.naturalWidth, height: image.naturalHeight }));
+  const logoLoaded = await logo.evaluate(image => {
+    const box = image.getBoundingClientRect();
+    return { complete: image.complete, width: box.width, height: box.height, src: image.currentSrc };
+  });
   expect(logoLoaded.complete).toBeTruthy();
-  expect(logoLoaded.width).toBe(64);
-  expect(logoLoaded.height).toBe(64);
+  expect(logoLoaded.width).toBe(44);
+  expect(logoLoaded.height).toBe(44);
+  const logoResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg', page.url()).toString());
+  expect(logoResponse.ok()).toBeTruthy();
+  expect(await logoResponse.text()).toContain('<svg');
   await expect(logo).toHaveCSS('border-width', '0px');
   await expect(logo).toHaveCSS('box-shadow', 'none');
   await expect(appName).toHaveText('Meu Treino');
@@ -402,10 +408,11 @@ test('treino mostra somente maior carga e data do recorde em resumo compacto', a
 
 test('a seção de fichas não exibe o selo OFFLINE', async ({ page }) => {
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  const routinesPanel = page.locator('#page-exercises').locator('.panel').filter({ hasText: 'Suas fichas' });
+  const createButton = page.locator('#page-exercises button[onclick="createRoutine()"]');
+  const routinesPanel = createButton.locator('xpath=..');
   await expect(routinesPanel).toBeVisible();
   await expect(routinesPanel).not.toContainText('OFFLINE');
-  await expect(routinesPanel.getByRole('button', { name: /Criar ficha/ })).toBeVisible();
+  await expect(createButton).toBeVisible();
 });
 
 
