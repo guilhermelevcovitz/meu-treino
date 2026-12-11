@@ -24,24 +24,24 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await expect(page.locator('#routines')).toBeVisible();
   await expect(page.locator('#page-exercises').getByText('Últimos 30 dias')).toHaveCount(0);
   await page.getByRole('button', { name: /Peso/ }).click();
-  await expect(page.getByRole('heading', { name: 'Controle de peso' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Peso' })).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=38');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=38', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=39');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=39', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=38',
+      src: 'assets/img/meu-treino-logo.svg?v=39',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=38', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=39', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -110,7 +110,8 @@ test('mostra a contagem do catálogo imediatamente após abrir o app', async ({ 
 });
 
 test('restaura backup antigo e reconstrói o catálogo de exercícios', async ({ page }) => {
-  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#settingsBtn').click();
+  await expect(page.locator('#page-settings')).toBeVisible();
   page.once('dialog', dialog => dialog.accept());
   const legacyBackup = {
     routines: [{
@@ -595,4 +596,135 @@ test('substitui treino em andamento pelos dois caminhos sem usar confirmação n
   const sessions = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')).sessions);
   expect(sessions).toHaveLength(0);
   expect(nativeDialogs).toEqual([]);
+});
+
+
+test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao editar histórico', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [{ id: 1, name: 'Ficha decimal', archived: false, exercises: [{ id: 2, name: 'Supino' }] }],
+    sessions: [], activities: [], exercises: [{ id: 2, name: 'Supino', notes: '' }], weights: {}
+  })));
+  await page.reload();
+
+  await page.getByRole('button', { name: /Peso/ }).click();
+  const date = await page.locator('#weightDate').inputValue();
+  await page.locator('#weightValue').fill('78,5');
+  await page.getByRole('button', { name: 'Salvar peso' }).click();
+  let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.weights[date]).toBe(78.5);
+  await expect(page.locator('#weightValue')).toHaveValue('78,5');
+
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#routines [data-routine-id="1"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+  const loads = page.locator('#workoutExercises input[placeholder="kg"]');
+  await loads.nth(0).fill('22,5');
+  await page.locator('#workoutExercises input[placeholder="reps"]').nth(0).fill('8');
+  await loads.nth(1).fill('30.75');
+  await page.locator('#workoutExercises input[placeholder="reps"]').nth(1).fill('6');
+  await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).click();
+
+  stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.sessions[0].exercises[0].sets.map(set => set.weight)).toEqual([22.5, 30.75]);
+  await page.locator('#routineHistory').getByRole('button', { name: 'Editar' }).click();
+  await page.getByLabel('Carga em kg').nth(0).fill('24,75');
+  await page.getByRole('button', { name: 'Salvar alterações' }).first().click();
+  stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.sessions[0].exercises[0].sets[0].weight).toBe(24.75);
+});
+
+test('backup fica em Configurações e não aparece mais na tela Exercícios', async ({ page }) => {
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await expect(page.locator('#page-exercises #backupFile')).toHaveCount(0);
+  await expect(page.locator('#page-exercises #backupReminder')).toHaveCount(0);
+  await page.locator('#settingsBtn').click();
+  await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible();
+  await expect(page.locator('#page-settings #backupFile')).toHaveCount(1);
+  await expect(page.locator('#page-settings')).toContainText('Backup dos dados');
+  await expect(page.locator('#backupReminder')).toHaveCount(1);
+});
+
+test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', async ({ page }) => {
+  const startedAt = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  await page.evaluate(({ startedAt }) => {
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [{ id: 11, name: 'Ficha em andamento', archived: false, exercises: [{ id: 12, name: 'Supino' }] }],
+      sessions: [], activities: [], exercises: [{ id: 12, name: 'Supino', notes: '' }], weights: {}
+    }));
+    localStorage.setItem('meuTreinoWorkoutDraftV1', JSON.stringify({
+      workout: {
+        id: 13, routineId: 11, routineName: 'Ficha em andamento', startedAt,
+        exercises: [{ exerciseId: 12, name: 'Supino', notes: '', sets: [{ weight: '20,5', reps: '8' }, { weight: '', reps: '' }, { weight: '', reps: '' }] }]
+      },
+      refMode: 'exercise'
+    }));
+  }, { startedAt });
+  page.on('dialog', dialog => dialog.dismiss());
+  await page.reload();
+
+  const shortcut = page.locator('#activeWorkoutShortcut');
+  await expect(shortcut).toBeVisible();
+  await expect(shortcut).toContainText('Ficha em andamento');
+  await shortcut.getByRole('button', { name: 'Entrar no treinamento em andamento' }).click();
+  await expect(page.locator('#page-workout')).toBeVisible();
+  await expect(page.locator('#workoutTitle')).toHaveText('Ficha em andamento');
+  await expect(page.locator('#workoutExercises input[placeholder="kg"]').first()).toHaveValue('20,5');
+
+  await page.locator('#tab-home').click();
+  await expect(shortcut).toBeVisible();
+  await shortcut.getByRole('button', { name: 'Entrar no treinamento em andamento' }).click();
+  await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).click();
+  await page.locator('#tab-home').click();
+  await expect(shortcut).toBeHidden();
+  const saved = await page.evaluate(() => ({
+    sessions: JSON.parse(localStorage.getItem('meuTreinoDataV2')).sessions,
+    draft: localStorage.getItem('meuTreinoWorkoutDraftV1')
+  }));
+  expect(saved.sessions).toHaveLength(1);
+  expect(saved.sessions[0].id).toBe(13);
+  expect(saved.draft).toBeNull();
+});
+
+test('gráficos por exercício ficam no Desempenho Geral e reúnem histórico de todas as fichas', async ({ page }) => {
+  const recent = new Date(Date.now() - 2 * 86400000).toISOString();
+  await page.evaluate(({ recent }) => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [
+      { id: 21, name: 'Ficha A', archived: false, exercises: [{ id: 22, name: 'Supino' }] },
+      { id: 23, name: 'Ficha B', archived: false, exercises: [{ id: 22, name: 'Supino' }] }
+    ],
+    sessions: [
+      { id: 24, routineId: 21, routineName: 'Ficha A', startedAt: recent, exercises: [{ exerciseId: 22, name: 'Supino', sets: [{ weight: 20, reps: 10 }] }] },
+      { id: 25, routineId: 23, routineName: 'Ficha B', startedAt: new Date(Date.parse(recent) + 86400000).toISOString(), exercises: [{ exerciseId: 22, name: 'Supino', sets: [{ weight: 25, reps: 8 }] }] }
+    ],
+    activities: [], exercises: [{ id: 22, name: 'Supino', notes: '' }], weights: {}
+  })), { recent });
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#routines [data-routine-id="21"]').getByRole('button', { name: 'Abrir' }).click();
+  await expect(page.locator('#page-routine #exerciseChart')).toHaveCount(0);
+  await page.locator('#page-routine').getByRole('button', { name: '← Exercícios' }).click();
+  await page.getByRole('button', { name: /Desempenho Geral/ }).click();
+  await expect(page.getByRole('heading', { name: 'Desempenho Geral' })).toBeVisible();
+  await expect(page.locator('#exerciseChart svg')).toBeVisible();
+  await expect(page.locator('#exerciseChart svg')).toHaveAttribute('aria-label', 'Evolução das cargas de Supino');
+  await expect(page.locator('#evolutionExercise option')).toHaveCount(1);
+});
+
+test('ações de ficha são compactas, discretas e mantêm Excluir identificável', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [{ id: 31, name: 'Ficha visual', archived: false, exercises: [] }],
+    sessions: [], activities: [], exercises: [], weights: {}
+  })));
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  const actions = page.locator('#routines [data-routine-id="31"] .routineActions');
+  await expect(actions.getByRole('button', { name: 'Duplicar' })).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'Arquivar' })).toBeVisible();
+  const remove = actions.getByRole('button', { name: 'Excluir' });
+  await expect(remove).toBeVisible();
+  await expect(actions.locator('button')).toHaveCount(3);
+  for (const button of await actions.locator('button').all()) {
+    await expect(button).toHaveCSS('min-height', '40px');
+  }
+  await expect(remove).toHaveCSS('color', 'rgb(192, 57, 43)');
 });
