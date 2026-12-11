@@ -213,9 +213,23 @@ test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corr
     sessions: [], activities: [], exercises: [{ id: 21, name: 'Agachamento', notes: '' }], weights: {}
   })));
   await page.reload();
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('meuTreinoDataV2'));
+    data.routines.push({ id: 12, name: 'Ficha B', exercises: [{ id: 22, name: 'Remada' }] });
+    data.exercises.push({ id: 22, name: 'Remada', notes: '' });
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify(data));
+  });
+  await page.reload();
   await page.locator('#quickStartWorkoutBtn').click();
+  const picker = page.locator('#workoutPickerDialog');
+  await expect(picker).toBeVisible();
+  await expect(picker.getByRole('button', { name: /Ficha rápida/ })).toBeVisible();
+  await expect(picker.getByRole('button', { name: /Ficha B/ })).toBeVisible();
+  await expect(picker.getByText('Escolha sua ficha')).toBeVisible();
+  await picker.getByRole('button', { name: /Ficha B/ }).click();
   await expect(page.locator('#page-workout')).toBeVisible();
-  await expect(page.locator('#workoutTitle')).toHaveText('Ficha rápida');
+  await expect(page.locator('#workoutTitle')).toHaveText('Ficha B');
+  await expect(picker).not.toBeVisible();
 
   await page.locator('#tab-home').click();
   await page.locator('#quickActivityBtn').click();
@@ -226,4 +240,16 @@ test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corr
   await page.locator('#quickWeightBtn').click();
   await expect(page.locator('#page-weight')).toBeVisible();
   await expect(page.locator('#weightValue')).toBeFocused();
+});
+
+test('ícones da navegação e ações rápidas são SVGs específicos e visíveis', async ({ page }) => {
+  for (const id of ['tab-home', 'tab-exercises', 'tab-weight']) {
+    await expect(page.locator('#' + id + ' .tabIcon svg')).toBeVisible();
+  }
+  await expect(page.locator('#tab-exercises')).toContainText('Exercícios');
+  await expect(page.locator('#tab-weight')).toContainText('Peso');
+  for (const id of ['quickStartWorkoutBtn', 'quickActivityBtn', 'quickWeightBtn']) {
+    await expect(page.locator('#' + id + ' .quickActionIcon svg')).toBeVisible();
+  }
+  await expect(page.locator('#workoutPickerDialog')).not.toBeVisible();
 });
