@@ -464,6 +464,14 @@ test('referência do último treino da ficha aceita IDs numéricos salvos como t
   await expect(card.locator('.reference').first()).toContainText('10 reps');
   await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 10/12/2026');
+  const headerCell = card.locator('.sethead span').nth(1);
+  const referenceCell = card.locator('.setrow .reference').first();
+  await expect(headerCell).toHaveCSS('text-align', 'center');
+  const alignment = await Promise.all([
+    headerCell.evaluate(el => { const r=el.getBoundingClientRect(); return r.left+r.width/2; }),
+    referenceCell.evaluate(el => { const r=el.getBoundingClientRect(); return r.left+r.width/2; })
+  ]);
+  expect(Math.abs(alignment[0]-alignment[1])).toBeLessThanOrEqual(1);
 });
 
 test('a seção de fichas não exibe o selo OFFLINE', async ({ page }) => {
