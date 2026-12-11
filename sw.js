@@ -1,13 +1,17 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v34-reference-switch-hitarea';
+const CACHE = 'meu-treino-v35-reference-cache-icon-refresh';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
+  './assets/css/app.css?v=35',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
+  './assets/img/meu-treino-logo.svg?v=35',
   './assets/js/app.js',
+  './assets/js/app.js?v=35',
   './manifest.webmanifest',
+  './manifest.webmanifest?v=35',
   './icon-192.png',
   './icon-512.png'
 ];
