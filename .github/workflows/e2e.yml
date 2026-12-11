@@ -1,0 +1,64 @@
+name: E2E browser tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meu-treino-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-tests:
+    name: Playwright · desktop and mobile
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Wait for GitHub Pages to respond
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error https://guilhermelevcovitz.github.io/meu-treino/ -o /tmp/meu-treino.html; then
+              if grep -q '<title>Meu Treino</title>' /tmp/meu-treino.html; then
+                echo "GitHub Pages está respondendo."
+                exit 0
+              fi
+            fi
+            echo "Aguardando GitHub Pages (tentativa $attempt/30)..."
+            sleep 10
+          done
+          echo "GitHub Pages não respondeu como esperado."
+          exit 1
+
+      - name: Run end-to-end tests
+        run: npm run test:e2e
+        env:
+          CI: true
+          BASE_URL: https://guilhermelevcovitz.github.io/meu-treino/
+
+      - name: Upload test report and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
