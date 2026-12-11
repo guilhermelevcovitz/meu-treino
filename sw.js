@@ -1,17 +1,17 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v38-left-align-series-previous';
+const CACHE = 'meu-treino-v39-backlog-issues-5-10';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=38',
+  './assets/css/app.css?v=39',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
-  './assets/img/meu-treino-logo.svg?v=38',
+  './assets/img/meu-treino-logo.svg?v=39',
   './assets/js/app.js',
-  './assets/js/app.js?v=38',
+  './assets/js/app.js?v=39',
   './manifest.webmanifest',
-  './manifest.webmanifest?v=38',
+  './manifest.webmanifest?v=39',
   './icon-192.png',
   './icon-512.png'
 ];
