@@ -164,7 +164,7 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   const logo = brand.locator('.brandLogo');
   const appName = brand.locator('h1');
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.png');
+  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.svg');
   const logoLoaded = await logo.evaluate(image => ({ complete: image.complete, width: image.naturalWidth, height: image.naturalHeight }));
   expect(logoLoaded.complete).toBeTruthy();
   expect(logoLoaded.width).toBe(64);
