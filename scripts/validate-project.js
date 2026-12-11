@@ -42,12 +42,14 @@ for (const reference of [
 
 if (manifest) {
   for (const icon of manifest.icons || []) {
-    if (!fs.existsSync(path.join(root, icon.src))) fail(`Ícone declarado no manifesto não encontrado: ${icon.src}`);
+    const iconPath = icon.src.split('?')[0];
+    if (!fs.existsSync(path.join(root, iconPath))) fail(`Ícone declarado no manifesto não encontrado: ${icon.src}`);
+    if (icon.type === 'image/svg+xml' && icon.sizes !== 'any') fail(`Ícone SVG deve declarar sizes="any": ${icon.src}`);
   }
   if (!manifest.start_url || !manifest.scope) fail('Manifesto sem start_url ou scope.');
 }
 
-for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png']) {
+for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/img/meu-treino-logo.svg']) {
   if (!serviceWorker.includes(`'${asset}'`)) fail(`Arquivo não incluído no cache offline: ${asset}`);
 }
 
