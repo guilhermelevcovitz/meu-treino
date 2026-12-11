@@ -376,6 +376,15 @@ label {
   font-size:13px;
 }
 
+.previousSessionDate {
+  margin-top:8px;
+  padding-top:7px;
+  border-top:1px solid var(--line);
+  color:var(--muted);
+  font-size:11px;
+  text-align:right;
+}
+
 .exercise {
   padding:12px 0;
   border-bottom:1px solid var(--line);

@@ -316,7 +316,7 @@ function renderWorkout(){
         <strong>${recordValue}</strong>
         <span class="workoutRecordDate">${esc(recordDate)}</span>
       </div>
-      <div class="sethead"><span>Série</span><span>${previous?'Anterior · '+new Date(previous.session.startedAt).toLocaleDateString('pt-BR'):'Anterior'}</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
+      <div class="sethead"><span>Série</span><span>Anterior</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
       ${e.sets.map((set,j)=>{
         const prior=previousSets[j];
         const priorDisplay=prior?`<strong>${esc(prior.weight??'—')} kg</strong>${esc(prior.reps??'—')} reps`:'—';
@@ -327,6 +327,7 @@ function renderWorkout(){
           <input type="number" min="0" step="1" placeholder="reps" value="${esc(set.reps)}" oninput="workout.exercises[${i}].sets[${j}].reps=this.value;persistWorkoutDraft()">
         </div>`;
       }).join('')}
+      ${previous?'<div class="previousSessionDate">Data do treino anterior: '+new Date(previous.session.startedAt).toLocaleDateString('pt-BR')+'</div>':''}
     </div>`;
   }).join('');
 }
