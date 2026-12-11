@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v18-menu-dashboard';
+const CACHE = 'meu-treino-v19-menu-exercicios-fix';
 const ASSETS = [
   './',
   './index.html',
