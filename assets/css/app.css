@@ -972,3 +972,96 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
     font-size:11px;
   }
 }
+
+
+/* Acesso rápido às configurações e ao treino em andamento */
+.headerActions {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.settingsToggle svg {
+  width:21px;
+  height:21px;
+  display:block;
+}
+
+.settingsToggle[aria-current="page"] {
+  background:var(--soft);
+  color:var(--accent);
+}
+
+.activeWorkoutShortcut {
+  border-color:var(--accent);
+  background:var(--soft);
+}
+
+.activeWorkoutShortcut .row {
+  align-items:center;
+}
+
+.activeWorkoutShortcut button {
+  max-width:100%;
+  min-height:42px;
+  padding:9px 11px;
+  font-size:12px;
+  line-height:1.2;
+}
+
+@media(max-width:420px) {
+  .activeWorkoutShortcut .row {
+    align-items:stretch;
+    flex-direction:column;
+  }
+  .activeWorkoutShortcut button {
+    width:100%;
+  }
+}
+
+/* Ações das fichas mais discretas, mantendo área de toque acessível */
+.routineActions {
+  justify-content:flex-end;
+  gap:6px;
+}
+
+.routineActions button {
+  min-height:40px;
+  padding:7px 10px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:transparent;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:600;
+  box-shadow:none;
+}
+
+.routineActions button:hover,
+.routineActions button:focus-visible {
+  background:var(--soft);
+  color:var(--text);
+}
+
+.routineActions button.danger {
+  min-height:40px;
+  padding:7px 10px;
+  border:1px solid color-mix(in srgb,var(--danger) 30%,var(--line));
+  background:transparent;
+  color:var(--danger);
+}
+
+.routineActions button.danger:hover,
+.routineActions button.danger:focus-visible {
+  background:color-mix(in srgb,var(--danger) 8%,var(--panel));
+}
+
+@media(max-width:360px) {
+  .routineActions {
+    justify-content:stretch;
+    flex-wrap:wrap;
+  }
+  .routineActions button {
+    flex:1 1 28%;
+  }
+}
