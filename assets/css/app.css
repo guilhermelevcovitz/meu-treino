@@ -40,26 +40,55 @@ header {
   z-index:4;
   background:var(--panel);
   border-bottom:1px solid var(--line);
-  padding:14px 16px;
+  padding:10px 16px;
   display:flex;
   align-items:center;
   justify-content:space-between;
 }
 
-h1 {
-  font-size:20px;
-  margin:0;
-  font-weight:750;
+.brand {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
 }
 
-h2 {
-  font-size:19px;
-  margin:5px 0 14px;
+.brandLogo {
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  display:block;
+  border-radius:11px;
+}
+
+.brand h2.pageTitle {
+  position:relative;
+  font-size:26px;
+  line-height:1.18;
+  font-weight:800;
+  letter-spacing:-.65px;
+  margin:7px 0 22px;
+  padding:3px 0 14px;
+  border-bottom:1px solid var(--line);
+}
+
+h2.pageTitle::after {
+  content:"";
+  position:absolute;
+  left:0;
+  bottom:-1px;
+  width:46px;
+  height:3px;
+  border-radius:3px;
+  background:var(--accent);
 }
 
 h3 {
-  font-size:16px;
-  margin:0 0 10px;
+  font-size:17px;
+  line-height:1.3;
+  font-weight:750;
+  letter-spacing:-.2px;
+  margin:0 0 12px;
 }
 
 main {

@@ -157,3 +157,19 @@ test('menu inicial reúne dias ativos e gráfico de peso; exercícios fica em ab
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.locator('#weightChart svg')).toBeVisible();
 });
+
+test('exibe a marca no cabeçalho e diferencia título de página dos subtítulos', async ({ page }) => {
+  const logo = page.locator('header .brandLogo');
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.svg');
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  const title = page.locator('#page-exercises h2.pageTitle');
+  const subtitle = page.locator('#page-exercises h3').first();
+  await expect(title).toHaveText('Exercícios');
+  await expect(subtitle).toHaveText('Academia');
+  const sizes = await page.evaluate(() => ({
+    title: parseFloat(getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).fontSize),
+    subtitle: parseFloat(getComputedStyle(document.querySelector('#page-exercises h3')).fontSize)
+  }));
+  expect(sizes.title).toBeGreaterThan(sizes.subtitle);
+});
