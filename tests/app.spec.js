@@ -417,8 +417,10 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(toggle).toBeVisible();
   await expect(toggle).toBeChecked();
   await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
-  await expect(card.locator('.sethead span').nth(1)).toHaveCSS('text-align', 'right');
-  await expect(card.locator('.reference').first()).toHaveCSS('text-align', 'right');
+  await expect(card.locator('.sethead span').nth(0)).toHaveCSS('text-align', 'left');
+  await expect(card.locator('.sethead span').nth(1)).toHaveCSS('text-align', 'left');
+  await expect(card.locator('.setnum').first()).toHaveCSS('text-align', 'left');
+  await expect(card.locator('.reference').first()).toHaveCSS('text-align', 'left');
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 11/12/2026');
   await expect(card.locator('.sethead')).toContainText('Hoje · kg');
   await expect(card.locator('.sethead')).toContainText('Hoje · reps');
@@ -468,8 +470,10 @@ test('referência do último treino da ficha aceita IDs numéricos salvos como t
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 10/12/2026');
   const headerCell = card.locator('.sethead span').nth(1);
   const referenceCell = card.locator('.setrow .reference').first();
-  await expect(headerCell).toHaveCSS('text-align', 'right');
-  await expect(referenceCell).toHaveCSS('text-align', 'right');
+  await expect(card.locator('.sethead span').first()).toHaveCSS('text-align', 'left');
+  await expect(headerCell).toHaveCSS('text-align', 'left');
+  await expect(card.locator('.setnum').first()).toHaveCSS('text-align', 'left');
+  await expect(referenceCell).toHaveCSS('text-align', 'left');
 });
 
 test('a seção de fichas não exibe o selo OFFLINE', async ({ page }) => {
