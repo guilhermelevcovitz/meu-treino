@@ -17,7 +17,9 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({ routines: [], sessions: [], activities: [], exercises: [{ id: 1, name: 'Supino' }], weights: {} })));
   await page.reload();
   await expect(page.locator('#catalogCount')).toHaveText('1');
-  await expect(page.locator('#page-home').getByText('Últimos 30 dias')).toBeVisible();
+  await expect(page.locator('#page-home').getByText('Últimas 3 semanas')).toBeVisible();
+  await expect(page.locator('.dayWeekdays span')).toHaveText(['D', 'S', 'T', 'Q', 'Q', 'S', 'S']);
+  await expect(page.locator('#trainingDays .dayCell')).toHaveCount(21);
   await expect(page.locator('#dashboardWeightChart')).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
@@ -27,6 +29,16 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await expect(page.getByRole('heading', { name: 'Peso' })).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
+});
+
+test('calendário inicial mostra três semanas alinhadas aos dias da semana', async ({ page }) => {
+  const cells = page.locator('#trainingDays .dayCell');
+  await expect(cells).toHaveCount(21);
+  await expect(page.locator('.dayWeekdays')).toContainText('D');
+  const todayIndex = await cells.evaluateAll(nodes => nodes.findIndex(node => node.classList.contains('today')));
+  expect(todayIndex).toBeGreaterThanOrEqual(14);
+  expect(todayIndex).toBeLessThan(21);
+  await expect(cells.nth(todayIndex)).toHaveAttribute('aria-label', /data futura|sem atividade|academia|cardio/);
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
@@ -598,6 +610,33 @@ test('substitui treino em andamento pelos dois caminhos sem usar confirmação n
   expect(nativeDialogs).toEqual([]);
 });
 
+
+
+test('cancelar treino exige confirmação e descarta somente o rascunho ativo', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [{ id: 91, name: 'Ficha para cancelar', archived: false, exercises: [{ id: 92, name: 'Supino' }] }],
+    sessions: [{ id: 90, routineId: 91, routineName: 'Ficha para cancelar', startedAt: new Date(Date.now() - 86400000).toISOString(), exercises: [{ exerciseId: 92, name: 'Supino', sets: [{ weight: 10, reps: 10 }] }] }],
+    activities: [], exercises: [{ id: 92, name: 'Supino', notes: '' }], weights: {}
+  })));
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#routines [data-routine-id="91"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+  await page.locator('#workoutExercises input[placeholder="kg"]').first().fill('25');
+  await page.locator('#page-workout').getByRole('button', { name: 'Cancelar treino' }).click();
+  const dialog = page.locator('#cancelWorkoutDialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Continuar treino' }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.locator('#page-workout')).toBeVisible();
+  await page.locator('#page-workout').getByRole('button', { name: 'Cancelar treino' }).click();
+  await dialog.getByRole('button', { name: 'Confirmar cancelamento' }).click();
+  await expect(page.locator('#page-routine')).toBeVisible();
+  const state = await page.evaluate(() => ({ draft: localStorage.getItem('meuTreinoWorkoutDraftV1'), sessions: JSON.parse(localStorage.getItem('meuTreinoDataV2')).sessions }));
+  expect(state.draft).toBeNull();
+  expect(state.sessions).toHaveLength(1);
+  expect(state.sessions[0].id).toBe(90);
+});
 
 test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao editar histórico', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
