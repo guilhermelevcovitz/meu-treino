@@ -105,7 +105,21 @@ function removeRoutineExercise(i){if(confirm('Remover este exercício da ficha? 
 let refMode='exercise';
 function exerciseMatches(entry,ex){return (entry.exerciseId&&entry.exerciseId===ex.id)||exerciseKey(entry.name)===exerciseKey(ex.name)}
 function exerciseHistory(ex){let sessions=db.sessions.filter(s=>s.exercises?.some(e=>exerciseMatches(e,ex))).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));let history=sessions.map(session=>({session,entry:session.exercises.find(e=>exerciseMatches(e,ex))})).filter(x=>x.entry?.sets?.length);let previous=history[0]||null;let best=0,bestSession=null,totalSessions=history.length;history.forEach(({session,entry})=>(entry.sets||[]).forEach(set=>{let w=Number(set.weight)||0;if(w>best){best=w;bestSession=session}}));let previousVolume=previous?(previous.entry.sets||[]).reduce((sum,set)=>sum+(Number(set.weight)||0)*(Number(set.reps)||0),0):0;return {previous,best,bestSession,totalSessions,previousVolume}}
-function previousExercise(ex){let sessions=db.sessions.filter(s=>refMode==='routine'?s.routineId===currentRoutine.id:true).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));for(let s of sessions){let e=s.exercises?.find(x=>exerciseMatches(x,ex));if(e&&e.sets?.length)return {entry:e,session:s}}return null}
+function sessionMatchesRoutine(session,routine){
+  if(!session||!routine)return false;
+  if(session.routineId!==undefined&&session.routineId!==null&&session.routineId!=='')return String(session.routineId)===String(routine.id);
+  return exerciseKey(session.routineName)===exerciseKey(routine.name);
+}
+function previousExercise(ex){
+  const sessions=db.sessions
+    .filter(session=>refMode!=='routine'||sessionMatchesRoutine(session,currentRoutine))
+    .sort((a,b)=>b.startedAt.localeCompare(a.startedAt));
+  for(const session of sessions){
+    const entry=session.exercises?.find(item=>exerciseMatches(item,ex));
+    if(entry&&Array.isArray(entry.sets)&&entry.sets.length)return {entry,session};
+  }
+  return null;
+}
 function persistWorkoutDraft(){if(!workout)return;try{localStorage.setItem(DRAFT_KEY,JSON.stringify({workout,refMode,savedAt:new Date().toISOString()}));let el=document.getElementById('draftStatus');if(el)el.textContent='Rascunho salvo automaticamente · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}catch(e){let el=document.getElementById('draftStatus');if(el)el.textContent='Não foi possível salvar automaticamente. Verifique o espaço disponível no aparelho.'}}
 function clearWorkoutDraft(){localStorage.removeItem(DRAFT_KEY)}
 let workoutPickerReturnFocus=null;
@@ -302,7 +316,7 @@ function renderWorkout(){
         <strong>${recordValue}</strong>
         <span class="workoutRecordDate">${esc(recordDate)}</span>
       </div>
-      <div class="sethead"><span>Série</span><span>Anterior</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
+      <div class="sethead"><span>Série</span><span>${previous?'Anterior · '+new Date(previous.session.startedAt).toLocaleDateString('pt-BR'):'Anterior'}</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
       ${e.sets.map((set,j)=>{
         const prior=previousSets[j];
         const priorDisplay=prior?`<strong>${esc(prior.weight??'—')} kg</strong>${esc(prior.reps??'—')} reps`:'—';
@@ -590,4 +604,10 @@ document.getElementById('themeBtn').onclick=()=>{
 };
 document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';
 syncThemeButton();document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderBackupReminder();setTimeout(resumeWorkoutDraft,250);
-if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.error('Falha ao registrar modo offline:', err))); }
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+      .then(registration=>registration.update())
+      .catch(err=>console.error('Falha ao registrar modo offline:',err));
+  });
+}
