@@ -305,8 +305,9 @@ test('renomear modalidade preserva histórico e não recria o nome antigo ao rec
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
-  await expect(page.locator('#activityCatalogList')).toContainText('Corrida leve');
-  await expect(page.locator('#activityCatalogList')).not.toContainText('Corrida');
+  const catalogNames = await page.locator('#activityCatalogList .item b').allTextContents();
+  expect(catalogNames).toContain('Corrida leve');
+  expect(catalogNames).not.toContain('Corrida');
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.activities[0].type).toBe('Corrida leve');
 });
