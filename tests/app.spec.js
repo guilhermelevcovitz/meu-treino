@@ -164,7 +164,7 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   const logo = brand.locator('.brandLogo');
   const appName = brand.locator('h1');
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.svg');
+  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.png');
   await expect(appName).toHaveText('Meu Treino');
 
   const headerLayout = await page.evaluate(() => {
@@ -196,3 +196,33 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   expect(styles.titleSize).toBeGreaterThan(styles.subtitleSize);
   expect(styles.titleBackground).not.toBe('rgba(0, 0, 0, 0)');
 });;
+
+test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corretos', async ({ page }) => {
+  await expect(page.locator('.quickAction')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Ver peso' })).toHaveCount(0);
+  const fitsAboveTabs = await page.evaluate(() => {
+    const actions = document.querySelector('.quickActions').getBoundingClientRect();
+    const tabs = document.querySelector('.tabs').getBoundingClientRect();
+    return actions.bottom <= tabs.top;
+  });
+  expect(fitsAboveTabs).toBeTruthy();
+
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [{ id: 11, name: 'Ficha rápida', exercises: [{ id: 21, name: 'Agachamento' }] }],
+    sessions: [], activities: [], exercises: [{ id: 21, name: 'Agachamento', notes: '' }], weights: {}
+  })));
+  await page.reload();
+  await page.locator('#quickStartWorkoutBtn').click();
+  await expect(page.locator('#page-workout')).toBeVisible();
+  await expect(page.locator('#workoutTitle')).toHaveText('Ficha rápida');
+
+  await page.locator('#tab-home').click();
+  await page.locator('#quickActivityBtn').click();
+  await expect(page.locator('#page-exercises')).toBeVisible();
+  await expect(page.locator('#activityFormPanel')).toBeVisible();
+
+  await page.locator('#tab-home').click();
+  await page.locator('#quickWeightBtn').click();
+  await expect(page.locator('#page-weight')).toBeVisible();
+  await expect(page.locator('#weightValue')).toBeFocused();
+});
