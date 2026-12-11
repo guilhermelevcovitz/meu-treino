@@ -248,7 +248,7 @@ test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corr
   await expect(page.locator('#weightValue')).toBeFocused();
 });
 
-test('ícones da navegação são pequenos e Peso usa gráfico de barras', async ({ page }) => {
+test('ícones da navegação usam referências prontas de corrida e balança', async ({ page }) => {
   const metrics = await page.evaluate(() => ({
     navHeight: document.querySelector('.tabs').getBoundingClientRect().height,
     icons: ['tab-home','tab-exercises','tab-weight'].map(id => {
@@ -262,11 +262,13 @@ test('ícones da navegação são pequenos e Peso usa gráfico de barras', async
     expect(icon.width).toBeLessThanOrEqual(26);
     expect(icon.height).toBeLessThanOrEqual(26);
   }
-  expect(metrics.weightGraphic).toContain('M4 20V12');
+  expect(metrics.weightGraphic).toContain('M5 2h14');
   await expect(page.locator('#tab-home .tabIcon svg')).toBeVisible();
   await expect(page.locator('#tab-exercises .tabIcon svg')).toBeVisible();
   await expect(page.locator('#tab-weight .tabIcon svg')).toBeVisible();
   await expect(page.locator('#quickWeightBtn .quickActionIcon svg')).toBeVisible();
+  await expect(page.locator('#quickActivityBtn .quickActionIcon svg path').first()).toHaveAttribute('d', /M14 21/);
+  await expect(page.locator('#quickWeightBtn .quickActionIcon svg path')).toHaveAttribute('d', /M5 2h14/);
   await expect(page.locator('#workoutPickerDialog')).not.toBeVisible();
 });
 
