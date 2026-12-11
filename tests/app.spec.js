@@ -29,6 +29,23 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
 });
 
+test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=35');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=35', page.url()).toString());
+  expect(manifestResponse.ok()).toBeTruthy();
+  const manifest = await manifestResponse.json();
+  expect(manifest.icons).toEqual(expect.arrayContaining([
+    expect.objectContaining({
+      src: 'assets/img/meu-treino-logo.svg?v=35',
+      sizes: 'any',
+      type: 'image/svg+xml'
+    })
+  ]));
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=35', page.url()).toString());
+  expect(iconResponse.ok()).toBeTruthy();
+  expect(await iconResponse.text()).toContain('<svg');
+});
+
 test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) => {
   await page.getByRole('button', { name: /Exercícios/ }).click();
   page.once('dialog', dialog => dialog.accept('Ficha Playwright'));
@@ -418,6 +435,31 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
   await expect(card.locator('input[placeholder="kg"]')).toHaveCount(3);
   await expect(card.locator('input[placeholder="reps"]')).toHaveCount(3);
+});
+
+test('referência do último treino da ficha aceita IDs numéricos salvos como texto', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [{ id: 901, name: 'Ficha A', archived: false, exercises: [{ id: 903, name: 'Supino' }] }],
+    sessions: [{
+      id: 902, routineId: '901', routineName: 'Ficha A', startedAt: '2026-12-10T12:00:00.000Z',
+      exercises: [{ exerciseId: 903, name: 'Supino', sets: [{ weight: 35, reps: 10 }] }]
+    }],
+    activities: [], activityCatalog: [], exercises: [{ id: 903, name: 'Supino', notes: '' }], weights: {}
+  })));
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#routines [data-routine-id="901"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+
+  const card = page.locator('#workoutExercises .workoutExerciseCard');
+  const toggle = page.locator('#referenceToggle');
+  await expect(toggle).toBeChecked();
+  await page.locator('.referenceModeSwitch').click();
+  await expect(toggle).not.toBeChecked();
+  await expect(card.locator('.sethead')).toContainText('Anterior');
+  await expect(card.locator('.reference').first()).toContainText('35 kg');
+  await expect(card.locator('.reference').first()).toContainText('10 reps');
+  await expect(card.locator('.sethead')).toContainText('10/12/2026');
 });
 
 test('a seção de fichas não exibe o selo OFFLINE', async ({ page }) => {
