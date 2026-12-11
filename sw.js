@@ -5,6 +5,7 @@ const ASSETS = [
   './index.html',
   './assets/css/app.css',
   './assets/img/meu-treino-logo.png',
+  './assets/img/meu-treino-logo.svg',
   './assets/js/app.js',
   './manifest.webmanifest',
   './icon-192.png',
