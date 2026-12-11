@@ -35,7 +35,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}.row{displa
 <div class="panel top"><b>Backup dos dados</b><div class="muted small top">Exporte suas fichas, históricos, atividades e pesagens ou restaure um backup anterior.</div><div class="row top"><button class="secondary grow" onclick="exportBackup()">Exportar backup</button><button class="secondary grow" onclick="document.getElementById('backupFile').click()">Restaurar backup</button><input id="backupFile" type="file" accept="application/json,.json" class="hidden" onchange="importBackup(event)"></div></div>
 </section>
 <section id="page-analysis" class="hidden">
-<div class="row"><button class="secondary" onclick="showPage('home')">← Academia</button><div class="grow"></div></div><h2 class="top">Análise de desempenho</h2><div class="metricGrid" id="analysisMetrics"></div><div class="panel top"><b>Volume por semana</b><div class="muted small">Soma de peso × repetições dos últimos 8 períodos semanais.</div><div id="weeklyVolume" class="chartWrap top"></div></div><div class="panel"><b>Atividade por ficha</b><div id="routineAnalysis"></div></div><div class="panel"><b>Exercícios mais realizados</b><div id="exerciseAnalysis"></div></div>
+<div class="row"><button class="secondary" onclick="showPage('home')">← Atividade física</button><div class="grow"></div></div><h2 class="top">Análise de desempenho</h2><div class="metricGrid" id="analysisMetrics"></div><div class="panel top"><b>Volume por semana</b><div class="muted small">Soma de peso × repetições dos últimos 8 períodos semanais.</div><div id="weeklyVolume" class="chartWrap top"></div></div><div class="panel"><b>Atividade por ficha</b><div id="routineAnalysis"></div></div><div class="panel"><b>Exercícios mais realizados</b><div id="exerciseAnalysis"></div></div>
 </section>
 <section id="page-routine" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('home')">← Rotinas</button><div class="grow"></div><button class="ghost" onclick="editRoutineName()">Renomear</button></div>
@@ -58,7 +58,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}.row{displa
 <div class="panel"><b>Registros</b><div id="weightList"></div></div>
 </section>
 </main>
-<nav class="tabs"><button id="tab-home" class="active" onclick="showPage('home')">▦<br>Academia</button><button id="tab-weight" onclick="showPage('weight')">◉<br>Peso</button></nav>
+<nav class="tabs"><button id="tab-home" class="active" onclick="showPage('home')">▦<br>Atividade física</button><button id="tab-weight" onclick="showPage('weight')">◉<br>Peso</button></nav>
 <script>
 const KEY='meuTreinoDataV2',THEME='meuTreinoTheme',DRAFT_KEY='meuTreinoWorkoutDraftV1';
 let db=JSON.parse(localStorage.getItem(KEY)||'null');
