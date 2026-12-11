@@ -399,3 +399,11 @@ test('treino mostra somente maior carga e data do recorde em resumo compacto', a
   await expect(card.locator('input[placeholder="kg"]')).toHaveCount(3);
   await expect(card.locator('input[placeholder="reps"]')).toHaveCount(3);
 });
+
+test('a seção de fichas não exibe o selo OFFLINE', async ({ page }) => {
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  const routinesPanel = page.locator('#page-exercises').locator('.panel').filter({ hasText: 'Suas fichas' });
+  await expect(routinesPanel).toBeVisible();
+  await expect(routinesPanel).not.toContainText('OFFLINE');
+  await expect(routinesPanel.getByRole('button', { name: /Criar ficha/ })).toBeVisible();
+});

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v29-activity-delete';
+const CACHE = 'meu-treino-v30-compact-workout-history';
 const ASSETS = [
   './',
   './index.html',
