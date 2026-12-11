@@ -164,7 +164,9 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   const logo = brand.locator('.brandLogo');
   const appName = brand.locator('h1');
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.png');
+  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.svg');
+  await expect(logo).toHaveCSS('border-width', '0px');
+  await expect(logo).toHaveCSS('box-shadow', 'none');
   await expect(appName).toHaveText('Meu Treino');
 
   const headerLayout = await page.evaluate(() => {
@@ -286,7 +288,7 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   expect(stored.activities.some(item => item.type === 'Patins')).toBeTruthy();
   expect(stored.activities.some(item => item.type === 'Escalada indoor')).toBeTruthy();
 });
-test('renomear modalidade no catálogo atualiza os registros sem perder os dados', async ({ page }) => {
+test('renomear modalidade preserva histórico e não recria o nome antigo ao recarregar', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
     routines: [], sessions: [],
     activities: [{ id: 51, type: 'Corrida', date: '2026-12-09', duration: 25, distance: 3, calories: 200, notes: 'Leve' }],
@@ -298,6 +300,13 @@ test('renomear modalidade no catálogo atualiza os registros sem perder os dados
   page.once('dialog', dialog => dialog.accept('Corrida leve'));
   const runningRow = page.locator('#activityCatalogList .item').filter({ hasText: 'Corrida' }).first();
   await runningRow.getByRole('button', { name: 'Editar' }).click();
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.activities[0]).toMatchObject({ type: 'Corrida leve', duration: 25, distance: 3, calories: 200, notes: 'Leve' });
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
+  await expect(page.locator('#activityCatalogList')).toContainText('Corrida leve');
+  await expect(page.locator('#activityCatalogList')).not.toContainText('Corrida');
+  stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.activities[0].type).toBe('Corrida leve');
 });

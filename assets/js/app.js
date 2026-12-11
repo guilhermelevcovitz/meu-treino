@@ -9,16 +9,16 @@ const DEFAULT_ACTIVITY_CATALOG=['Corrida','Caminhada','Bicicleta','Natação','E
 function normalizeActivityCatalog(catalog,activityRecords=[]){
   const result=[],seen=new Set();
   const add=entry=>{
-    const name=(typeof entry==='string'?entry:entry?.name||'').trim();
+    const name=String(typeof entry==='string'?entry:entry?.name||'').trim();
     if(!name)return;
-    const key=String(name).toLocaleLowerCase('pt-BR');
+    const key=name.toLocaleLowerCase('pt-BR');
     if(seen.has(key))return;
     seen.add(key);
     const source=entry&&typeof entry==='object'?entry:{};
     result.push({id:source.id||Date.now()+result.length,name,createdAt:source.createdAt||new Date().toISOString()});
   };
-  (Array.isArray(catalog)?catalog:[]).forEach(add);
-  DEFAULT_ACTIVITY_CATALOG.forEach(add);
+  if(Array.isArray(catalog))catalog.forEach(add);
+  else DEFAULT_ACTIVITY_CATALOG.forEach(add);
   (Array.isArray(activityRecords)?activityRecords:[]).forEach(item=>add(item?.type));
   return result;
 }
@@ -252,13 +252,13 @@ function addActivityCatalogItem(){
   input.focus();
 }
 function editActivityCatalogItem(id){
-  const item=db.activityCatalog.find(entry=>entry.id===id);
+  const item=db.activityCatalog.find(entry=>String(entry.id)===String(id));
   if(!item)return;
   const nextName=prompt('Nome da atividade:',item.name);
   if(nextName===null)return;
   const name=nextName.trim();
   if(!name){alert('O nome não pode ficar vazio.');return}
-  if(db.activityCatalog.some(entry=>entry.id!==id&&exerciseKey(entry.name)===exerciseKey(name))){
+  if(db.activityCatalog.some(entry=>String(entry.id)!==String(id)&&exerciseKey(entry.name)===exerciseKey(name))){
     toast('Já existe uma atividade com esse nome');
     return;
   }
@@ -283,7 +283,7 @@ function deleteActivityCatalogItem(id){
     return;
   }
   if(!confirm('Excluir '+item.name+' do catálogo?'))return;
-  db.activityCatalog=db.activityCatalog.filter(entry=>entry.id!==id);
+  db.activityCatalog=db.activityCatalog.filter(entry=>String(entry.id)!==String(id));
   saveDB();
   renderActivityCatalog();
   renderActivityCatalogCount();
@@ -299,7 +299,7 @@ function renderActivityCatalog(){
   if(counter)counter.textContent=items.length+' de '+db.activityCatalog.length+' atividades';
   list.innerHTML=items.length?items.map(item=>{
     const uses=db.activities.filter(activity=>exerciseKey(activity.type)===exerciseKey(item.name)).length;
-    return `<div class="item"><div class="row"><span class="grow"><b>${esc(item.name)}</b></span><span class="pill">${uses} registro(s)</span></div><div class="row top"><button class="secondary grow" onclick="editActivityCatalogItem(${item.id})">Editar</button><button class="danger" onclick="deleteActivityCatalogItem(${item.id})">Excluir</button></div></div>`;
+    return `<div class="item" data-activity-catalog-id="${esc(item.id)}"><div class="row"><span class="grow"><b>${esc(item.name)}</b></span><span class="pill">${uses} registro(s)</span></div><div class="row top"><button class="secondary grow" onclick="editActivityCatalogItem(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">Editar</button><button class="danger" onclick="deleteActivityCatalogItem(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">Excluir</button></div></div>`;
   }).join(''):'<div class="empty">Nenhuma atividade encontrada. Cadastre uma atividade acima.</div>';
 }
 function resetActivityForm(){
