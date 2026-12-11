@@ -1,0 +1,17 @@
+MEU TREINO — PUBLICAÇÃO PELO CELULAR (ANDROID)
+
+Você não precisa de computador. Os arquivos estão todos na raiz do ZIP para facilitar o envio pelo celular.
+
+1) Baixe e extraia este ZIP no Android (app Meus Arquivos > Downloads > toque no ZIP > Extrair).
+2) Abra https://github.com no Chrome e entre/crie uma conta gratuita. Se o site ficar na versão simplificada, no menu do Chrome marque “Versão para computador”.
+3) Crie um repositório público chamado meu-treino.
+4) Dentro do repositório, toque em Add file > Upload files. Selecione os cinco arquivos: index.html, manifest.webmanifest, sw.js, icon-192.png e icon-512.png. Eles devem ficar na raiz do repositório, sem pasta. Se o seletor não permitir selecionar todos de uma vez, envie um por vez.
+5) Toque em Commit changes.
+6) No repositório, abra Settings > Pages. Em Build and deployment, selecione Deploy from a branch; Branch: main; pasta: /(root); toque Save.
+7) Aguarde o GitHub publicar. Em Settings > Pages aparecerá o endereço do site, parecido com https://SEU-USUARIO.github.io/meu-treino/.
+8) Abra esse endereço no Chrome do Android. No menu ⋮, toque em Instalar app (ou Adicionar à tela inicial).
+
+IMPORTANTE
+- O repositório será público e os arquivos do app ficarão visíveis na internet. Os seus registros de treino e peso não são enviados ao GitHub: ficam no armazenamento local do navegador no aparelho.
+- Os dados da versão antiga aberta como arquivo HTML local não são transferidos automaticamente para o novo endereço.
+- Não apague a versão antiga até confirmar que não precisa dos registros nela.
