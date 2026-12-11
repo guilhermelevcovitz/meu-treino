@@ -1,4 +1,4 @@
-const CACHE = 'meu-treino-v14-observacoes-catalogo';
+const CACHE = 'meu-treino-v15-atualizacao-cache';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
