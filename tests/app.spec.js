@@ -1046,6 +1046,12 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
   await page.reload();
   await page.waitForFunction(() => window.MeutreinoCloud?.status?.includes('Sincronização automática concluída'));
 
+  await page.locator('#settingsBtn').click();
+  const syncStatus = page.locator('#cloudAccountStatus');
+  await expect(syncStatus).toHaveAttribute('data-state', 'success');
+  await expect(syncStatus).toHaveText('Sincronização automática ativa');
+  await expect(page.locator('.cloudStatusDot')).toHaveCount(0);
+
   const state = await page.evaluate(() => window.__cloudSyncMock);
   expect(state.updates).toHaveLength(1);
   expect(state.row.revision).toBe(2);
@@ -1317,7 +1323,8 @@ test('backup fica em Configurações e não aparece mais na tela Exercícios', a
   await page.locator('#settingsBtn').click();
   await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible();
   await expect(page.locator('#page-settings #backupFile')).toHaveCount(1);
-  await expect(page.locator('#page-settings')).toContainText('Segurança dos dados (opcional)');
+  await expect(page.locator('#page-settings')).toContainText('Backup');
+  await expect(page.locator('#page-settings')).not.toContainText('Segurança dos dados');
   await expect(page.locator('#backupReminder')).toHaveCount(0);
   await expect(page.locator('.backupDetails')).toHaveCount(1);
 });
