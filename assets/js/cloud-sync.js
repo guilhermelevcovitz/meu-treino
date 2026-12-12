@@ -194,7 +194,22 @@
       .eq('user_id', currentUser.id)
       .maybeSingle();
     if (result.error) throw result.error;
-    return result.data || null;
+    if (!result.data) return null;
+
+    const row = result.data;
+    const payload = clone(row.payload);
+    let needsNormalization = false;
+    if (Array.isArray(payload.sessions)) {
+      payload.sessions.forEach(session => {
+        if (!session || typeof session !== 'object' || Array.isArray(session)) return;
+        const startedAt = session.startedAt || session.date || new Date(Number(session.id) || Date.now()).toISOString();
+        if (session.startedAt !== startedAt || session.date !== startedAt) needsNormalization = true;
+        session.startedAt = startedAt;
+        session.date = startedAt;
+      });
+    }
+
+    return { ...row, payload, needsNormalization };
   }
 
   function normalizePayload(payload) {
@@ -231,9 +246,9 @@
     return true;
   }
 
-  function showMigrationPrompt(payload) {
-    return appConfirm('Enviar seus dados para sua conta?', {
-      message: 'Encontramos dados neste aparelho: ' + summary(payload) + '. Uma cópia será enviada para a conta autenticada. Os dados locais e o backup original serão preservados.',
+  function showInitialCloudUploadPrompt(payload) {
+    return appConfirm('Enviar dados locais para a nuvem?', {
+      message: 'Encontramos dados salvos neste aparelho: ' + summary(payload) + '. Uma cópia será enviada para a conta autenticada. Os dados locais e o backup original serão preservados.',
       confirmText: 'Enviar para a nuvem',
       cancelText: 'Agora não'
     });
@@ -249,6 +264,12 @@
     conflictRemote = null;
     storeMeta(db, currentRevision);
     setStatus('Sincronizado com a nuvem. ' + summary(db), 'success');
+
+    if (remote.needsNormalization) {
+      localStorage.setItem(pendingKey(currentUser.id), '1');
+      setStatus('Atualizando o formato das datas na nuvem…', 'info');
+      await syncNow();
+    }
   }
 
   function enterConflict(remote, message) {
@@ -309,14 +330,14 @@
 
         if (!remote) {
           if (hasRecords(db)) {
-            const confirmed = await showMigrationPrompt(db);
+            const confirmed = await showInitialCloudUploadPrompt(db);
             if (!confirmed) {
               setStatus('Dados locais preservados. A migração para a nuvem ainda não foi autorizada.', 'warning');
               return;
             }
             storeSafetyBackup(db);
             const inserted = await insertRemote(db);
-            if (inserted) setStatus('Migração inicial concluída. ' + summary(db), 'success');
+            if (inserted) setStatus('Envio inicial concluído. ' + summary(db), 'success');
             return;
           }
           await insertRemote(db);
