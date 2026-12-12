@@ -101,13 +101,19 @@ A URL de redirecionamento usada pelo app é calculada a partir da página atual.
 - `supabase/migrations/20261212013958_create_user_training_data.sql`: definição versionada correspondente à migração aplicada.
 - `docs/supabase-auth-database.md`: arquitetura e instruções de configuração.
 
-## Verificações pendentes antes da publicação
+## Resultados de validação nesta branch
 
-- Rodar `npm test` (checagem estrutural e suíte Playwright desktop/mobile).
+- `npm run check`: passou no GitHub Actions.
+- Playwright desktop + mobile: 70 testes passaram.
+- Supabase Security, Performance e Health checks: nenhum alerta retornado.
+- Políticas, grants e RLS foram consultados diretamente no PostgreSQL.
+- Revisão da comparação com `main`: branch adiantada, sem commits de merge nem alterações em `main`.
+
+## Verificações restantes antes da publicação
+
 - Testar signup, confirmação de e-mail, login, recuperação e logout com uma conta real.
 - Testar a migração do backup numa conta real e conferir contagens no banco.
 - Testar isolamento entre duas contas e conflito simultâneo em dois dispositivos.
 - Confirmar no painel que os Redirect URLs foram configurados.
-- Revisar o diff completo da branch; não fazer merge em `main` sem autorização.
 
-A tabela e RLS já foram provisionadas no projeto Supabase. A validação da integração de ponta a ponta com uma conta real depende da configuração de URL acima e do primeiro login no aplicativo.
+A tabela e RLS já foram provisionadas no projeto Supabase. A validação de ponta a ponta com uma conta real depende da configuração de URL acima e do primeiro login no aplicativo.
