@@ -35,9 +35,30 @@ test.beforeEach(async ({ page }) => {
     }
   });
   await page.addInitScript(() => {
+    const testUserId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const nativeGetItem = Storage.prototype.getItem;
+    const nativeSetItem = Storage.prototype.setItem;
+    const nativeRemoveItem = Storage.prototype.removeItem;
+    const scopedKey = key => {
+      if (this !== localStorage) return key;
+      let session = null;
+      try { session = JSON.parse(nativeGetItem.call(localStorage, 'meu-treino-auth-v1') || 'null'); } catch {}
+      if (session?.user?.id !== testUserId) return key;
+      if (key === 'meuTreinoDataV2' || key === 'meuTreinoWorkoutDraftV1') return key + ':' + testUserId;
+      return key;
+    };
+    Storage.prototype.getItem = function(key) {
+      return nativeGetItem.call(this, scopedKey.call(this, key));
+    };
+    Storage.prototype.setItem = function(key, value) {
+      return nativeSetItem.call(this, scopedKey.call(this, key), value);
+    };
+    Storage.prototype.removeItem = function(key) {
+      return nativeRemoveItem.call(this, scopedKey.call(this, key));
+    };
     if (sessionStorage.getItem('__meuTreinoTestSessionSeeded')) return;
     localStorage.setItem('meu-treino-auth-v1', JSON.stringify({
-      user: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'qa@meutreino.test' }
+      user: { id: testUserId, email: 'qa@meutreino.test' }
     }));
     sessionStorage.setItem('__meuTreinoTestSessionSeeded', '1');
   });
