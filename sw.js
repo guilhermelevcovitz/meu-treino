@@ -1,17 +1,19 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v44-weekly-day-summary-settings';
+const CACHE = 'meu-treino-v45-supabase-cloud-sync';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=44',
+  './assets/css/app.css?v=45',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
-  './assets/img/meu-treino-logo.svg?v=44',
+  './assets/img/meu-treino-logo.svg?v=45',
   './assets/js/app.js',
-  './assets/js/app.js?v=44',
+  './assets/js/app.js?v=45',
+  './assets/js/cloud-sync.js',
+  './assets/js/cloud-sync.js?v=1',
   './manifest.webmanifest',
-  './manifest.webmanifest?v=44',
+  './manifest.webmanifest?v=45',
   './icon-192.png',
   './icon-512.png'
 ];
