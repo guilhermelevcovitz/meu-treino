@@ -1152,7 +1152,7 @@ test('cadastro permite visualizar senhas e exige confirmação idêntica antes d
   await panel.locator('#cloudPasswordConfirmToggle').click();
   await expect(confirmation).toHaveAttribute('type', 'password');
   await panel.locator('#cloudSignUpBtn').click();
-  await expect(panel.locator('#cloudAccountStatus')).toContainText('As senhas não coincidem');
+  await expect(panel.locator('#cloudLoginStatus')).toContainText('As senhas não coincidem');
 
   await confirmation.fill('SenhaSegura123');
   await panel.locator('#cloudSignInBtn').click();
