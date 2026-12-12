@@ -873,6 +873,37 @@ test('configurações oferecem conta e sincronização sem afetar backup ou dado
   expect(stored.weights['2026-12-11']).toBe(72.5);
 });
 
+test('preserva os dados locais da conta autenticada quando o SDK remoto está indisponível', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+  const userId = '9afcb8ed-3b1d-4a5f-9c80-12f0dc6aa001';
+  await page.evaluate(({ userId }) => {
+    const scoped = {
+      routines: [{ id: 601, name: 'Ficha offline da conta', archived: false, exercises: [{ id: 602, name: 'Agachamento' }] }],
+      sessions: [], activities: [], exercises: [{ id: 602, name: 'Agachamento', notes: '' }], weights: {}
+    };
+    const other = {
+      routines: [{ id: 701, name: 'Dados de outra conta', archived: false, exercises: [] }],
+      sessions: [], activities: [], exercises: [], weights: {}
+    };
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(scoped));
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify(other));
+  }, { userId });
+
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await expect(page.locator('#routines')).toContainText('Ficha offline da conta');
+  await expect(page.locator('#routines')).not.toContainText('Dados de outra conta');
+
+  const stored = await page.evaluate(({ userId }) => ({
+    scoped: JSON.parse(localStorage.getItem('meuTreinoDataV2:' + userId)),
+    base: JSON.parse(localStorage.getItem('meuTreinoDataV2'))
+  }), { userId });
+  expect(stored.scoped.routines[0].id).toBe(601);
+  expect(stored.base.routines[0].name).toBe('Dados de outra conta');
+});
+
 test('backup fica em Configurações e não aparece mais na tela Exercícios', async ({ page }) => {
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.locator('#page-exercises #backupFile')).toHaveCount(0);
