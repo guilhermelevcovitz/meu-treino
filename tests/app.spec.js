@@ -908,6 +908,9 @@ test('configurações oferecem conta e sincronização sem afetar backup ou dado
   await expect(cloudPanel.locator('#cloudAccountStatus')).not.toBeEmpty();
   await expect(cloudPanel.locator('#cloudSignedIn')).toBeVisible();
   await expect(cloudPanel.locator('#cloudUserEmail')).toHaveText('qa@meutreino.test');
+  await expect(cloudPanel).not.toContainText('Sincronizar agora');
+  await expect(cloudPanel).not.toContainText('Verificar novamente');
+  await expect(cloudPanel).toContainText('Sair da conta');
   await expect(page.locator('#backupFile')).toHaveCount(1);
   await expect(page.locator('.backupDetails')).toBeVisible();
 
@@ -1186,6 +1189,81 @@ test('preserva os dados locais da conta autenticada quando o SDK remoto está in
   }), { userId });
   expect(stored.scoped.routines[0].id).toBe(601);
   expect(stored.base.routines[0].name).toBe('Dados de outra conta');
+});
+
+test('sair da conta retorna à página inicial e preserva os dados da conta', async ({ page }) => {
+  const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const payload = {
+    routines: [{ id: 7701, name: 'Ficha que deve permanecer', archived: false, exercises: [] }],
+    sessions: [],
+    activities: [],
+    activityCatalog: [],
+    exercises: [],
+    weights: {}
+  };
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `
+      (() => {
+        const userId = ${JSON.stringify(userId)};
+        const payload = ${JSON.stringify(payload)};
+        let authListener = null;
+        window.supabase = {
+          createClient() {
+            return {
+              auth: {
+                onAuthStateChange(callback) { authListener = callback; },
+                async getSession() {
+                  return { data: { session: { user: { id: userId, email: 'qa@meutreino.test' } } }, error: null };
+                },
+                async signOut() {
+                  localStorage.removeItem('meu-treino-auth-v1');
+                  authListener?.('SIGNED_OUT', null);
+                  return { error: null };
+                }
+              },
+              from() {
+                return {
+                  select() {
+                    const query = {
+                      eq() { return query; },
+                      async maybeSingle() {
+                        return {
+                          data: { user_id: userId, payload, format_version: 1, revision: 1, updated_at: '2026-12-11T00:00:00.000Z' },
+                          error: null
+                        };
+                      }
+                    };
+                    return query;
+                  }
+                };
+              }
+            };
+          }
+        };
+      })();
+    `
+  }));
+  await page.evaluate(({ userId, payload }) => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId, email: 'qa@meutreino.test' } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(payload));
+  }, { userId, payload });
+  await page.reload();
+  await expect(page.locator('#page-home')).toBeVisible();
+  await page.locator('#settingsBtn').click();
+  await page.locator('#cloudSignedIn').getByRole('button', { name: 'Sair da conta' }).click();
+  await confirmAppDialog(page);
+
+  await expect(page.locator('#page-login')).toBeVisible();
+  await expect(page.locator('#page-home')).toBeHidden();
+  await expect(page.locator('#appNavigation')).toBeHidden();
+  await expect(page.locator('#settingsBtn')).toBeHidden();
+  await expect(page.locator('#cloudAuthForm')).toBeVisible();
+  const saved = await page.evaluate(id => JSON.parse(localStorage.getItem('meuTreinoDataV2:' + id)), userId);
+  expect(saved.routines[0].id).toBe(7701);
+  expect(saved.routines[0].name).toBe('Ficha que deve permanecer');
 });
 
 test('backup fica em Configurações e não aparece mais na tela Exercícios', async ({ page }) => {
