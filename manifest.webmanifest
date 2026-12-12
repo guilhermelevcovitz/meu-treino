@@ -12,7 +12,7 @@
   "theme_color": "#101318",
   "icons": [
     {
-      "src": "assets/img/meu-treino-logo.svg?v=42",
+      "src": "assets/img/meu-treino-logo.svg?v=44",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

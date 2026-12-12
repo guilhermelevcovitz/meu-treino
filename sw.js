@@ -1,17 +1,17 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v42-app-styled-dialogs';
+const CACHE = 'meu-treino-v44-weekly-day-summary-settings';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=42',
+  './assets/css/app.css?v=44',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
-  './assets/img/meu-treino-logo.svg?v=42',
+  './assets/img/meu-treino-logo.svg?v=44',
   './assets/js/app.js',
-  './assets/js/app.js?v=42',
+  './assets/js/app.js?v=44',
   './manifest.webmanifest',
-  './manifest.webmanifest?v=42',
+  './manifest.webmanifest?v=44',
   './icon-192.png',
   './icon-512.png'
 ];
