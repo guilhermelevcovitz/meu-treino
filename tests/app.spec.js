@@ -873,6 +873,39 @@ test('configurações oferecem conta e sincronização sem afetar backup ou dado
   expect(stored.weights['2026-12-11']).toBe(72.5);
 });
 
+test('cadastro permite visualizar senhas e exige confirmação idêntica antes de enviar', async ({ page }) => {
+  await page.locator('#settingsBtn').click();
+  const panel = page.locator('#cloudAccountPanel');
+  await expect(panel.locator('#cloudAuthForm')).toBeVisible();
+
+  const password = panel.locator('#cloudPassword');
+  const confirmation = panel.locator('#cloudPasswordConfirm');
+  await expect(confirmation).toBeHidden();
+  await password.fill('SenhaSegura123');
+
+  await panel.locator('#cloudPasswordToggle').click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(panel.locator('#cloudPasswordToggle')).toHaveAttribute('aria-pressed', 'true');
+  await panel.locator('#cloudPasswordToggle').click();
+  await expect(password).toHaveAttribute('type', 'password');
+
+  await panel.locator('#cloudSignUpBtn').click();
+  await expect(confirmation).toBeVisible();
+  await expect(panel.locator('#cloudSignUpBtn')).toHaveText('Cadastrar');
+  await confirmation.fill('SenhaDiferente123');
+  await panel.locator('#cloudPasswordConfirmToggle').click();
+  await expect(confirmation).toHaveAttribute('type', 'text');
+  await panel.locator('#cloudPasswordConfirmToggle').click();
+  await expect(confirmation).toHaveAttribute('type', 'password');
+  await panel.locator('#cloudSignUpBtn').click();
+  await expect(panel.locator('#cloudAccountStatus')).toContainText('As senhas não coincidem');
+
+  await confirmation.fill('SenhaSegura123');
+  await panel.locator('#cloudSignInBtn').click();
+  await expect(panel.locator('#cloudPasswordConfirmField')).toBeHidden();
+  await expect(panel.locator('#cloudSignInBtn')).toHaveText('Entrar');
+});
+
 test('preserva os dados locais da conta autenticada quando o SDK remoto está indisponível', async ({ page }) => {
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
   const userId = '9afcb8ed-3b1d-4a5f-9c80-12f0dc6aa001';
