@@ -53,6 +53,19 @@ test('primeira abertura sem sessão mostra página inicial de acesso em vez do a
   await page.evaluate(() => {
     localStorage.removeItem('meu-treino-auth-v1');
     localStorage.removeItem('meuTreinoCloudLastUserV1');
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [{ id: 12, name: 'Ficha com rascunho', archived: false, exercises: [{ id: 13, name: 'Supino' }] }],
+      sessions: [], activities: [], activityCatalog: [],
+      exercises: [{ id: 13, name: 'Supino', notes: '' }], weights: {}
+    }));
+    localStorage.setItem('meuTreinoWorkoutDraftV1', JSON.stringify({
+      workout: {
+        id: 14, routineId: 12, routineName: 'Ficha com rascunho',
+        startedAt: '2026-12-11T12:00:00.000Z',
+        exercises: [{ exerciseId: 13, name: 'Supino', sets: [{ weight: 20, reps: 8 }] }]
+      },
+      refMode: 'exercise'
+    }));
   });
   await page.reload();
   await expect(page.locator('#page-login')).toBeVisible();
@@ -63,6 +76,8 @@ test('primeira abertura sem sessão mostra página inicial de acesso em vez do a
   await expect(page.locator('#page-home')).toBeHidden();
   await expect(page.locator('#appNavigation')).toBeHidden();
   await expect(page.locator('#settingsBtn')).toBeHidden();
+  await expect(page.locator('#appDialog[open]')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('meuTreinoWorkoutDraftV1'))).not.toBeNull();
 });
 
 test('configurações mantêm o ícone de engrenagem e não exibem botão extra de retorno', async ({ page }) => {
