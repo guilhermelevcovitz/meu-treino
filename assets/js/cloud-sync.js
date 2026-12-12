@@ -105,22 +105,26 @@
   }
 
   function renderPanel() {
-    const status = document.getElementById('cloudAccountStatus');
+    const statusIds = ['cloudAccountStatus', 'cloudLoginStatus'];
     const authForm = document.getElementById('cloudAuthForm');
     const signedIn = document.getElementById('cloudSignedIn');
     const userLabel = document.getElementById('cloudUserEmail');
     const conflictActions = document.getElementById('cloudConflictActions');
+    const retryButton = document.getElementById('cloudRetryButton');
     const sdkUnavailable = !client;
-    if (status) {
+    statusIds.forEach(id => {
+      const status = document.getElementById(id);
+      if (!status) return;
       status.textContent = cloudStatus;
       status.dataset.state = statusKind;
-    }
-    if (authForm) authForm.classList.toggle('hidden', Boolean(currentUser) || sdkUnavailable);
+    });
+    if (authForm) authForm.classList.toggle('hidden', Boolean(currentUser));
     if (signedIn) signedIn.classList.toggle('hidden', !currentUser);
     if (userLabel) userLabel.textContent = currentUser ? (currentUser.email || 'Conta autenticada') : '';
     if (conflictActions) conflictActions.classList.toggle('hidden', !conflictRemote);
     const unavailable = document.getElementById('cloudSdkUnavailable');
-    if (unavailable) unavailable.classList.toggle('hidden', !sdkUnavailable);
+    if (unavailable) unavailable.classList.toggle('hidden', !sdkUnavailable || Boolean(currentUser));
+    if (retryButton) retryButton.classList.toggle('hidden', !currentUser || !client || statusKind !== 'warning' || Boolean(conflictRemote));
     const signIn = document.getElementById('cloudSignInBtn');
     const signUp = document.getElementById('cloudSignUpBtn');
     const reset = document.getElementById('cloudResetPasswordBtn');
@@ -132,7 +136,7 @@
     }
     if (signUp) {
       signUp.disabled = sdkUnavailable;
-      signUp.textContent = signUpMode ? 'Cadastrar' : 'Criar conta';
+      signUp.textContent = signUpMode ? 'Cadastrar' : 'Primeiro acesso';
     }
     if (reset) reset.disabled = sdkUnavailable;
   }
@@ -146,7 +150,6 @@
       if (typeof renderActivityTypeOptions === 'function') renderActivityTypeOptions();
       if (typeof renderActivityHistory === 'function') renderActivityHistory();
       if (typeof renderTrainingDays === 'function') renderTrainingDays();
-      if (typeof renderBackupReminder === 'function') renderBackupReminder();
       if (typeof renderActiveWorkoutShortcut === 'function') renderActiveWorkoutShortcut();
       if (typeof drawChart === 'function') drawChart('dashboardWeightChart');
       if (typeof renderWeight === 'function' && document.getElementById('page-weight')?.classList.contains('hidden') === false) renderWeight();
@@ -255,7 +258,7 @@
     cloudReady = true;
     conflictRemote = null;
     storeMeta(db, currentRevision);
-    setStatus('Sincronizado com a nuvem. ' + summary(db), 'success');
+    setStatus('Sincronização automática ativa. ' + summary(db), 'success');
 
     if (remote.needsNormalization) {
       localStorage.setItem(pendingKey(currentUser.id), '1');
@@ -291,6 +294,7 @@
 
     currentUser = user;
     initializedUserId = user.id;
+    if (typeof showPage === 'function') showPage('home');
     currentRevision = null;
     cloudReady = false;
     conflictRemote = null;
@@ -429,7 +433,7 @@
         currentRevision = Number(response.data.revision);
         cloudReady = true;
         storeMeta(payload, currentRevision);
-        setStatus('Tudo sincronizado. ' + summary(payload), 'success');
+        setStatus('Sincronização automática concluída. ' + summary(payload), 'success');
         return true;
       } catch (error) {
         setStatus('Não foi possível sincronizar agora. A cópia local foi preservada. ' + friendlyError(error), 'warning');
@@ -502,6 +506,7 @@
   }
 
   async function signUp() {
+    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     if (!signUpMode) {
       signUpMode = true;
       renderPanel();
@@ -526,7 +531,9 @@
       if (data.session) {
         await activateUser(data.session.user);
       } else {
-        setStatus('Conta criada. Abra o e-mail de confirmação enviado pelo Supabase e confirme o endereço. Depois, entre aqui com sua senha.', 'success');
+        signUpMode = false;
+        renderPanel();
+        setStatus('Conta criada. Confirme seu e-mail pelo link enviado e depois entre com sua senha.', 'success');
       }
     } catch (error) {
       setStatus(friendlyError(error), 'warning');
@@ -536,6 +543,7 @@
   }
 
   async function signIn() {
+    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     signUpMode = false;
     renderPanel();
     const email = document.getElementById('cloudEmail')?.value.trim();
@@ -554,6 +562,7 @@
   }
 
   async function resetPassword() {
+    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     const email = document.getElementById('cloudEmail')?.value.trim();
     if (!email) return setStatus('Informe o e-mail da sua conta para receber o link.', 'warning');
     toggleBusy(true);
@@ -594,7 +603,7 @@
   async function signOut() {
     if (!currentUser) return;
     const ok = await appConfirm('Sair da conta?', {
-      message: 'Os dados sincronizados e a cópia local desta conta serão mantidos. Alterações ainda pendentes continuarão salvas neste aparelho.',
+      message: 'Seus dados e o treino em andamento serão mantidos. Você poderá entrar novamente quando quiser.',
       confirmText: 'Sair',
       cancelText: 'Continuar conectado'
     });
@@ -621,7 +630,9 @@
     localStorage.setItem(DATA_KEY, JSON.stringify(db));
     localStorage.removeItem(DRAFT_KEY);
     renderRestoredData();
-    setStatus('Você saiu da conta. Este aparelho está em modo local até um novo login.', 'info');
+    signUpMode = false;
+    if (typeof showPage === 'function') showPage('login');
+    setStatus('Você saiu da conta. Entre novamente para acessar seus treinos.', 'info');
   }
 
   async function retryConnection() {
@@ -629,6 +640,7 @@
     const { data, error } = await client.auth.getSession();
     if (error) return setStatus(friendlyError(error), 'warning');
     if (data.session?.user) await activateUser(data.session.user, true);
+    else clearActiveUserView();
   }
 
   function handleAuthEvent(event, session) {
@@ -642,13 +654,41 @@
     }
   }
 
-  async function initialize() {
-    renderPanel();
-    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-      setStatus('Não foi possível carregar o componente de conexão. O aplicativo continua funcionando localmente; recarregue quando estiver conectado à internet.', 'warning');
-      return;
+  function cachedSessionUser() {
+    const session = readJson('meu-treino-auth-v1');
+    return session?.user?.id ? session.user : null;
+  }
+
+  function restoreCachedUserOffline(user) {
+    currentUser = user;
+    initializedUserId = user.id;
+    currentRevision = null;
+    cloudReady = false;
+    conflictRemote = null;
+    const localPayload = readJson(scopedDataKey(user.id));
+    if (localPayload) {
+      db = normalizePayload(localPayload);
+      localStorage.setItem(scopedDataKey(user.id), JSON.stringify(db));
+    } else {
+      localStorage.setItem(scopedDataKey(user.id), JSON.stringify(db));
     }
+    localStorage.setItem(LAST_USER_KEY, user.id);
+    renderRestoredData();
+    if (typeof showPage === 'function') showPage('home');
+    setStatus('Sem conexão com o serviço de sincronização. Seus dados locais continuam disponíveis neste aparelho.', 'warning');
+  }
+
+  async function initialize() {
     try {
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        const cachedUser = cachedSessionUser();
+        if (cachedUser) restoreCachedUserOffline(cachedUser);
+        else {
+          if (typeof showPage === 'function') showPage('login');
+          setStatus('Não foi possível carregar o serviço de acesso. Confira sua conexão e recarregue o aplicativo.', 'warning');
+        }
+        return;
+      }
       client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
         auth: {
           persistSession: true,
@@ -662,9 +702,20 @@
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
       if (data.session?.user) await activateUser(data.session.user);
-      else setStatus('Entre na sua conta para sincronizar seus treinos entre dispositivos. Seus dados locais continuam disponíveis.', 'info');
+      else {
+        if (typeof showPage === 'function') showPage('login');
+        setStatus('Entre na sua conta para acessar seus treinos.', 'info');
+      }
     } catch (error) {
-      setStatus('Não foi possível iniciar a conexão com a nuvem. ' + friendlyError(error), 'warning');
+      const cachedUser = cachedSessionUser();
+      if (cachedUser) restoreCachedUserOffline(cachedUser);
+      else {
+        if (typeof showPage === 'function') showPage('login');
+        setStatus('Não foi possível iniciar o acesso. ' + friendlyError(error), 'warning');
+      }
+    } finally {
+      document.body.classList.remove('auth-pending');
+      renderPanel();
     }
   }
 
