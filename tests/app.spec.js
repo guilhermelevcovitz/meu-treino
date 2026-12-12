@@ -991,7 +991,7 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
     body: `
       (() => {
         const clone = value => JSON.parse(JSON.stringify(value));
-        const state = { row: ${JSON.stringify(remoteRow)}, updates: [] };
+        const state = { row: ${JSON.stringify(remoteRow)}, updates: [], activityCalls: [] };
         window.__cloudSyncMock = state;
         window.supabase = {
           createClient() {
@@ -1001,6 +1001,10 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
                 async getSession() {
                   return { data: { session: { user: { id: ${JSON.stringify(userId)} } } }, error: null };
                 }
+              },
+              rpc(name) {
+                state.activityCalls.push(name);
+                return Promise.resolve({ data: '2026-12-12T00:00:00.000Z', error: null });
               },
               from() {
                 return {
@@ -1045,6 +1049,16 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
 
   await page.reload();
   await page.waitForFunction(() => window.MeutreinoCloud?.status?.includes('Sincronização automática concluída'));
+  await expect.poll(() => page.evaluate(() => window.__cloudSyncMock.activityCalls.length)).toBe(1);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(() => page.evaluate(() => window.__cloudSyncMock.activityCalls.length)).toBe(1);
+  await page.evaluate(userId => {
+    localStorage.setItem('meuTreinoActivityLastAttemptV1:' + userId, String(Date.now() - (7 * 60 * 60 * 1000)));
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, userId);
+  await expect.poll(() => page.evaluate(() => window.__cloudSyncMock.activityCalls.length)).toBe(2);
 
   await page.locator('#settingsBtn').click();
   const syncStatus = page.locator('#cloudAccountStatus');

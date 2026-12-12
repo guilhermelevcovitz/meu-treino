@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v49-simplified-account-settings';
+const CACHE = 'meu-treino-v50-activity-heartbeat';
 const ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const ASSETS = [
   './assets/js/app.js',
   './assets/js/app.js?v=48',
   './assets/js/cloud-sync.js',
-  './assets/js/cloud-sync.js?v=5',
+  './assets/js/cloud-sync.js?v=6',
   './manifest.webmanifest',
   './manifest.webmanifest?v=48',
   './icon-192.png',

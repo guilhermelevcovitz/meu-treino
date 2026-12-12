@@ -11,6 +11,8 @@
   const LAST_USER_KEY = 'meuTreinoCloudLastUserV1';
   const META_PREFIX = 'meuTreinoCloudMetaV1:';
   const PENDING_PREFIX = 'meuTreinoCloudPendingV1:';
+  const ACTIVITY_LAST_PREFIX = 'meuTreinoActivityLastAttemptV1:';
+  const ACTIVITY_INTERVAL_MS = 6 * 60 * 60 * 1000;
   const SAFETY_BACKUP_PREFIX = 'meuTreinoCloudSafetyBackupV1:';
   const REDIRECT_URL = window.location.origin + window.location.pathname;
 
@@ -284,6 +286,30 @@
     renderPanel();
   }
 
+  async function recordUserActivity() {
+    if (!currentUser || !client || typeof client.rpc !== 'function' || !navigator.onLine) return false;
+
+    const storageKey = ACTIVITY_LAST_PREFIX + currentUser.id;
+    const now = Date.now();
+    const lastAttempt = Number(localStorage.getItem(storageKey) || 0);
+    if (Number.isFinite(lastAttempt) && lastAttempt > 0 && now - lastAttempt < ACTIVITY_INTERVAL_MS) {
+      return false;
+    }
+
+    // Throttle local evita chamadas redundantes; a função SQL aplica o mesmo limite
+    // no servidor para cobrir múltiplos dispositivos e abas simultâneas.
+    localStorage.setItem(storageKey, String(now));
+    try {
+      const { error } = await client.rpc('record_user_activity');
+      if (error) throw error;
+      return true;
+    } catch {
+      // Telemetria de uso nunca pode bloquear o treino ou a sincronização.
+      if (localStorage.getItem(storageKey) === String(now)) localStorage.removeItem(storageKey);
+      return false;
+    }
+  }
+
   async function activateUser(user, force = false) {
     if (!user || !user.id) return;
     if (!force && initializedUserId === user.id && cloudReady) return;
@@ -298,6 +324,7 @@
 
     currentUser = user;
     initializedUserId = user.id;
+    void recordUserActivity();
     if (typeof showPage === 'function') showPage('home');
     currentRevision = null;
     cloudReady = false;
@@ -751,6 +778,13 @@
     get revision() { return currentRevision; },
     get status() { return cloudStatus; }
   };
+
+  const handleAppVisible = () => {
+    if (document.visibilityState === 'visible') void recordUserActivity();
+  };
+
+  document.addEventListener('visibilitychange', handleAppVisible);
+  window.addEventListener('pageshow', handleAppVisible);
 
   window.addEventListener('online', () => {
     if (!currentUser) return;
