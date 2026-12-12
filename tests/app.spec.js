@@ -38,6 +38,25 @@ test.beforeEach(async ({ page }) => {
 });
 
 
+
+test('configurações usam ícone de engrenagem padrão e oferecem retorno ao menu', async ({ page }) => {
+  const settingsButton = page.locator('#settingsBtn');
+  await expect(settingsButton).toBeVisible();
+  const gear = settingsButton.locator('svg');
+  await expect(gear).toHaveAttribute('viewBox', '0 0 24 24');
+  await expect(gear.locator('path')).toHaveCount(1);
+  await expect(gear.locator('circle')).toHaveAttribute('r', '3');
+
+  await settingsButton.click();
+  await expect(page.locator('#page-settings')).toBeVisible();
+  const backButton = page.locator('#page-settings').getByRole('button', { name: 'Voltar ao menu' });
+  await expect(backButton).toBeVisible();
+  await backButton.click();
+  await expect(page.locator('#page-home')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
+  await expect(page.locator('#page-settings')).toBeHidden();
+});
+
 test('tocar em um dia do calendário abre resumo das sessões e atividades sem nova aba', async ({ page }) => {
   const date = new Date();
   date.setDate(date.getDate() - 1);
@@ -106,18 +125,18 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=43');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=43', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=44');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=44', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=43',
+      src: 'assets/img/meu-treino-logo.svg?v=44',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=43', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=44', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -145,7 +164,7 @@ test('usa diálogos internos no lugar de prompt, confirm e alert do navegador', 
   await submitAppPrompt(page, 'Ficha Modal');
   await expect(page.locator('#routineTitle')).toHaveText('Ficha Modal');
 
-  const source = await (await page.request.get(new URL('./assets/js/app.js?v=43', page.url()).toString())).text();
+  const source = await (await page.request.get(new URL('./assets/js/app.js?v=44', page.url()).toString())).text();
   expect(source).not.toMatch(/\b(?:prompt|confirm|alert)\s*\(/);
   expect(nativeDialogs).toEqual([]);
 });
