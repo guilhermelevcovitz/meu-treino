@@ -21,9 +21,9 @@ Aplicativo web progressivo (PWA) para organizar fichas de academia, registrar tr
 
 O aplicativo mantém uma cópia local dos dados no navegador, usando `localStorage`. Essa cópia permite abrir o app e continuar registrando treinos mesmo sem conexão; alterações pendentes são sincronizadas quando a conexão volta.
 
-Ao entrar em uma conta, os dados são sincronizados com o Supabase e podem ser acessados em outros dispositivos usando a mesma conta. A nuvem mantém o estado atual dos dados, não um histórico completo de versões.
+Na primeira abertura, o aplicativo solicita entrar ou criar uma conta. Enquanto a sessão estiver ativa, os dados são sincronizados automaticamente com o Supabase e podem ser acessados em outros dispositivos usando a mesma conta. Ao sair, o aplicativo retorna à tela de acesso. A nuvem mantém o estado atual dos dados, não um histórico completo de versões.
 
-A sincronização não substitui um backup independente: uma exclusão ou alteração sincronizada também pode substituir os dados atuais na nuvem. **Recomendação:** exporte backups JSON periodicamente e mantenha uma cópia fora do aparelho.
+A sincronização não substitui uma cópia de segurança independente: uma exclusão ou alteração sincronizada também pode substituir os dados atuais na nuvem. Em **Configurações → Segurança dos dados (opcional)**, é possível baixar uma cópia JSON e restaurá-la posteriormente.
 
 Quando o registro remoto não existe, o aplicativo preserva uma cópia local de segurança e tenta recuperar os dados locais na nuvem automaticamente.
 
