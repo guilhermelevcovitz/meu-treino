@@ -683,7 +683,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   await expect(report.locator('body')).toContainText('24,75 kg');
 });
 
-test('atalho do treino em andamento também aparece em Exercícios e permite retomar', async ({ page }) => {
+test('atalho do treino em andamento aparece no topo da capa e em Exercícios', async ({ page }) => {
   const startedAt = new Date(Date.now() - 30 * 60 * 1000).toISOString();
   await page.evaluate(({ startedAt }) => {
     localStorage.setItem('meuTreinoDataV2', JSON.stringify({
@@ -700,8 +700,18 @@ test('atalho do treino em andamento também aparece em Exercícios e permite ret
   }, { startedAt });
   page.on('dialog', dialog => dialog.dismiss());
   await page.reload();
-  await page.getByRole('button', { name: /Exercícios/ }).click();
 
+  const coverShortcut = page.locator('#activeWorkoutShortcut');
+  await expect(coverShortcut).toBeVisible();
+  await expect(coverShortcut).toContainText('Ficha recuperável');
+  const coverOrder = await page.evaluate(() => {
+    const shortcut = document.querySelector('#activeWorkoutShortcut');
+    const weeklySummary = document.querySelector('#trainingDays').closest('.panel');
+    return Boolean(shortcut.compareDocumentPosition(weeklySummary) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(coverOrder).toBeTruthy();
+
+  await page.getByRole('button', { name: /Exercícios/ }).click();
   const shortcut = page.locator('#activeWorkoutShortcutExercises');
   await expect(shortcut).toBeVisible();
   await expect(shortcut).toContainText('Ficha recuperável');
