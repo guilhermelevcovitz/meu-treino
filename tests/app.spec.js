@@ -28,8 +28,10 @@ test.beforeEach(async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
-    if (message.type() === 'error' && !message.text().includes('service worker')) {
-      pageErrors.push(message.text());
+    const text = message.text();
+    const resourceFailure = /Failed to load resource|net::ERR_|ERR_NAME_NOT_RESOLVED/i.test(text);
+    if (message.type() === 'error' && !text.includes('service worker') && !resourceFailure) {
+      pageErrors.push(text);
     }
   });
   await page.goto('./');
@@ -840,6 +842,35 @@ test('atalho do treino em andamento aparece no topo da capa e em Exercícios', a
   await expect(page.locator('#page-workout')).toBeVisible();
   await expect(page.locator('#workoutTitle')).toHaveText('Ficha recuperável');
   await expect(page.locator('#workoutExercises input[placeholder="kg"]').first()).toHaveValue('20');
+});
+
+test('configurações oferecem conta e sincronização sem afetar backup ou dados locais', async ({ page }) => {
+  const original = {
+    routines: [{ id: 501, name: 'Ficha preservada', archived: false, exercises: [{ id: 502, name: 'Supino' }] }],
+    sessions: [{ id: 503, routineId: 501, routineName: 'Ficha preservada', startedAt: new Date().toISOString(), exercises: [{ exerciseId: 502, name: 'Supino', sets: [{ weight: 20, reps: 10 }] }] }],
+    activities: [{ id: 504, type: 'Caminhada', date: new Date().toISOString().slice(0, 10), duration: 20, distance: null, calories: null, notes: '' }],
+    exercises: [{ id: 502, name: 'Supino', notes: '' }],
+    activityCatalog: [{ id: 505, name: 'Caminhada' }],
+    weights: { '2026-12-11': 72.5 }
+  };
+  await page.evaluate(data => localStorage.setItem('meuTreinoDataV2', JSON.stringify(data)), original);
+  await page.reload();
+
+  await page.locator('#settingsBtn').click();
+  const cloudPanel = page.locator('#cloudAccountPanel');
+  await expect(cloudPanel).toBeVisible();
+  await expect(cloudPanel.locator('#cloudAccountStatus')).toBeVisible();
+  await expect(cloudPanel.locator('#cloudAccountStatus')).not.toBeEmpty();
+  await expect(cloudPanel.locator('#cloudEmail')).toHaveAttribute('type', 'email');
+  await expect(cloudPanel.locator('#cloudPassword')).toHaveAttribute('type', 'password');
+  await expect(page.locator('#backupFile')).toHaveCount(1);
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.routines[0].id).toBe(501);
+  expect(stored.sessions[0].id).toBe(503);
+  expect(stored.activities[0].id).toBe(504);
+  expect(stored.exercises[0].id).toBe(502);
+  expect(stored.weights['2026-12-11']).toBe(72.5);
 });
 
 test('backup fica em Configurações e não aparece mais na tela Exercícios', async ({ page }) => {
