@@ -281,6 +281,11 @@ test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) =>
 
 test('registra uma atividade e um peso, mantendo os dados após recarregar', async ({ page }) => {
   await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
+  await page.locator('#activityCatalogName').fill('Corrida');
+  await page.locator('#addActivityCatalogButton').click();
+  await page.getByRole('button', { name: /Exercícios/ }).first().click();
+  await page.locator('#activityType').selectOption({ label: 'Corrida' });
   await page.locator('#activityDuration').fill('35');
   await page.locator('#activityDistance').fill('5');
   await page.getByRole('button', { name: 'Salvar atividade' }).click();
