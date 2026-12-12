@@ -966,7 +966,7 @@ test('configurações oferecem conta e sincronização sem afetar backup ou dado
 });
 
 test('corrige no Supabase sessões antigas sem date sem criar conflito de sincronização', async ({ page }) => {
-  const userId = '6d77e7e1-5c1a-47a0-8c9d-8d2d33445566';
+  const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const startedAt = '2026-12-10T22:00:00.000Z';
   const payload = {
     routines: [{ id: 1001, name: 'Ficha sincronizada', archived: false, exercises: [{ id: 1002, name: 'Supino' }] }],
@@ -1054,7 +1054,7 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
 });
 
 test('recupera dados locais na nuvem automaticamente sem confirmação de primeiro envio', async ({ page }) => {
-  const userId = '6d77e7e1-5c1a-47a0-8c9d-8d2d33445566';
+  const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const startedAt = '2026-12-10T22:00:00.000Z';
   const payload = {
     routines: [{ id: 1101, name: 'Ficha local', archived: false, exercises: [{ id: 1102, name: 'Supino' }] }],
