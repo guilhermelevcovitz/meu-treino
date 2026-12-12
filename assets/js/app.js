@@ -61,6 +61,7 @@ function showPage(p,fromPopState=false){
     drawChart('dashboardWeightChart');
     renderActiveWorkoutShortcut();
   }else if(p==='exercises'){
+    renderActiveWorkoutShortcut();
     renderRoutines();
     renderCatalogCount();
   }else if(p==='routine'){
@@ -86,9 +87,10 @@ window.addEventListener('popstate',event=>{
 });
 function createRoutine(){let n=prompt('Nome da ficha (ex.: Treino A)');if(!n?.trim())return;let r={id:Date.now(),name:n.trim(),exercises:[],archived:false};db.routines.push(r);saveDB();openRoutine(r.id)}
 function renderCatalogCount(){let el=document.getElementById('catalogCount');if(el)el.textContent=db.exercises.length}
-function renderRoutines(){let el=document.getElementById('routines'),active=db.routines.filter(r=>!r.archived),arch=db.routines.filter(r=>r.archived);if(!active.length){el.innerHTML='<div class="empty">Nenhuma ficha ativa. Toque em “Criar ficha”.</div>'}else{el.innerHTML=active.map(r=>`<div class="panel routineCard" data-routine-id="${r.id}"><div class="row"><span class="dragHandle" aria-label="Arrastar para reordenar" onpointerdown="startRoutineDrag(event,${r.id})">⠿</span><div class="grow"><b>${esc(r.name)}</b><div class="muted small">${r.exercises.length} exercício(s) · ${db.sessions.filter(s=>s.routineId===r.id).length} treino(s)</div></div><button onclick="openRoutine(${r.id})">Abrir</button></div><div class="row top routineActions"><button class="secondary" onclick="duplicateRoutine(${r.id})">Duplicar</button><button class="secondary" onclick="archiveRoutine(${r.id})">Arquivar</button><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}let ae=document.getElementById('archivedRoutines');ae.innerHTML=arch.length?`<div class="panel"><b>Fichas arquivadas (${arch.length})</b>${arch.map(r=>`<div class="item"><div class="row"><span class="grow">${esc(r.name)}</span><button class="secondary" onclick="restoreRoutine(${r.id})">Restaurar</button></div><div class="row top routineActions"><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}</div>`:'';}
+function renderRoutines(){let el=document.getElementById('routines'),active=db.routines.filter(r=>!r.archived),arch=db.routines.filter(r=>r.archived);if(!active.length){el.innerHTML='<div class="empty">Nenhuma ficha ativa. Toque em “Criar ficha”.</div>'}else{el.innerHTML=active.map(r=>`<div class="panel routineCard" data-routine-id="${r.id}"><div class="row"><span class="dragHandle" aria-label="Arrastar para reordenar" onpointerdown="startRoutineDrag(event,${r.id})">⠿</span><div class="grow"><b>${esc(r.name)}</b><div class="muted small">${r.exercises.length} exercício(s) · ${db.sessions.filter(s=>s.routineId===r.id).length} treino(s)</div></div><button onclick="openRoutine(${r.id})">Abrir</button></div><div class="row top routineActionsToggleRow"><button type="button" class="secondary routineActionsToggle" id="routineActionsToggle-${r.id}" aria-expanded="false" aria-controls="routineActions-${r.id}" onclick="toggleRoutineActions(${r.id})">Ações</button></div><div class="row top routineActions hidden" id="routineActions-${r.id}"><button class="secondary" onclick="duplicateRoutine(${r.id})">Duplicar</button><button class="secondary" onclick="archiveRoutine(${r.id})">Arquivar</button><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}let ae=document.getElementById('archivedRoutines');ae.innerHTML=arch.length?`<div class="panel"><b>Fichas arquivadas (${arch.length})</b>${arch.map(r=>`<div class="item"><div class="row"><span class="grow">${esc(r.name)}</span><button class="secondary" onclick="restoreRoutine(${r.id})">Restaurar</button></div><div class="row top routineActions"><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}</div>`:'';}
 function startRoutineDrag(ev,id){if(ev.button!==undefined&&ev.button!==0)return;ev.preventDefault();let source=ev.currentTarget.closest('.routineCard');source.classList.add('dragging');let targetId=id;let move=e=>{let target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.routineCard');if(target)targetId=Number(target.dataset.routineId)};let up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);source.classList.remove('dragging');if(targetId!==id){let active=db.routines.filter(r=>!r.archived),from=active.findIndex(r=>r.id===id),to=active.findIndex(r=>r.id===targetId);if(from>=0&&to>=0){let [item]=active.splice(from,1);active.splice(to,0,item);let archived=db.routines.filter(r=>r.archived);db.routines=[...active,...archived];saveDB();renderRoutines()}}};document.addEventListener('pointermove',move);document.addEventListener('pointerup',up,{once:true})}
 function duplicateRoutine(id){let src=db.routines.find(r=>r.id===id);if(!src)return;let copy=JSON.parse(JSON.stringify(src));copy.id=Date.now();copy.name=src.name+' (cópia)';copy.archived=false;copy.exercises=copy.exercises.map((e,i)=>({...e,id:Date.now()+i+1}));db.routines.push(copy);saveDB();renderRoutines();toast('Ficha duplicada')}
+function toggleRoutineActions(id){const actions=document.getElementById('routineActions-'+id),toggle=document.getElementById('routineActionsToggle-'+id);if(!actions||!toggle)return;const expanded=!actions.classList.toggle('hidden');toggle.setAttribute('aria-expanded',String(expanded))}
 function archiveRoutine(id){let r=db.routines.find(x=>x.id===id);if(!r||!confirm('Arquivar esta ficha? O histórico será preservado.'))return;r.archived=true;saveDB();renderRoutines()}
 function restoreRoutine(id){let r=db.routines.find(x=>x.id===id);if(r){r.archived=false;saveDB();renderRoutines()}}
 function deleteRoutine(id){let r=db.routines.find(x=>x.id===id);if(!r)return;let count=db.sessions.filter(s=>s.routineId===id).length;let detail=count?` Também serão excluídos ${count} treino(s) do histórico desta ficha.`:' Esta ficha não tem treinos registrados.';if(!confirm(`Excluir definitivamente a ficha “${r.name}”?${detail} Esta ação não pode ser desfeita.`))return;db.routines=db.routines.filter(x=>x.id!==id);db.sessions=db.sessions.filter(s=>s.routineId!==id);if(currentRoutine?.id===id){currentRoutine=null;showPage('exercises')}saveDB();renderRoutines();toast('Ficha excluída')}
@@ -272,17 +274,17 @@ function readSavedWorkoutDraft(){
   }
 }
 function renderActiveWorkoutShortcut(){
-  const panel=document.getElementById('activeWorkoutShortcut');
-  if(!panel)return;
   let active=workout;
   if(!active){
     const saved=readSavedWorkoutDraft();
     active=saved?.draft?.workout||null;
   }
-  panel.classList.toggle('hidden',!active);
-  if(!active)return;
-  const name=document.getElementById('activeWorkoutName');
-  if(name)name.textContent=(active.routineName||'Treino')+' · iniciado em '+new Date(active.startedAt).toLocaleDateString('pt-BR');
+  document.querySelectorAll('[data-active-workout-shortcut]').forEach(panel=>{
+    panel.classList.toggle('hidden',!active);
+    if(!active)return;
+    const name=panel.querySelector('.activeWorkoutName');
+    if(name)name.textContent=(active.routineName||'Treino')+' · iniciado em '+new Date(active.startedAt).toLocaleDateString('pt-BR');
+  });
 }
 function resumeActiveWorkout(){
   if(!workout){
