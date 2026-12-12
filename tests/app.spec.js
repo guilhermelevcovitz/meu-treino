@@ -130,18 +130,18 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=45');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=45', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=46');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=46', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=45',
+      src: 'assets/img/meu-treino-logo.svg?v=46',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=45', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=46', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -878,6 +878,7 @@ test('cadastro permite visualizar senhas e exige confirmação idêntica antes d
   const panel = page.locator('#cloudAccountPanel');
   await expect(panel.locator('#cloudAuthForm')).toBeVisible();
 
+  await panel.locator('#cloudEmail').fill('cadastro@exemplo.com');
   const password = panel.locator('#cloudPassword');
   const confirmation = panel.locator('#cloudPasswordConfirm');
   await expect(confirmation).toBeHidden();
