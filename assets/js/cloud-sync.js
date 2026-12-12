@@ -669,10 +669,12 @@
     if (localPayload) {
       db = normalizePayload(localPayload);
       localStorage.setItem(scopedDataKey(user.id), JSON.stringify(db));
-    } else {
+      localStorage.setItem(LAST_USER_KEY, user.id);
+    } else if (hasRecords(db)) {
+      db = normalizePayload(db);
       localStorage.setItem(scopedDataKey(user.id), JSON.stringify(db));
+      localStorage.setItem(LAST_USER_KEY, user.id);
     }
-    localStorage.setItem(LAST_USER_KEY, user.id);
     renderRestoredData();
     if (typeof showPage === 'function') showPage('home');
     setStatus('Sem conexão com o serviço de sincronização. Seus dados locais continuam disponíveis neste aparelho.', 'warning');
@@ -738,7 +740,9 @@
   };
 
   window.addEventListener('online', () => {
-    if (currentUser) void retryConnection();
+    if (!currentUser) return;
+    if (client) void retryConnection();
+    else window.location.reload();
   });
 
   readyPromise = initialize();
