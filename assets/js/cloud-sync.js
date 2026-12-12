@@ -376,6 +376,9 @@
       } finally {
         activationPromise = null;
         renderPanel();
+        if (currentUser?.id === user.id && typeof resumeWorkoutDraft === 'function') {
+          setTimeout(() => resumeWorkoutDraft(), 250);
+        }
       }
     })();
     return activationPromise;
@@ -632,6 +635,7 @@
     db = emptyData();
     if (typeof currentRoutine !== 'undefined') currentRoutine = null;
     if (typeof workout !== 'undefined') workout = null;
+    if (typeof resetWorkoutDraftResumePrompt === 'function') resetWorkoutDraftResumePrompt();
     localStorage.setItem(DATA_KEY, JSON.stringify(db));
     localStorage.removeItem(DRAFT_KEY);
     renderRestoredData();
