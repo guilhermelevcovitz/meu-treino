@@ -19,11 +19,13 @@ Aplicativo web progressivo (PWA) para organizar fichas de academia, registrar tr
 
 ## Privacidade e armazenamento
 
-Os dados de treino e peso são armazenados localmente no navegador, usando `localStorage`. O aplicativo não possui conta de usuário, servidor de sincronização ou banco de dados remoto.
+O aplicativo mantém uma cópia local dos dados no navegador, usando `localStorage`. Essa cópia permite abrir o app e continuar registrando treinos mesmo sem conexão; alterações pendentes são sincronizadas quando a conexão volta.
 
-Os registros não são enviados ao repositório GitHub e não são sincronizados automaticamente entre aparelhos ou navegadores. Limpar os dados do site, trocar de navegador ou perder o aparelho pode apagar os registros locais.
+Ao entrar em uma conta, os dados são sincronizados com o Supabase e podem ser acessados em outros dispositivos usando a mesma conta. A nuvem mantém o estado atual dos dados, não um histórico completo de versões.
 
-**Recomendação:** exporte backups regularmente e mantenha uma cópia fora do aparelho.
+A sincronização não substitui um backup independente: uma exclusão ou alteração sincronizada também pode substituir os dados atuais na nuvem. **Recomendação:** exporte backups JSON periodicamente e mantenha uma cópia fora do aparelho.
+
+Na primeira entrada em uma conta que ainda não tenha dados na nuvem, se houver registros locais neste aparelho, o aplicativo pede autorização antes de fazer o envio inicial.
 
 ## Instalação no Android
 

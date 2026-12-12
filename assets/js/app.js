@@ -34,7 +34,7 @@ const exerciseKey=name=>String(name||'').trim().toLocaleLowerCase('pt-BR');
 const catalogByName=new Map(db.exercises.map(e=>[exerciseKey(e.name),e]));
 db.routines.forEach(r=>{r.exercises=r.exercises||[];r.exercises.forEach(e=>{if(!e.id)e.id=Date.now()+Math.floor(Math.random()*100000);if(!e.notes)e.notes='';let key=exerciseKey(e.name),global=catalogByName.get(key);if(!global){global={id:e.id,name:String(e.name||'').trim(),notes:e.notes||'',createdAt:new Date().toISOString()};db.exercises.push(global);catalogByName.set(key,global)}else if(!global.notes&&e.notes){global.notes=e.notes}legacyExerciseIds[e.id]=global.id;e.id=global.id;delete e.notes;delete e.favorite})});
 db.exercises.forEach(e=>{if(!e.id)e.id=Date.now()+Math.floor(Math.random()*100000);e.name=String(e.name||'').trim()});
-db.sessions.forEach(s=>{s.exercises.forEach(e=>{let r=db.routines.find(r=>r.id===s.routineId)||db.routines.find(r=>r.name===s.routineName);let match=r?.exercises.find(x=>exerciseKey(x.name)===exerciseKey(e.name));if(e.exerciseId&&legacyExerciseIds[e.exerciseId])e.exerciseId=legacyExerciseIds[e.exerciseId];if(match)e.exerciseId=match.id;else if(!e.exerciseId){let global=catalogByName.get(exerciseKey(e.name));if(global)e.exerciseId=global.id}});if(!s.routineId){let r=db.routines.find(x=>x.name===s.routineName);if(r)s.routineId=r.id}if(!s.startedAt)s.startedAt=s.date||new Date(Number(s.id)||Date.now()).toISOString()});
+db.sessions.forEach(s=>{s.exercises.forEach(e=>{let r=db.routines.find(r=>r.id===s.routineId)||db.routines.find(r=>r.name===s.routineName);let match=r?.exercises.find(x=>exerciseKey(x.name)===exerciseKey(e.name));if(e.exerciseId&&legacyExerciseIds[e.exerciseId])e.exerciseId=legacyExerciseIds[e.exerciseId];if(match)e.exerciseId=match.id;else if(!e.exerciseId){let global=catalogByName.get(exerciseKey(e.name));if(global)e.exerciseId=global.id}});if(!s.routineId){let r=db.routines.find(x=>x.name===s.routineName);if(r)s.routineId=r.id}if(!s.startedAt)s.startedAt=s.date||new Date(Number(s.id)||Date.now()).toISOString();s.date=s.startedAt});
 let currentRoutine=null,workout=null;
 function saveDB(){const serialized=JSON.stringify(db),storageKey=window.MeutreinoCloud?.dataKey?.()||(CACHED_ACCOUNT_ID?KEY+':'+CACHED_ACCOUNT_ID:KEY);localStorage.setItem(storageKey,serialized);window.MeutreinoCloud?.queueSave?.()}
 function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(CACHED_ACCOUNT_ID?DRAFT_KEY+':'+CACHED_ACCOUNT_ID:DRAFT_KEY)}
@@ -566,7 +566,7 @@ function saveWorkout(){
   }));
   if(invalid){toast('Confira as cargas e repetições informadas');return}
   if(!entries.some(entry=>entry.sets.length)){toast('Preencha pelo menos uma série');return}
-  db.sessions.push({id:workout.id,routineId:workout.routineId,routineName:workout.routineName,startedAt:workout.startedAt,exercises:entries});
+  db.sessions.push({id:workout.id,routineId:workout.routineId,routineName:workout.routineName,startedAt:workout.startedAt,date:workout.startedAt,exercises:entries});
   saveDB();clearWorkoutDraft();workout=null;renderActiveWorkoutShortcut();toast('Treino finalizado e salvo');showPage('routine');
 }
 let editingSession=null;
@@ -809,6 +809,7 @@ function normalizeImportedBackup(data){
     });
     if(!s.routineId&&routine)s.routineId=routine.id;
     if(!s.startedAt)s.startedAt=s.date||new Date(Number(s.id)||Date.now()).toISOString();
+    s.date=s.startedAt;
   });
   return imported;
 }
