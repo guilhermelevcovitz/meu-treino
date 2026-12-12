@@ -63,7 +63,7 @@ No primeiro login, o aplicativo consulta a linha remota da conta:
 4. Se há dados locais e remotos diferentes sem histórico suficiente para identificar qual versão é mais recente, o app não escolhe por conta própria. Exibe opções para carregar a nuvem ou substituir a nuvem pela cópia local após confirmação e cópia de segurança.
 5. A restauração do backup JSON existente continua disponível em Configurações. Com login ativo, a restauração explicitamente confirmada também entra na fila de sincronização.
 
-O backup fornecido para esta migração é um JSON v3 exportado em 12 de dezembro de 2026. Ele contém 2 fichas, 2 sessões, 14 exercícios, 3 atividades, 7 modalidades cadastradas e 1 pesagem (72,5 kg em 11/12/2026). IDs, cargas, repetições, notas e datas são preservados pelo normalizador atual.
+O backup fornecido para esta migração é um JSON v3 exportado em 12 de dezembro de 2026. Ele contém 2 fichas, 2 sessões, 14 exercícios, 3 atividades, 7 modalidades cadastradas e 1 pesagem. Os dados exatos permanecem apenas no backup privado e no armazenamento da conta autenticada; IDs, cargas, repetições, notas e datas são preservados pelo normalizador atual.
 
 **O snapshot pessoal não foi incluído no repositório.** A tabela foi criada e verificada, mas permanece sem linhas até a primeira conta do aplicativo autenticar. O arquivo anexado à conversa não pode ser lido automaticamente pelo navegador do GitHub Pages. Se os mesmos dados já estiverem no armazenamento local do PWA, a migração inicial oferecerá o envio. Caso contrário, depois de entrar na conta, use Configurações → Restaurar backup e selecione o JSON original neste aparelho.
 
