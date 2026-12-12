@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v40-ui-polish-calendar-cancel';
+const CACHE = 'meu-treino-v41-ui-polish-calendar-cancel';
 const ASSETS = [
   './',
   './index.html',
