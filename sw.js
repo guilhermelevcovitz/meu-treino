@@ -1,17 +1,17 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v48-login-entry-settings';
+const CACHE = 'meu-treino-v49-simplified-account-settings';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=48',
+  './assets/css/app.css?v=49',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
   './assets/img/meu-treino-logo.svg?v=48',
   './assets/js/app.js',
   './assets/js/app.js?v=48',
   './assets/js/cloud-sync.js',
-  './assets/js/cloud-sync.js?v=4',
+  './assets/js/cloud-sync.js?v=5',
   './manifest.webmanifest',
   './manifest.webmanifest?v=48',
   './icon-192.png',
