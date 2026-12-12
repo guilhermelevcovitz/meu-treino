@@ -35,9 +35,11 @@ test.beforeEach(async ({ page }) => {
     }
   });
   await page.addInitScript(() => {
+    if (sessionStorage.getItem('__meuTreinoTestSessionSeeded')) return;
     localStorage.setItem('meu-treino-auth-v1', JSON.stringify({
       user: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'qa@meutreino.test' }
     }));
+    sessionStorage.setItem('__meuTreinoTestSessionSeeded', '1');
   });
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
   await page.goto('./');
