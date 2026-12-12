@@ -25,7 +25,7 @@ Ao entrar em uma conta, os dados são sincronizados com o Supabase e podem ser a
 
 A sincronização não substitui um backup independente: uma exclusão ou alteração sincronizada também pode substituir os dados atuais na nuvem. **Recomendação:** exporte backups JSON periodicamente e mantenha uma cópia fora do aparelho.
 
-Na primeira entrada em uma conta que ainda não tenha dados na nuvem, se houver registros locais neste aparelho, o aplicativo pede autorização antes de fazer o envio inicial.
+Quando o registro remoto não existe, o aplicativo preserva uma cópia local de segurança e tenta recuperar os dados locais na nuvem automaticamente.
 
 ## Instalação no Android
 
