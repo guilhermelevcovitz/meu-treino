@@ -1,118 +1,113 @@
-# Migração para Supabase Auth e PostgreSQL
+# Supabase Auth e sincronização do Meu Treino
 
-## Objetivo
+## Estado do projeto
 
-Adicionar login individual e cópia remota dos dados sem substituir de uma vez a estrutura atual do Meu Treino, sem publicar mudanças na `main` e sem descartar os dados locais.
+- Repositório: `guilhermelevcovitz/meu-treino`.
+- Branch de desenvolvimento: `feature/supabase-auth-database`.
+- A branch `main` não deve ser alterada nem mesclada sem autorização explícita.
+- Projeto Supabase: `Meu Treino`, região `sa-east-1` (São Paulo), ref `vqeyhoectwpkycmnkxix`.
+- URL: `https://vqeyhoectwpkycmnkxix.supabase.co`.
+- Banco: PostgreSQL 17.
+- Tabela remota: `public.user_training_data`; RLS habilitado e políticas SELECT/INSERT/UPDATE limitadas a `auth.uid() = user_id`.
+- A migração aplicada no Supabase está registrada como `20261212013958_create_user_training_data`.
+- O frontend usa somente a chave pública/publishable do projeto. Nenhuma chave `service_role` pode ser incluída nos assets públicos.
 
-## Auditoria da versão atual
+## Auditoria do aplicativo anterior
 
-A versão auditada está na branch `main` no commit `55e140c9d3e20b93499a7e19e80c55a4c32047dc`.
+A aplicação é HTML/CSS/JavaScript estático publicado pelo GitHub Pages e instalada como PWA. A persistência original é síncrona em `localStorage`, com a chave `meuTreinoDataV2` e recuperação de legado por `meuTreinoDataV1`.
 
-O estado atual do app é:
+O objeto `db` contém:
 
-- Aplicação estática HTML/CSS/JavaScript publicada pelo GitHub Pages.
-- PWA com Web App Manifest e Service Worker.
-- Persistência principal em `localStorage`, sob a chave `meuTreinoDataV2`.
-- Migração legada: na ausência de V2, o início do app tenta recuperar `meuTreinoDataV1`, normaliza os dados e grava a estrutura atual em V2.
-- O objeto `db` contém `routines`, `sessions`, `exercises`, `activities`, `activityCatalog` e `weights`.
-- Fichas referenciam exercícios do catálogo por ID. Sessões históricas guardam `routineId`, `exerciseId`, nome e séries/cargas/repetições.
-- Rascunho de treino em andamento é persistido separadamente em `meuTreinoWorkoutDraftV1`.
-- Preferência de tema e metadados do lembrete de backup também ficam em chaves locais próprias.
-- Backup JSON usa envelope `app: "Meu Treino"`, `version: 3` e `data: db`. A restauração substitui os dados em memória/localStorage após confirmação.
-- `saveDB()` é síncrona e chamada por diversos fluxos de gravação. Alterá-la diretamente para uma chamada de rede assíncrona quebraria contratos implícitos das telas.
-- O Service Worker faz cache dos assets do próprio domínio; ele não oferece uma fila de gravações nem sincronização offline com um servidor externo.
-- Os testes existentes usam Playwright em Chromium desktop e mobile e cobrem navegação, fichas, exercícios, histórico, atividades, peso, rascunhos, backup, tema e calendário. Ainda não há testes de autenticação, isolamento entre contas ou conflitos de sincronização.
+- `routines`: fichas e os exercícios associados;
+- `sessions`: histórico de treinos, datas, séries, cargas e repetições;
+- `exercises`: catálogo de exercícios;
+- `activities`: cardio e outras atividades;
+- `activityCatalog`: catálogo de modalidades;
+- `weights`: registros de peso por data.
 
-## Decisão inicial de arquitetura
+As fichas e sessões guardam referências por IDs. O backup JSON v3 usa o envelope `app: "Meu Treino"`, `version: 3` e `data: db`. O rascunho do treino em andamento é uma chave local separada e a preferência de tema também permanece no aparelho.
 
-A primeira versão remota usará **uma linha JSONB por usuário** em `public.user_training_data`, definida em `supabase/migrations/20261211000100_create_user_training_data.sql`.
+Como `saveDB()` é chamada de forma síncrona por vários fluxos da interface, ela não foi transformada numa chamada de rede assíncrona. Agora continua gravando primeiro no aparelho e, quando existe uma sessão autenticada, agenda a sincronização remota.
 
-Essa decisão é intencional e reduz o risco da primeira migração:
+## Modelo do banco
 
-1. Mantém o formato de objeto que as telas já consomem.
-2. Preserva IDs e referências existentes sem conversões prematuras.
-3. Permite introduzir uma camada de persistência e sincronização antes de normalizar o modelo em várias tabelas.
-4. Mantém os dados separados por `user_id` e protegidos por RLS.
-5. Inclui `revision` para detectar escritas concorrentes, em vez de sobrescrever silenciosamente alterações feitas em outro dispositivo.
+A primeira versão usa uma linha JSONB por usuário em `public.user_training_data`. Essa abordagem preserva o formato existente e os IDs/referências do backup, reduzindo o risco de conversão prematura para várias tabelas relacionais.
 
-O JSONB é um ponto de partida, não uma afirmação de que todas as consultas futuras devam permanecer nesse formato. A normalização em tabelas próprias pode ser avaliada quando houver necessidade real de consultas, relatórios ou integrações diretamente no PostgreSQL.
+Campos principais:
 
-## Conteúdo do documento
-
-O campo `payload` preservará a estrutura atual:
-
-| Propriedade | Conteúdo |
+| Campo | Uso |
 | --- | --- |
-| `routines` | Fichas, exercícios associados, ordem e estado de arquivamento |
-| `sessions` | Histórico de sessões, datas, exercícios realizados e séries |
-| `exercises` | Catálogo global de exercícios do usuário |
-| `activities` | Histórico de cardio e outras atividades |
-| `activityCatalog` | Catálogo de modalidades |
-| `weights` | Registros de peso indexados por data |
+| `user_id` | Chave primária e referência a `auth.users(id)` |
+| `payload` | Snapshot dos dados do aplicativo |
+| `format_version` | Versão do formato |
+| `revision` | Controle otimista de concorrência |
+| `created_at`, `updated_at` | Datas de criação e atualização |
 
-O banco não receberá rascunho em andamento nem preferência de tema nesta etapa. O rascunho permanece local para evitar sincronizar cada digitação e para que uma falha de conexão não interrompa um treino.
+O JSONB é a primeira etapa. Tabelas normalizadas podem ser introduzidas futuramente quando consultas ou relatórios justificarem a mudança.
 
-## Regras de segurança
+## Autenticação e segurança
 
-- Supabase Auth identifica a conta e fornece a sessão.
-- A tabela tem RLS habilitado.
-- As políticas permitem SELECT, INSERT e UPDATE somente quando `auth.uid() = user_id`.
-- O papel `anon` não recebe permissões nessa tabela.
-- O cliente web usará somente a chave pública/publishable do projeto. A chave `service_role` ou qualquer segredo administrativo nunca poderá entrar no HTML, JavaScript, GitHub Pages ou armazenamento do navegador.
-- Nenhum fluxo de aplicação deve confiar em `user_metadata` para decidir autorização.
-- O isolamento deve ser testado usando duas contas reais distintas, além dos testes automatizados.
+O aplicativo oferece criação de conta, entrada por e-mail e senha, recuperação de senha e saída. A sessão é mantida pelo cliente oficial do Supabase. O fluxo do navegador usa PKCE, renovação automática de sessão e chave pública/publishable.
 
-## Estratégia de migração de dados
+RLS está ativo na tabela. As políticas concedem SELECT, INSERT e UPDATE somente para a linha cujo `user_id` corresponde a `auth.uid()`. Não há permissão/política de DELETE para o cliente. O papel `anon` não tem permissões na tabela.
 
-1. Exportar um backup JSON local antes da primeira sincronização.
-2. Autenticar o usuário e obter seu ID estável do Supabase Auth.
-3. Buscar a linha remota daquele usuário.
-4. Se ainda não existir linha remota, detectar os dados locais V2 ou, como fallback, recuperar V1 pelo normalizador atual.
-5. Mostrar um resumo do que será enviado e pedir confirmação explícita.
-6. Inserir a cópia inicial e ler novamente a linha para conferir versão, revisão e contagens.
-7. Manter V1, V2 e o backup original intactos durante o período de validação.
-8. Se já existir dado remoto e também houver dados locais legados, nunca escolher um lado nem sobrescrever automaticamente. Oferecer uma decisão explícita e preservar um backup antes de qualquer substituição.
+Os dados locais são separados por usuário depois da autenticação. Ao sair, a interface deixa de exibir os dados da conta e passa a mostrar uma estrutura local vazia; os dados daquela conta permanecem guardados na chave local específica e no banco remoto. O rascunho de treino também usa chave por conta, mantendo o treino em andamento fora da sincronização de cada digitação.
 
-## Estratégia de gravação e sincronização
+## Migração inicial do backup
 
-A adaptação deve manter `saveDB()` como ponto de entrada síncrono para a interface, mas separar responsabilidades:
+No primeiro login, o aplicativo consulta a linha remota da conta:
 
-- Primeiro, gravar localmente para que a interface continue responsiva.
-- Marcar a cópia remota como pendente e persistir a fila de sincronização em armazenamento durável apropriado (preferencialmente IndexedDB).
-- Serializar gravações remotas para evitar reordenação.
-- Atualizar a linha apenas com a revisão que o cliente leu anteriormente; incrementar `revision` em cada gravação aceita.
-- Se a revisão remota tiver mudado, declarar conflito, preservar a cópia local pendente e não sobrescrever a versão remota.
-- Permitir resolver conflito carregando a versão remota ou substituindo-a após confirmação e backup.
-- Retomar sincronização ao recuperar a conectividade e ao reabrir o app.
+1. Se a conta ainda não possui linha remota e há dados locais, a interface mostra um resumo e pede autorização antes do primeiro envio.
+2. Se a pessoa confirma, o app preserva um backup de segurança local, envia o payload e grava a revisão inicial.
+3. Se já existe uma linha remota e não há dados locais daquela conta, o app carrega a cópia remota.
+4. Se há dados locais e remotos diferentes sem histórico suficiente para identificar qual versão é mais recente, o app não escolhe por conta própria. Exibe opções para carregar a nuvem ou substituir a nuvem pela cópia local após confirmação e cópia de segurança.
+5. A restauração do backup JSON existente continua disponível em Configurações. Com login ativo, a restauração explicitamente confirmada também entra na fila de sincronização.
 
-O Service Worker continuará responsável pelo cache de recursos; não será usado como banco de dados ou como fila de mutações.
+O backup fornecido para esta migração é um JSON v3 exportado em 12 de dezembro de 2026. Ele contém 2 fichas, 2 sessões, 14 exercícios, 3 atividades, 7 modalidades cadastradas e 1 pesagem (72,5 kg em 11/12/2026). IDs, cargas, repetições, notas e datas são preservados pelo normalizador atual.
 
-## Arquivos e fluxos que exigirão revisão na implementação
+**O snapshot pessoal não foi incluído no repositório.** A tabela foi criada e verificada, mas permanece sem linhas até a primeira conta do aplicativo autenticar. O arquivo anexado à conversa não pode ser lido automaticamente pelo navegador do GitHub Pages. Se os mesmos dados já estiverem no armazenamento local do PWA, a migração inicial oferecerá o envio. Caso contrário, depois de entrar na conta, use Configurações → Restaurar backup e selecione o JSON original neste aparelho.
 
-- `assets/js/app.js`: inicialização, carregamento, `saveDB()`, rascunhos, criação/edição/exclusão de fichas, exercícios, sessões, atividades e peso, backup/restauração e logout.
-- `index.html`: tela de autenticação, estados de carregamento/sincronização e ações de conta.
-- `assets/css/app.css`: layout responsivo e acessibilidade da tela de autenticação/estados.
-- `sw.js` e `manifest.webmanifest`: versão de cache e disponibilidade dos arquivos necessários no modo offline.
-- `tests/app.spec.js`: regressão dos fluxos atuais e novos testes de autenticação, isolamento, migração, sincronização e conflito.
-- `package.json` e workflow: dependências e verificações para o cliente Supabase, caso a integração use pacote local.
+## Sincronização e conflitos
 
-## Matriz mínima de testes antes da publicação
+- A interface grava primeiro no armazenamento local para continuar funcionando offline.
+- O snapshot da conta e um marcador de sincronização pendente ficam em `localStorage`.
+- Gravações remotas são serializadas e usam `revision` como condição de atualização.
+- Se outra sessão alterar a revisão antes da gravação, a atualização não encontra a revisão esperada e o app preserva os dois lados para resolução explícita.
+- A sincronização pode ser tentada manualmente ou retomada quando a conexão volta.
+- Erros de rede não apagam a cópia local.
+- O Service Worker continua responsável apenas pelo cache dos arquivos da aplicação, não pelas mutações do banco.
 
-- Todos os testes E2E existentes, em desktop e mobile.
-- Primeira autenticação com dados V2 locais e sem dados locais.
-- Recuperação do legado V1 sem perda de rotinas e sessões.
-- Carregamento de conta que já possui uma cópia remota.
-- Duas contas no mesmo navegador, alternando login/logout sem vazamento de dados.
-- Tentativas de SELECT/INSERT/UPDATE de uma conta sobre dados de outra (RLS).
-- Backup e restauração com e sem sessão autenticada.
-- Continuidade do treino em andamento após recarregar e após ficar offline.
-- Escrita offline, reconexão, gravação pendente e conflito de revisão em duas sessões/dispositivos.
-- Falha de rede e expiração/renovação da sessão sem apagar dados locais.
-- Verificação de que nenhum segredo administrativo foi incluído nos assets públicos.
-- Revisão do diff da branch e validação do ambiente de produção antes do merge.
+## Configuração obrigatória no painel Supabase
 
-## Dependências externas para concluir a integração
+Antes de testar criação de conta por e-mail:
 
-A branch e a migração SQL estão preparadas, mas a aplicação ainda não está conectada a um projeto Supabase. Para provisionar o banco, configurar Auth e executar a migração com verificação real, é necessário conectar o Supabase ao ambiente de trabalho e selecionar/criar o projeto de destino. Também serão necessários a URL do projeto e sua chave pública/publishable. Não é necessário compartilhar a chave `service_role`.
+1. Abra Authentication → URL Configuration.
+2. Defina Site URL como `https://guilhermelevcovitz.github.io/meu-treino/`.
+3. Adicione aos Redirect URLs o endereço `https://guilhermelevcovitz.github.io/meu-treino/**`.
+4. Mantenha a confirmação de e-mail habilitada; depois de criar conta, abra o e-mail enviado pelo Supabase e confirme o endereço antes de entrar.
 
-Até que o projeto esteja disponível, não se deve habilitar um login que não consiga autenticar, nem publicar placeholders de configuração.
+A URL de redirecionamento usada pelo app é calculada a partir da página atual. Para uma implantação sob outro domínio ou caminho, ajuste a lista de Redirect URLs antes do teste.
+
+## Arquivos alterados para a integração
+
+- `assets/js/cloud-sync.js`: cliente Supabase, autenticação, isolamento local por conta, migração inicial, sincronização com revisão otimista e resolução de conflitos.
+- `assets/js/app.js`: mantém `saveDB()` síncrona e usa chaves por conta para dados e rascunhos quando autenticado.
+- `index.html`: painel de conta, entrada/criação de conta, recuperação de senha e controles de sincronização.
+- `assets/css/app.css`: estilos responsivos do painel.
+- `sw.js`: nova versão de cache e inclusão do módulo de sincronização.
+- `manifest.webmanifest`: versão do asset de ícone.
+- `scripts/validate-project.js`: valida a existência e o cache do novo módulo.
+- `tests/app.spec.js`: regressão do painel e preservação dos dados locais.
+- `supabase/migrations/20261212013958_create_user_training_data.sql`: definição versionada correspondente à migração aplicada.
+- `docs/supabase-auth-database.md`: arquitetura e instruções de configuração.
+
+## Verificações pendentes antes da publicação
+
+- Rodar `npm test` (checagem estrutural e suíte Playwright desktop/mobile).
+- Testar signup, confirmação de e-mail, login, recuperação e logout com uma conta real.
+- Testar a migração do backup numa conta real e conferir contagens no banco.
+- Testar isolamento entre duas contas e conflito simultâneo em dois dispositivos.
+- Confirmar no painel que os Redirect URLs foram configurados.
+- Revisar o diff completo da branch; não fazer merge em `main` sem autorização.
+
+A tabela e RLS já foram provisionadas no projeto Supabase. A validação da integração de ponta a ponta com uma conta real depende da configuração de URL acima e do primeiro login no aplicativo.
