@@ -28,7 +28,7 @@ comment on column public.user_training_data.revision is
 alter table public.user_training_data enable row level security;
 
 -- O browser nunca recebe permissão de leitura ou escrita como usuário anônimo.
-revoke all on table public.user_training_data from anon, public;
+revoke all on table public.user_training_data from anon, authenticated, public;
 grant select, insert, update on table public.user_training_data to authenticated;
 
 drop policy if exists "Users can read their own training data"
