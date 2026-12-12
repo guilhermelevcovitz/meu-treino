@@ -90,6 +90,7 @@ test('primeira abertura sem sessão mostra página inicial de acesso em vez do a
   });
   await page.reload();
   await expect(page.locator('#page-login')).toBeVisible();
+  await expect(page.locator('#cloudLoginStatus')).not.toContainText('Entre na sua conta para acessar seus treinos.');
   await expect(page.locator('#page-login .loginLogo')).toBeVisible();
   await expect(page.locator('#cloudEmail')).toBeVisible();
   await expect(page.locator('#cloudPassword')).toBeVisible();
