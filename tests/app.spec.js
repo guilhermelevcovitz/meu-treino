@@ -28,8 +28,10 @@ test.beforeEach(async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
-    if (message.type() === 'error' && !message.text().includes('service worker')) {
-      pageErrors.push(message.text());
+    const text = message.text();
+    const resourceFailure = /Failed to load resource|net::ERR_|ERR_NAME_NOT_RESOLVED/i.test(text);
+    if (message.type() === 'error' && !text.includes('service worker') && !resourceFailure) {
+      pageErrors.push(text);
     }
   });
   await page.goto('./');
@@ -128,18 +130,18 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=44');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=44', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=45');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=45', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=44',
+      src: 'assets/img/meu-treino-logo.svg?v=45',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=44', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=45', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -167,7 +169,7 @@ test('usa diálogos internos no lugar de prompt, confirm e alert do navegador', 
   await submitAppPrompt(page, 'Ficha Modal');
   await expect(page.locator('#routineTitle')).toHaveText('Ficha Modal');
 
-  const source = await (await page.request.get(new URL('./assets/js/app.js?v=44', page.url()).toString())).text();
+  const source = await (await page.request.get(new URL('./assets/js/app.js?v=45', page.url()).toString())).text();
   expect(source).not.toMatch(/\b(?:prompt|confirm|alert)\s*\(/);
   expect(nativeDialogs).toEqual([]);
 });
@@ -840,6 +842,66 @@ test('atalho do treino em andamento aparece no topo da capa e em Exercícios', a
   await expect(page.locator('#page-workout')).toBeVisible();
   await expect(page.locator('#workoutTitle')).toHaveText('Ficha recuperável');
   await expect(page.locator('#workoutExercises input[placeholder="kg"]').first()).toHaveValue('20');
+});
+
+test('configurações oferecem conta e sincronização sem afetar backup ou dados locais', async ({ page }) => {
+  const original = {
+    routines: [{ id: 501, name: 'Ficha preservada', archived: false, exercises: [{ id: 502, name: 'Supino' }] }],
+    sessions: [{ id: 503, routineId: 501, routineName: 'Ficha preservada', startedAt: new Date().toISOString(), exercises: [{ exerciseId: 502, name: 'Supino', sets: [{ weight: 20, reps: 10 }] }] }],
+    activities: [{ id: 504, type: 'Caminhada', date: new Date().toISOString().slice(0, 10), duration: 20, distance: null, calories: null, notes: '' }],
+    exercises: [{ id: 502, name: 'Supino', notes: '' }],
+    activityCatalog: [{ id: 505, name: 'Caminhada' }],
+    weights: { '2026-12-11': 72.5 }
+  };
+  await page.evaluate(data => localStorage.setItem('meuTreinoDataV2', JSON.stringify(data)), original);
+  await page.reload();
+
+  await page.locator('#settingsBtn').click();
+  const cloudPanel = page.locator('#cloudAccountPanel');
+  await expect(cloudPanel).toBeVisible();
+  await expect(cloudPanel.locator('#cloudAccountStatus')).toBeVisible();
+  await expect(cloudPanel.locator('#cloudAccountStatus')).not.toBeEmpty();
+  await expect(cloudPanel.locator('#cloudEmail')).toHaveAttribute('type', 'email');
+  await expect(cloudPanel.locator('#cloudPassword')).toHaveAttribute('type', 'password');
+  await expect(page.locator('#backupFile')).toHaveCount(1);
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.routines[0].id).toBe(501);
+  expect(stored.sessions[0].id).toBe(503);
+  expect(stored.activities[0].id).toBe(504);
+  expect(stored.exercises[0].id).toBe(502);
+  expect(stored.weights['2026-12-11']).toBe(72.5);
+});
+
+test('preserva os dados locais da conta autenticada quando o SDK remoto está indisponível', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+  const userId = '9afcb8ed-3b1d-4a5f-9c80-12f0dc6aa001';
+  await page.evaluate(({ userId }) => {
+    const scoped = {
+      routines: [{ id: 601, name: 'Ficha offline da conta', archived: false, exercises: [{ id: 602, name: 'Agachamento' }] }],
+      sessions: [], activities: [], exercises: [{ id: 602, name: 'Agachamento', notes: '' }], weights: {}
+    };
+    const other = {
+      routines: [{ id: 701, name: 'Dados de outra conta', archived: false, exercises: [] }],
+      sessions: [], activities: [], exercises: [], weights: {}
+    };
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(scoped));
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify(other));
+  }, { userId });
+
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await expect(page.locator('#routines')).toContainText('Ficha offline da conta');
+  await expect(page.locator('#routines')).not.toContainText('Dados de outra conta');
+
+  const stored = await page.evaluate(({ userId }) => ({
+    scoped: JSON.parse(localStorage.getItem('meuTreinoDataV2:' + userId)),
+    base: JSON.parse(localStorage.getItem('meuTreinoDataV2'))
+  }), { userId });
+  expect(stored.scoped.routines[0].id).toBe(601);
+  expect(stored.base.routines[0].name).toBe('Dados de outra conta');
 });
 
 test('backup fica em Configurações e não aparece mais na tela Exercícios', async ({ page }) => {

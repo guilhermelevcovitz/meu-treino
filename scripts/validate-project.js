@@ -14,6 +14,7 @@ for (const file of [
   'sw.js',
   'assets/css/app.css',
   'assets/js/app.js',
+  'assets/js/cloud-sync.js',
   'icon-192.png',
   'icon-512.png',
   'README.md'
@@ -34,6 +35,7 @@ try {
 for (const reference of [
   './assets/css/app.css',
   './assets/js/app.js',
+  './assets/js/cloud-sync.js',
   'manifest.webmanifest',
   './assets/img/meu-treino-logo.svg'
 ]) {
@@ -49,7 +51,7 @@ if (manifest) {
   if (!manifest.start_url || !manifest.scope) fail('Manifesto sem start_url ou scope.');
 }
 
-for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/img/meu-treino-logo.svg']) {
+for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js', './assets/js/cloud-sync.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/img/meu-treino-logo.svg']) {
   if (!serviceWorker.includes(`'${asset}'`)) fail(`Arquivo não incluído no cache offline: ${asset}`);
 }
 

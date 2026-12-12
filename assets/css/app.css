@@ -1226,3 +1226,52 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 .settingsBackButton svg {
   flex:0 0 18px;
 }
+
+
+/* Conta e sincronização com Supabase */
+.cloudAccountPanel {
+  border-color:var(--line);
+}
+.cloudAccountHeading {
+  align-items:center;
+}
+.cloudStatusDot {
+  width:10px;
+  height:10px;
+  flex:0 0 10px;
+  border-radius:50%;
+  background:var(--muted);
+}
+.cloudAccountStatus {
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--bg);
+  color:var(--muted);
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.cloudAccountStatus[data-state="success"] {
+  color:var(--good);
+  border-color:var(--good);
+}
+.cloudAccountStatus[data-state="warning"] {
+  color:var(--danger);
+  border-color:var(--danger);
+}
+.cloudAuthForm {
+  display:grid;
+  gap:7px;
+}
+.cloudAuthButtons {
+  align-items:stretch;
+}
+.cloudUserEmail {
+  display:block;
+  margin-top:4px;
+  overflow-wrap:anywhere;
+}
+#cloudConflictActions .danger {
+  white-space:normal;
+  line-height:1.35;
+}
