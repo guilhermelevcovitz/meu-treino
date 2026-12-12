@@ -1210,3 +1210,19 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   font-size:13px;
 }
 .daySummaryEntry li+li { margin-top:4px; }
+
+
+/* Ações explícitas da página de configurações */
+.settingsPageActions {
+  margin:2px 0 8px;
+}
+.settingsBackButton {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-height:40px;
+  padding:8px 12px;
+}
+.settingsBackButton svg {
+  flex:0 0 18px;
+}
