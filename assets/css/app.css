@@ -1291,3 +1291,70 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   background:var(--panel);
   box-shadow:none;
 }
+
+/* Entrada e autenticação */
+.loginPage {
+  width:min(100%,480px);
+  margin:5vh auto 24px;
+}
+.loginIntro {
+  display:grid;
+  justify-items:center;
+  gap:8px;
+  margin:0 0 22px;
+  text-align:center;
+}
+.loginLogo {
+  width:84px;
+  height:84px;
+  object-fit:contain;
+}
+.loginIntro h2 {
+  margin:0;
+  color:var(--text);
+  font-size:29px;
+  line-height:1.15;
+  font-weight:850;
+  letter-spacing:-.7px;
+}
+.loginIntro p {
+  margin:0;
+  color:var(--muted);
+  font-size:14px;
+}
+.loginPanel {
+  padding:20px;
+}
+.loginPanel > b {
+  display:block;
+  font-size:18px;
+}
+.loginPanel .cloudAuthButtons button {
+  min-height:48px;
+}
+.loginPanel #cloudResetPasswordBtn {
+  color:var(--muted);
+  font-size:13px;
+}
+.backupDetails {
+  padding:14px;
+}
+.backupDetails summary {
+  cursor:pointer;
+  color:var(--text);
+  font-weight:750;
+  list-style-position:inside;
+}
+.backupDetails[open] summary {
+  margin-bottom:6px;
+}
+.backupActions button {
+  min-height:44px;
+  font-size:13px;
+}
+@media(max-width:380px) {
+  .loginPage { margin-top:3vh; }
+  .backupActions { flex-direction:column; }
+  .backupActions button { width:100%; }
+}
+

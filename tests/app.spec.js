@@ -34,12 +34,72 @@ test.beforeEach(async ({ page }) => {
       pageErrors.push(text);
     }
   });
+  await page.addInitScript(() => {
+    const testUserId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const nativeGetItem = Storage.prototype.getItem;
+    const nativeSetItem = Storage.prototype.setItem;
+    const nativeRemoveItem = Storage.prototype.removeItem;
+    function scopedKey(key) {
+      if (this !== window.localStorage) return key;
+      let session = null;
+      try { session = JSON.parse(nativeGetItem.call(localStorage, 'meu-treino-auth-v1') || 'null'); } catch {}
+      if (session?.user?.id !== testUserId) return key;
+      if (key === 'meuTreinoDataV2' || key === 'meuTreinoWorkoutDraftV1') return key + ':' + testUserId;
+      return key;
+    }
+    Storage.prototype.getItem = function(key) {
+      return nativeGetItem.call(this, scopedKey.call(this, key));
+    };
+    Storage.prototype.setItem = function(key, value) {
+      return nativeSetItem.call(this, scopedKey.call(this, key), value);
+    };
+    Storage.prototype.removeItem = function(key) {
+      return nativeRemoveItem.call(this, scopedKey.call(this, key));
+    };
+    if (sessionStorage.getItem('__meuTreinoTestSessionSeeded')) return;
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({
+      user: { id: testUserId, email: 'qa@meutreino.test' }
+    }));
+    sessionStorage.setItem('__meuTreinoTestSessionSeeded', '1');
+  });
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
   page.__pageErrors = pageErrors;
 });
 
 
+
+test('primeira abertura sem sessão mostra página inicial de acesso em vez do aplicativo', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.removeItem('meu-treino-auth-v1');
+    localStorage.removeItem('meuTreinoCloudLastUserV1');
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [{ id: 12, name: 'Ficha com rascunho', archived: false, exercises: [{ id: 13, name: 'Supino' }] }],
+      sessions: [], activities: [], activityCatalog: [],
+      exercises: [{ id: 13, name: 'Supino', notes: '' }], weights: {}
+    }));
+    localStorage.setItem('meuTreinoWorkoutDraftV1', JSON.stringify({
+      workout: {
+        id: 14, routineId: 12, routineName: 'Ficha com rascunho',
+        startedAt: '2026-12-11T12:00:00.000Z',
+        exercises: [{ exerciseId: 13, name: 'Supino', sets: [{ weight: 20, reps: 8 }] }]
+      },
+      refMode: 'exercise'
+    }));
+  });
+  await page.reload();
+  await expect(page.locator('#page-login')).toBeVisible();
+  await expect(page.locator('#page-login .loginLogo')).toBeVisible();
+  await expect(page.locator('#cloudEmail')).toBeVisible();
+  await expect(page.locator('#cloudPassword')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Primeiro acesso' })).toBeDisabled();
+  await expect(page.locator('#page-home')).toBeHidden();
+  await expect(page.locator('#appNavigation')).toBeHidden();
+  await expect(page.locator('#settingsBtn')).toBeHidden();
+  await expect(page.locator('#appDialog[open]')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('meuTreinoWorkoutDraftV1'))).not.toBeNull();
+});
 
 test('configurações mantêm o ícone de engrenagem e não exibem botão extra de retorno', async ({ page }) => {
   const settingsButton = page.locator('#settingsBtn');
@@ -152,18 +212,18 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=47');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=47', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=48');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=48', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=47',
+      src: 'assets/img/meu-treino-logo.svg?v=48',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=47', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=48', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -221,6 +281,11 @@ test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) =>
 
 test('registra uma atividade e um peso, mantendo os dados após recarregar', async ({ page }) => {
   await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
+  await page.locator('#activityCatalogName').fill('Corrida');
+  await page.locator('#addActivityCatalogButton').click();
+  await page.getByRole('button', { name: /Exercícios/ }).first().click();
+  await page.locator('#activityType').selectOption({ label: 'Corrida' });
   await page.locator('#activityDuration').fill('35');
   await page.locator('#activityDistance').fill('5');
   await page.getByRole('button', { name: 'Salvar atividade' }).click();
@@ -884,9 +949,13 @@ test('configurações oferecem conta e sincronização sem afetar backup ou dado
   await expect(cloudPanel).toBeVisible();
   await expect(cloudPanel.locator('#cloudAccountStatus')).toBeVisible();
   await expect(cloudPanel.locator('#cloudAccountStatus')).not.toBeEmpty();
-  await expect(cloudPanel.locator('#cloudEmail')).toHaveAttribute('type', 'email');
-  await expect(cloudPanel.locator('#cloudPassword')).toHaveAttribute('type', 'password');
+  await expect(cloudPanel.locator('#cloudSignedIn')).toBeVisible();
+  await expect(cloudPanel.locator('#cloudUserEmail')).toHaveText('qa@meutreino.test');
+  await expect(cloudPanel).not.toContainText('Sincronizar agora');
+  await expect(cloudPanel).not.toContainText('Verificar novamente');
+  await expect(cloudPanel).toContainText('Sair da conta');
   await expect(page.locator('#backupFile')).toHaveCount(1);
+  await expect(page.locator('.backupDetails')).toBeVisible();
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.routines[0].id).toBe(501);
@@ -897,7 +966,7 @@ test('configurações oferecem conta e sincronização sem afetar backup ou dado
 });
 
 test('corrige no Supabase sessões antigas sem date sem criar conflito de sincronização', async ({ page }) => {
-  const userId = '6d77e7e1-5c1a-47a0-8c9d-8d2d33445566';
+  const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const startedAt = '2026-12-10T22:00:00.000Z';
   const payload = {
     routines: [{ id: 1001, name: 'Ficha sincronizada', archived: false, exercises: [{ id: 1002, name: 'Supino' }] }],
@@ -974,7 +1043,7 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
   }, { userId, payload });
 
   await page.reload();
-  await page.waitForFunction(() => window.MeutreinoCloud?.status?.includes('Tudo sincronizado'));
+  await page.waitForFunction(() => window.MeutreinoCloud?.status?.includes('Sincronização automática concluída'));
 
   const state = await page.evaluate(() => window.__cloudSyncMock);
   expect(state.updates).toHaveLength(1);
@@ -985,7 +1054,7 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
 });
 
 test('recupera dados locais na nuvem automaticamente sem confirmação de primeiro envio', async ({ page }) => {
-  const userId = '6d77e7e1-5c1a-47a0-8c9d-8d2d33445566';
+  const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const startedAt = '2026-12-10T22:00:00.000Z';
   const payload = {
     routines: [{ id: 1101, name: 'Ficha local', archived: false, exercises: [{ id: 1102, name: 'Supino' }] }],
@@ -1078,8 +1147,31 @@ test('recupera dados locais na nuvem automaticamente sem confirmação de primei
 });
 
 test('cadastro permite visualizar senhas e exige confirmação idêntica antes de enviar', async ({ page }) => {
-  await page.locator('#settingsBtn').click();
-  const panel = page.locator('#cloudAccountPanel');
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `
+      window.supabase = {
+        createClient() {
+          return {
+            auth: {
+              onAuthStateChange() {},
+              async getSession() { return { data: { session: null }, error: null }; },
+              async signInWithPassword() { return { data: {}, error: { message: 'Invalid login credentials' } }; },
+              async signUp() { return { data: { session: null }, error: null }; }
+            }
+          };
+        }
+      };
+    `
+  }));
+  await page.evaluate(() => {
+    localStorage.removeItem('meu-treino-auth-v1');
+    localStorage.removeItem('meuTreinoCloudLastUserV1');
+  });
+  await page.reload();
+  await expect(page.locator('#page-login')).toBeVisible();
+  const panel = page.locator('#page-login');
   await expect(panel.locator('#cloudAuthForm')).toBeVisible();
 
   await panel.locator('#cloudEmail').fill('cadastro@exemplo.com');
@@ -1103,7 +1195,7 @@ test('cadastro permite visualizar senhas e exige confirmação idêntica antes d
   await panel.locator('#cloudPasswordConfirmToggle').click();
   await expect(confirmation).toHaveAttribute('type', 'password');
   await panel.locator('#cloudSignUpBtn').click();
-  await expect(panel.locator('#cloudAccountStatus')).toContainText('As senhas não coincidem');
+  await expect(panel.locator('#cloudLoginStatus')).toContainText('As senhas não coincidem');
 
   await confirmation.fill('SenhaSegura123');
   await panel.locator('#cloudSignInBtn').click();
@@ -1142,6 +1234,81 @@ test('preserva os dados locais da conta autenticada quando o SDK remoto está in
   expect(stored.base.routines[0].name).toBe('Dados de outra conta');
 });
 
+test('sair da conta retorna à página inicial e preserva os dados da conta', async ({ page }) => {
+  const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const payload = {
+    routines: [{ id: 7701, name: 'Ficha que deve permanecer', archived: false, exercises: [] }],
+    sessions: [],
+    activities: [],
+    activityCatalog: [],
+    exercises: [],
+    weights: {}
+  };
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `
+      (() => {
+        const userId = ${JSON.stringify(userId)};
+        const payload = ${JSON.stringify(payload)};
+        let authListener = null;
+        window.supabase = {
+          createClient() {
+            return {
+              auth: {
+                onAuthStateChange(callback) { authListener = callback; },
+                async getSession() {
+                  return { data: { session: { user: { id: userId, email: 'qa@meutreino.test' } } }, error: null };
+                },
+                async signOut() {
+                  localStorage.removeItem('meu-treino-auth-v1');
+                  authListener?.('SIGNED_OUT', null);
+                  return { error: null };
+                }
+              },
+              from() {
+                return {
+                  select() {
+                    const query = {
+                      eq() { return query; },
+                      async maybeSingle() {
+                        return {
+                          data: { user_id: userId, payload, format_version: 1, revision: 1, updated_at: '2026-12-11T00:00:00.000Z' },
+                          error: null
+                        };
+                      }
+                    };
+                    return query;
+                  }
+                };
+              }
+            };
+          }
+        };
+      })();
+    `
+  }));
+  await page.evaluate(({ userId, payload }) => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId, email: 'qa@meutreino.test' } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(payload));
+  }, { userId, payload });
+  await page.reload();
+  await expect(page.locator('#page-home')).toBeVisible();
+  await page.locator('#settingsBtn').click();
+  await page.locator('#cloudSignedIn').getByRole('button', { name: 'Sair da conta' }).click();
+  await confirmAppDialog(page);
+
+  await expect(page.locator('#page-login')).toBeVisible();
+  await expect(page.locator('#page-home')).toBeHidden();
+  await expect(page.locator('#appNavigation')).toBeHidden();
+  await expect(page.locator('#settingsBtn')).toBeHidden();
+  await expect(page.locator('#cloudAuthForm')).toBeVisible();
+  const saved = await page.evaluate(id => JSON.parse(localStorage.getItem('meuTreinoDataV2:' + id)), userId);
+  expect(saved.routines[0].id).toBe(7701);
+  expect(saved.routines[0].name).toBe('Ficha que deve permanecer');
+});
+
 test('backup fica em Configurações e não aparece mais na tela Exercícios', async ({ page }) => {
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.locator('#page-exercises #backupFile')).toHaveCount(0);
@@ -1149,8 +1316,9 @@ test('backup fica em Configurações e não aparece mais na tela Exercícios', a
   await page.locator('#settingsBtn').click();
   await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible();
   await expect(page.locator('#page-settings #backupFile')).toHaveCount(1);
-  await expect(page.locator('#page-settings')).toContainText('Backup dos dados');
-  await expect(page.locator('#backupReminder')).toHaveCount(1);
+  await expect(page.locator('#page-settings')).toContainText('Segurança dos dados (opcional)');
+  await expect(page.locator('#backupReminder')).toHaveCount(0);
+  await expect(page.locator('.backupDetails')).toHaveCount(1);
 });
 
 test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', async ({ page }) => {
