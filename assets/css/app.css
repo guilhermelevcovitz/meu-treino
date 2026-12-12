@@ -1286,6 +1286,9 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 }
 .cloudPasswordToggle {
   position:absolute;
+  z-index:2;
+  appearance:none;
+  -webkit-appearance:none;
   top:50%;
   right:5px;
   transform:translateY(-50%);
@@ -1294,12 +1297,20 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   height:40px;
   min-height:40px;
   padding:0;
-  display:grid;
+  display:grid !important;
   place-items:center;
+  visibility:visible;
+  opacity:1;
   color:var(--muted);
   background:transparent;
   border:0;
   box-shadow:none;
+}
+.cloudPasswordToggle svg {
+  display:block;
+  width:19px;
+  height:19px;
+  flex:none;
 }
 .cloudPasswordToggle:hover,
 .cloudPasswordToggle:focus-visible {
