@@ -27,6 +27,7 @@
   let activationPromise = null;
   let initializedUserId = null;
   let readyPromise = Promise.resolve();
+  let signUpMode = false;
 
   const scopedDataKey = userId => DATA_KEY + ':' + userId;
   const scopedDraftKey = userId => DRAFT_KEY + ':' + userId;
@@ -123,8 +124,16 @@
     const signIn = document.getElementById('cloudSignInBtn');
     const signUp = document.getElementById('cloudSignUpBtn');
     const reset = document.getElementById('cloudResetPasswordBtn');
-    if (signIn) signIn.disabled = sdkUnavailable;
-    if (signUp) signUp.disabled = sdkUnavailable;
+    const confirmField = document.getElementById('cloudPasswordConfirmField');
+    if (confirmField) confirmField.classList.toggle('hidden', !signUpMode);
+    if (signIn) {
+      signIn.disabled = sdkUnavailable;
+      signIn.textContent = signUpMode ? 'Já tenho conta' : 'Entrar';
+    }
+    if (signUp) {
+      signUp.disabled = sdkUnavailable;
+      signUp.textContent = signUpMode ? 'Cadastrar' : 'Criar conta';
+    }
     if (reset) reset.disabled = sdkUnavailable;
   }
 
@@ -473,11 +482,31 @@
     await syncNow();
   }
 
+  function togglePasswordVisibility(inputId, button) {
+    const input = document.getElementById(inputId);
+    if (!input || !button) return;
+    const visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(visible));
+    button.setAttribute('aria-label', visible ? 'Ocultar senha' : 'Mostrar senha');
+    button.querySelector('.passwordEyeShow')?.classList.toggle('hidden', visible);
+    button.querySelector('.passwordEyeHide')?.classList.toggle('hidden', !visible);
+  }
+
   async function signUp() {
+    if (!signUpMode) {
+      signUpMode = true;
+      renderPanel();
+      setStatus('Preencha e confirme sua senha para criar a conta.', 'info');
+      document.getElementById('cloudPasswordConfirm')?.focus();
+      return;
+    }
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
-    if (!email || !password) return setStatus('Informe e-mail e senha.', 'warning');
+    const confirmation = document.getElementById('cloudPasswordConfirm')?.value || '';
+    if (!email || !password || !confirmation) return setStatus('Informe e-mail e preencha os dois campos de senha.', 'warning');
     if (password.length < 8) return setStatus('Use uma senha com pelo menos 8 caracteres.', 'warning');
+    if (password !== confirmation) return setStatus('As senhas não coincidem. Confira os dois campos.', 'warning');
     toggleBusy(true);
     try {
       const { data, error } = await client.auth.signUp({
@@ -499,6 +528,8 @@
   }
 
   async function signIn() {
+    signUpMode = false;
+    renderPanel();
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
     if (!email || !password) return setStatus('Informe e-mail e senha.', 'warning');
@@ -652,6 +683,7 @@
   });
 
   readyPromise = initialize();
+  window.cloudTogglePassword = togglePasswordVisibility;
   window.cloudSignUp = signUp;
   window.cloudSignIn = signIn;
   window.cloudSignOut = signOut;
