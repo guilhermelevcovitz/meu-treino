@@ -37,6 +37,42 @@ test.beforeEach(async ({ page }) => {
   page.__pageErrors = pageErrors;
 });
 
+
+test('tocar em um dia do calendário abre resumo das sessões e atividades sem nova aba', async ({ page }) => {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  const key = [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+  await page.evaluate(({ key }) => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [{ id: 1, name: 'Ficha A', archived: false, exercises: [{ id: 2, name: 'Supino' }] }],
+    sessions: [{ id: 3, routineId: 1, routineName: 'Ficha A', startedAt: key+'T10:30:00', exercises: [{ exerciseId: 2, name: 'Supino reto', sets: [{ weight: 20, reps: 10 }, { weight: 22, reps: 8 }] }] }],
+    activities: [{ id: 4, type: 'Corrida', date: key, duration: 35, distance: 5, calories: 300, notes: 'Ritmo leve' }],
+    activityCatalog: [], exercises: [{ id: 2, name: 'Supino', notes: '' }], weights: {}
+  })), { key });
+  await page.reload();
+  const popupCountBefore = await page.evaluate(() => window.length);
+  await page.locator('#trainingDays .dayCell[aria-label^="'+key+'"]').click();
+  const dialog = page.locator('#daySummaryDialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Ficha A');
+  await expect(dialog).toContainText('Supino reto');
+  await expect(dialog).toContainText('2 série(s)');
+  await expect(dialog).toContainText('Corrida');
+  await expect(dialog).toContainText('35 min · 5 km · 300 kcal');
+  await expect(dialog).toContainText('Ritmo leve');
+  await expect.poll(() => page.evaluate(() => window.length)).toBe(popupCountBefore);
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await expect(dialog).not.toBeVisible();
+});
+
+test('dia sem registros também abre resumo vazio e datas futuras não são clicáveis', async ({ page }) => {
+  await page.reload();
+  const emptyDay = page.locator('#trainingDays .dayCell:not(.future)').first();
+  await emptyDay.click();
+  await expect(page.locator('#daySummaryDialog')).toContainText('Nenhuma atividade registrada neste dia.');
+  await page.locator('#daySummaryDialog').getByRole('button', { name: 'Fechar' }).click();
+  await expect(page.locator('#trainingDays .dayCell.future')).toBeDisabled();
+});
+
 test('carrega a tela inicial e navega entre as áreas principais', async ({ page }) => {
   await expect(page.locator('body > header')).toHaveCount(1);
   await expect(page.locator('body > main')).toHaveCount(1);
@@ -70,18 +106,18 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=42');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=42', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=43');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=43', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=42',
+      src: 'assets/img/meu-treino-logo.svg?v=43',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=42', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=43', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -109,7 +145,7 @@ test('usa diálogos internos no lugar de prompt, confirm e alert do navegador', 
   await submitAppPrompt(page, 'Ficha Modal');
   await expect(page.locator('#routineTitle')).toHaveText('Ficha Modal');
 
-  const source = await (await page.request.get(new URL('./assets/js/app.js?v=42', page.url()).toString())).text();
+  const source = await (await page.request.get(new URL('./assets/js/app.js?v=43', page.url()).toString())).text();
   expect(source).not.toMatch(/\b(?:prompt|confirm|alert)\s*\(/);
   expect(nativeDialogs).toEqual([]);
 });
