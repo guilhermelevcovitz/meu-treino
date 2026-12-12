@@ -38,6 +38,93 @@ function localDate(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+
 function dateLabel(iso){let d=new Date(iso+'T12:00:00');return d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})}
 function stampLabel(iso){let d=new Date(iso);return d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
 function toast(t){let e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),1800)}
+/* Diálogos internos para manter entradas e confirmações no visual do app */
+const appDialogQueue=[];
+let activeAppDialogFinish=null;
+function showAppDialog(options={}){
+  return new Promise(resolve=>{
+    appDialogQueue.push({options,resolve});
+    openNextAppDialog();
+  });
+}
+function openNextAppDialog(){
+  if(activeAppDialogFinish||!appDialogQueue.length)return;
+  const request=appDialogQueue.shift();
+  const {options}=request;
+  const dialog=document.getElementById('appDialog');
+  const title=document.getElementById('appDialogTitle');
+  const message=document.getElementById('appDialogMessage');
+  const form=document.getElementById('appDialogForm');
+  const fieldWrap=document.getElementById('appDialogField');
+  const cancelButton=document.getElementById('appDialogCancel');
+  const confirmButton=document.getElementById('appDialogConfirm');
+  const mode=options.mode||'alert';
+  if(!dialog||!title||!message||!form||!fieldWrap||!cancelButton||!confirmButton){
+    request.resolve(mode==='prompt'?null:false);
+    Promise.resolve().then(openNextAppDialog);
+    return;
+  }
+  title.textContent=options.title||'Meu Treino';
+  message.textContent=options.message||'';
+  message.classList.toggle('hidden',!options.message);
+  fieldWrap.replaceChildren();
+  let field=null;
+  if(mode==='prompt'){
+    const label=document.createElement('label');
+    label.htmlFor='appDialogInput';
+    label.textContent=options.label||'Digite um valor';
+    field=options.multiline?document.createElement('textarea'):document.createElement('input');
+    field.id='appDialogInput';
+    field.className='appDialogControl';
+    if(!options.multiline)field.type='text';
+    else field.rows=5;
+    field.autocomplete='off';
+    field.value=String(options.value??'');
+    field.setAttribute('aria-label',label.textContent);
+    if(options.placeholder)field.placeholder=options.placeholder;
+    fieldWrap.append(label,field);
+    fieldWrap.classList.remove('hidden');
+  }else{
+    fieldWrap.classList.add('hidden');
+  }
+  cancelButton.textContent=options.cancelText||'Cancelar';
+  cancelButton.classList.toggle('hidden',mode==='alert');
+  confirmButton.textContent=options.confirmText||(mode==='alert'?'Entendi':mode==='prompt'?'Salvar':'Confirmar');
+  confirmButton.className=options.tone==='danger'?'danger':'';
+  const finish=result=>{
+    if(activeAppDialogFinish!==finish)return;
+    activeAppDialogFinish=null;
+    dialog.close();
+    request.resolve(result);
+    Promise.resolve().then(openNextAppDialog);
+  };
+  activeAppDialogFinish=finish;
+  form.onsubmit=event=>{
+    event.preventDefault();
+    finish(mode==='prompt'?field.value:true);
+  };
+  cancelButton.onclick=()=>finish(mode==='prompt'?null:false);
+  dialog.oncancel=event=>{
+    event.preventDefault();
+    finish(mode==='prompt'?null:false);
+  };
+  dialog.showModal();
+  if(field){
+    field.focus();
+    field.select?.();
+  }else{
+    confirmButton.focus();
+  }
+}
+function appPrompt(title,options={}){
+  return showAppDialog({mode:'prompt',title,...options,confirmText:options.confirmText||'Salvar'});
+}
+function appConfirm(title,options={}){
+  return showAppDialog({mode:'confirm',title,...options,confirmText:options.confirmText||'Confirmar',cancelText:options.cancelText||'Cancelar'});
+}
+function appAlert(title,message=''){
+  return showAppDialog({mode:'alert',title,message,confirmText:'Entendi'});
+}
 /* Navegação e fichas de treino */
 let currentPage='home';
 function showPage(p,fromPopState=false){
@@ -85,23 +172,23 @@ window.addEventListener('popstate',event=>{
   const previous=event.state&&event.state.meuTreinoPage;
   showPage(previous||'home',true);
 });
-function createRoutine(){let n=prompt('Nome da ficha (ex.: Treino A)');if(!n?.trim())return;let r={id:Date.now(),name:n.trim(),exercises:[],archived:false};db.routines.push(r);saveDB();openRoutine(r.id)}
+async function createRoutine(){const n=await appPrompt('Criar ficha',{label:'Nome da ficha',placeholder:'Ex.: Treino A'});if(!n?.trim())return;let r={id:Date.now(),name:n.trim(),exercises:[],archived:false};db.routines.push(r);saveDB();openRoutine(r.id)}
 function renderCatalogCount(){let el=document.getElementById('catalogCount');if(el)el.textContent=db.exercises.length}
 function renderRoutines(){let el=document.getElementById('routines'),active=db.routines.filter(r=>!r.archived),arch=db.routines.filter(r=>r.archived);if(!active.length){el.innerHTML='<div class="empty">Nenhuma ficha ativa. Toque em “Criar ficha”.</div>'}else{el.innerHTML=active.map(r=>`<div class="panel routineCard" data-routine-id="${r.id}"><div class="row"><span class="dragHandle" aria-label="Arrastar para reordenar" onpointerdown="startRoutineDrag(event,${r.id})">⠿</span><div class="grow"><b>${esc(r.name)}</b><div class="muted small">${r.exercises.length} exercício(s) · ${db.sessions.filter(s=>s.routineId===r.id).length} treino(s)</div></div><button onclick="openRoutine(${r.id})">Abrir</button></div><div class="row top routineActionsToggleRow"><button type="button" class="secondary routineActionsToggle" id="routineActionsToggle-${r.id}" aria-expanded="false" aria-controls="routineActions-${r.id}" onclick="toggleRoutineActions(${r.id})">Ações</button></div><div class="row top routineActions hidden" id="routineActions-${r.id}"><button class="secondary" onclick="duplicateRoutine(${r.id})">Duplicar</button><button class="secondary" onclick="archiveRoutine(${r.id})">Arquivar</button><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}let ae=document.getElementById('archivedRoutines');ae.innerHTML=arch.length?`<div class="panel"><b>Fichas arquivadas (${arch.length})</b>${arch.map(r=>`<div class="item"><div class="row"><span class="grow">${esc(r.name)}</span><button class="secondary" onclick="restoreRoutine(${r.id})">Restaurar</button></div><div class="row top routineActions"><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}</div>`:'';}
 function startRoutineDrag(ev,id){if(ev.button!==undefined&&ev.button!==0)return;ev.preventDefault();let source=ev.currentTarget.closest('.routineCard');source.classList.add('dragging');let targetId=id;let move=e=>{let target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.routineCard');if(target)targetId=Number(target.dataset.routineId)};let up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);source.classList.remove('dragging');if(targetId!==id){let active=db.routines.filter(r=>!r.archived),from=active.findIndex(r=>r.id===id),to=active.findIndex(r=>r.id===targetId);if(from>=0&&to>=0){let [item]=active.splice(from,1);active.splice(to,0,item);let archived=db.routines.filter(r=>r.archived);db.routines=[...active,...archived];saveDB();renderRoutines()}}};document.addEventListener('pointermove',move);document.addEventListener('pointerup',up,{once:true})}
 function duplicateRoutine(id){let src=db.routines.find(r=>r.id===id);if(!src)return;let copy=JSON.parse(JSON.stringify(src));copy.id=Date.now();copy.name=src.name+' (cópia)';copy.archived=false;copy.exercises=copy.exercises.map((e,i)=>({...e,id:Date.now()+i+1}));db.routines.push(copy);saveDB();renderRoutines();toast('Ficha duplicada')}
 function toggleRoutineActions(id){const actions=document.getElementById('routineActions-'+id),toggle=document.getElementById('routineActionsToggle-'+id);if(!actions||!toggle)return;const expanded=!actions.classList.toggle('hidden');toggle.setAttribute('aria-expanded',String(expanded))}
-function archiveRoutine(id){let r=db.routines.find(x=>x.id===id);if(!r||!confirm('Arquivar esta ficha? O histórico será preservado.'))return;r.archived=true;saveDB();renderRoutines()}
+async function archiveRoutine(id){let r=db.routines.find(x=>x.id===id);if(!r||!await appConfirm('Arquivar ficha?',{message:'O histórico de treinos desta ficha será preservado.',confirmText:'Arquivar'}))return;r.archived=true;saveDB();renderRoutines()}
 function restoreRoutine(id){let r=db.routines.find(x=>x.id===id);if(r){r.archived=false;saveDB();renderRoutines()}}
-function deleteRoutine(id){let r=db.routines.find(x=>x.id===id);if(!r)return;let count=db.sessions.filter(s=>s.routineId===id).length;let detail=count?` Também serão excluídos ${count} treino(s) do histórico desta ficha.`:' Esta ficha não tem treinos registrados.';if(!confirm(`Excluir definitivamente a ficha “${r.name}”?${detail} Esta ação não pode ser desfeita.`))return;db.routines=db.routines.filter(x=>x.id!==id);db.sessions=db.sessions.filter(s=>s.routineId!==id);if(currentRoutine?.id===id){currentRoutine=null;showPage('exercises')}saveDB();renderRoutines();toast('Ficha excluída')}
+async function deleteRoutine(id){let r=db.routines.find(x=>x.id===id);if(!r)return;let count=db.sessions.filter(s=>s.routineId===id).length;let detail=count?`Também serão excluídos ${count} treino(s) do histórico desta ficha.`:'Esta ficha não tem treinos registrados.';if(!await appConfirm('Excluir ficha definitivamente?',{message:`Excluir “${r.name}”? ${detail} Esta ação não pode ser desfeita.`,confirmText:'Excluir',tone:'danger'}))return;db.routines=db.routines.filter(x=>x.id!==id);db.sessions=db.sessions.filter(s=>s.routineId!==id);if(currentRoutine?.id===id){currentRoutine=null;showPage('exercises')}saveDB();renderRoutines();toast('Ficha excluída')}
 function renderTrainingDays(){const today=new Date();today.setHours(12,0,0,0);const start=new Date(today);start.setDate(today.getDate()-today.getDay()-14);const gymDates=new Set(db.sessions.map(s=>localDate(new Date(s.startedAt))));const activityDates=new Set((db.activities||[]).map(a=>a.date));const days=[];for(let i=0;i<21;i++){const d=new Date(start);d.setDate(start.getDate()+i);const future=d>today,key=localDate(d),gym=!future&&gymDates.has(key),other=!future&&activityDates.has(key);days.push({key,day:d.getDate(),gym,other,today:key===localDate(today),future})}document.getElementById('daysTrainedCount').textContent=days.filter(d=>d.gym||d.other).length+' dias';document.getElementById('trainingDays').innerHTML=days.map(d=>{const cls=d.gym&&d.other?'bothActivities':d.gym?'trained':d.other?'otherActivity':'';const label=d.gym&&d.other?'academia e cardio/esporte':d.gym?'academia':d.other?'cardio/esporte':'sem atividade';return `<div class="dayCell ${cls} ${d.today?'today':''} ${d.future?'future':''}" title="${d.key} · ${d.future?'data futura':label}" aria-label="${d.key} · ${label}">${d.day}</div>`}).join('')}
 function openRoutine(id){currentRoutine=db.routines.find(r=>r.id===id);showPage('routine')}
-function editRoutineName(){let n=prompt('Nome da ficha:',currentRoutine.name);if(n?.trim()){currentRoutine.name=n.trim();saveDB();renderRoutine()}}
+async function editRoutineName(){let n=await appPrompt('Renomear ficha',{label:'Nome da ficha',value:currentRoutine.name});if(n?.trim()){currentRoutine.name=n.trim();saveDB();renderRoutine()}}
 function renderRoutine(){if(!currentRoutine)return;document.getElementById('routineTitle').textContent=currentRoutine.name;let ex=document.getElementById('routineExercises');ex.innerHTML=currentRoutine.exercises.length?currentRoutine.exercises.map((e,i)=>`<div class="item"><div class="row"><span class="grow"><b>${esc(e.name)}</b></span><button class="danger" onclick="removeRoutineExercise(${i})">×</button></div></div>`).join(''):'<div class="empty">Selecione exercícios do catálogo para montar esta ficha.</div>';renderRoutineCatalogOptions();let ss=db.sessions.filter(s=>s.routineId===currentRoutine.id).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));document.getElementById('routineSessionCount').textContent=ss.length+' treino(s)';document.getElementById('routineHistory').innerHTML=ss.length?ss.map(s=>`<div class="item"><div class="row"><b class="grow">${esc(s.routineName)}</b><span class="pill">${s.exercises.filter(e=>e.sets&&e.sets.length).length} realizados</span></div><div class="dateMeta">${esc(stampLabel(s.startedAt))}</div><div class="row top"><button class="secondary" onclick="viewSession(${s.id})">Relatório</button><button class="secondary grow" onclick="editSession(${s.id})">Editar</button><button class="danger" onclick="deleteSession(${s.id})">Excluir</button></div></div>`).join(''):'<div class="empty">Ainda não há treinos registrados nesta ficha.</div>';}
 /* Catálogo global de exercícios */
-function createCatalogExercise(){let n=prompt('Nome do novo exercício:');if(!n?.trim())return;let name=n.trim();if(db.exercises.some(e=>exerciseKey(e.name)===exerciseKey(name))){toast('Este exercício já existe no catálogo');return}db.exercises.push({id:Date.now(),name,notes:'',createdAt:new Date().toISOString()});saveDB();renderCatalog();renderCatalogCount();if(currentRoutine)renderRoutine();toast('Exercício cadastrado no catálogo')}
-function editCatalogExercise(id){let e=db.exercises.find(x=>x.id===id);if(!e)return;let n=prompt('Nome do exercício:',e.name);if(n===null)return;if(!n.trim()){alert('O nome não pode ficar vazio.');return}let name=n.trim();if(db.exercises.some(x=>x.id!==id&&exerciseKey(x.name)===exerciseKey(name))){toast('Já existe um exercício com esse nome');return}let notes=prompt('Observações / configurações do exercício:',e.notes||'');if(notes===null)return;let old=e.name;e.name=name;e.notes=notes.trim();db.routines.forEach(r=>r.exercises.forEach(x=>{if(x.id===id)x.name=name}));db.sessions.forEach(s=>s.exercises.forEach(x=>{if(x.exerciseId===id||(!x.exerciseId&&exerciseKey(x.name)===exerciseKey(old))){x.name=name;x.exerciseId=id}}));saveDB();renderCatalog();renderCatalogCount();if(currentRoutine)renderRoutine();toast('Exercício atualizado no catálogo e nas fichas') }
-function deleteCatalogExercise(id){let e=db.exercises.find(x=>x.id===id);if(!e)return;let used=db.routines.some(r=>r.exercises.some(x=>x.id===id))||db.sessions.some(s=>s.exercises.some(x=>x.exerciseId===id));if(used){alert('Este exercício já está em uma ficha ou no histórico. Remova-o das fichas antes de excluir do catálogo. O histórico será preservado.');return}if(!confirm('Excluir '+e.name+' do catálogo?'))return;db.exercises=db.exercises.filter(x=>x.id!==id);saveDB();renderCatalog();renderCatalogCount();toast('Exercício excluído')}
+async function createCatalogExercise(){let n=await appPrompt('Cadastrar exercício',{label:'Nome do exercício'});if(!n?.trim())return;let name=n.trim();if(db.exercises.some(e=>exerciseKey(e.name)===exerciseKey(name))){toast('Este exercício já existe no catálogo');return}db.exercises.push({id:Date.now(),name,notes:'',createdAt:new Date().toISOString()});saveDB();renderCatalog();renderCatalogCount();if(currentRoutine)renderRoutine();toast('Exercício cadastrado no catálogo')}
+async function editCatalogExercise(id){let e=db.exercises.find(x=>x.id===id);if(!e)return;let n=await appPrompt('Editar exercício',{label:'Nome do exercício',value:e.name});if(n===null)return;if(!n.trim()){await appAlert('Nome inválido','O nome do exercício não pode ficar vazio.');return}let name=n.trim();if(db.exercises.some(x=>x.id!==id&&exerciseKey(x.name)===exerciseKey(name))){toast('Já existe um exercício com esse nome');return}let notes=await appPrompt('Editar observações',{label:'Observações / configurações do exercício',value:e.notes||'',multiline:true,confirmText:'Salvar'});if(notes===null)return;let old=e.name;e.name=name;e.notes=notes.trim();db.routines.forEach(r=>r.exercises.forEach(x=>{if(x.id===id)x.name=name}));db.sessions.forEach(s=>s.exercises.forEach(x=>{if(x.exerciseId===id||(!x.exerciseId&&exerciseKey(x.name)===exerciseKey(old))){x.name=name;x.exerciseId=id}}));saveDB();renderCatalog();renderCatalogCount();if(currentRoutine)renderRoutine();toast('Exercício atualizado no catálogo e nas fichas')}
+async function deleteCatalogExercise(id){let e=db.exercises.find(x=>x.id===id);if(!e)return;let used=db.routines.some(r=>r.exercises.some(x=>x.id===id))||db.sessions.some(s=>s.exercises.some(x=>x.exerciseId===id));if(used){await appAlert('Exercício em uso','Este exercício já está em uma ficha ou no histórico. Remova-o das fichas antes de excluir do catálogo. O histórico será preservado.');return}if(!await appConfirm('Excluir exercício do catálogo?',{message:`Excluir ${e.name} do catálogo?`,confirmText:'Excluir',tone:'danger'}))return;db.exercises=db.exercises.filter(x=>x.id!==id);saveDB();renderCatalog();renderCatalogCount();toast('Exercício excluído')}
 function renderCatalog(){let list=document.getElementById('catalogList');if(!list)return;let q=exerciseKey(document.getElementById('catalogSearch')?.value||''),items=db.exercises.filter(e=>exerciseKey(e.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));let count=document.getElementById('catalogPageCount');if(count)count.textContent=items.length+' de '+db.exercises.length+' exercícios';list.innerHTML=items.length?items.map(e=>`<div class="item"><div class="row"><span class="grow"><b>${esc(e.name)}</b></span><button class="secondary" onclick="editCatalogExercise(${e.id})">Editar</button><button class="danger" onclick="deleteCatalogExercise(${e.id})">Excluir</button></div>${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}</div>`).join(''):'<div class="empty">Nenhum exercício encontrado. Cadastre um novo.</div>'}
 function renderRoutineCatalogOptions(){let select=document.getElementById('exerciseCatalogSelect');if(!select||!currentRoutine)return;let q=exerciseKey(document.getElementById('exerciseCatalogSearch')?.value||''),used=new Set(currentRoutine.exercises.map(e=>e.id)),items=db.exercises.filter(e=>!used.has(e.id)&&exerciseKey(e.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));select.innerHTML=items.length?items.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join(''):'<option value="">Nenhum exercício disponível</option>';select.disabled=!items.length}
 
@@ -171,9 +258,9 @@ function drawExerciseChart(){
   box.innerHTML=`<div class="chartControls">${legend}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução das cargas de ${esc(ex.name)}">${ticks}${paths}${dots}${labels}</svg><div class="note">Cargas em kg. Cada ponto representa um treino em que o exercício foi registrado.</div>`;
 }
 
-function deleteSession(id){if(!confirm('Excluir este treino do histórico? Esta ação não pode ser desfeita.'))return;db.sessions=db.sessions.filter(s=>s.id!==id);saveDB();renderRoutine();renderRoutines();toast('Treino excluído')}
+async function deleteSession(id){if(!await appConfirm('Excluir treino do histórico?',{message:'Esta ação não pode ser desfeita.',confirmText:'Excluir',tone:'danger'}))return;db.sessions=db.sessions.filter(s=>s.id!==id);saveDB();renderRoutine();renderRoutines();toast('Treino excluído')}
 function addRoutineExercise(){let id=Number(document.getElementById('exerciseCatalogSelect')?.value);let source=db.exercises.find(e=>e.id===id);if(!source){toast('Selecione um exercício do catálogo');return}if(currentRoutine.exercises.some(e=>e.id===source.id)){toast('Esse exercício já está nesta ficha');return}currentRoutine.exercises.push({id:source.id,name:source.name});saveDB();renderRoutine();toast('Exercício adicionado à ficha')}
-function removeRoutineExercise(i){if(confirm('Remover este exercício da ficha? O exercício continuará no catálogo e o histórico será mantido.')){currentRoutine.exercises.splice(i,1);saveDB();renderRoutine()}}
+async function removeRoutineExercise(i){if(!await appConfirm('Remover exercício da ficha?',{message:'O exercício continuará no catálogo e o histórico será mantido.',confirmText:'Remover',tone:'danger'}))return;currentRoutine.exercises.splice(i,1);saveDB();renderRoutine()}
 /* Registro de treinos e histórico por exercício */
 let refMode='exercise';
 function exerciseMatches(entry,ex){return (entry.exerciseId&&entry.exerciseId===ex.id)||exerciseKey(entry.name)===exerciseKey(ex.name)}
@@ -378,13 +465,14 @@ function startWorkoutNow(targetRoutine){
     toast('Treino iniciado; houve um erro ao exibir os exercícios');
   }
 }
-function resumeWorkoutDraft(){
+async function resumeWorkoutDraft(){
   if(workoutDraftResumePromptHandled||workout)return;
   workoutDraftResumePromptHandled=true;
   const saved=readSavedWorkoutDraft();
   if(!saved)return;
   const {draft,routine}=saved;
-  if(confirm('Existe um treino não finalizado de '+draft.workout.routineName+' iniciado em '+stampLabel(draft.workout.startedAt)+'. Deseja continuar de onde parou?')){
+  const shouldResume=await appConfirm('Treino não finalizado',{message:'Existe um treino não finalizado de '+draft.workout.routineName+' iniciado em '+stampLabel(draft.workout.startedAt)+'. Deseja continuar de onde parou?',confirmText:'Retomar treino',cancelText:'Agora não'});
+  if(shouldResume){
     workout=draft.workout;
     currentRoutine=routine;
     refMode=draft.refMode||'exercise';
@@ -393,7 +481,7 @@ function resumeWorkoutDraft(){
     renderWorkout();
     showPage('workout');
     toast('Treino recuperado');
-  }else if(confirm('Descartar definitivamente o rascunho?')){
+  }else if(await appConfirm('Descartar rascunho?',{message:'Deseja descartar definitivamente o treino não finalizado?',confirmText:'Descartar treino',cancelText:'Manter rascunho',tone:'danger'})){
     clearWorkoutDraft();
   }
 }
@@ -459,9 +547,9 @@ function editSession(id){let s=db.sessions.find(x=>x.id===id);if(!s)return;editi
 function renderEditedSession(){let el=document.getElementById('editSessionExercises');if(!editingSession)return;el.innerHTML=editingSession.exercises.map((e,i)=>`<div class="panel"><div class="row"><input class="grow" aria-label="Nome do exercício" value="${esc(e.name)}" onchange="editingSession.exercises[${i}].name=this.value"><button class="danger" onclick="removeEditedExercise(${i})">Remover</button></div>${(e.sets||[]).map((z,j)=>`<div class="setrow" style="grid-template-columns:32px 1fr 1fr 34px"><span class="setnum">${j+1}</span><input type="text" inputmode="decimal" autocomplete="off" aria-label="Carga em kg" placeholder="kg" value="${esc(z.weight??'')}" onchange="editingSession.exercises[${i}].sets[${j}].weight=this.value"><input type="number" min="0" step="1" aria-label="Repetições" placeholder="reps" value="${esc(z.reps??'')}" onchange="editingSession.exercises[${i}].sets[${j}].reps=this.value"><button class="ghost" onclick="removeEditedSet(${i},${j})">×</button></div>`).join('')}<button class="secondary full top" onclick="addEditedSet(${i})">＋ Adicionar série</button></div>`).join('')}
 function addEditedSet(i){editingSession.exercises[i].sets=editingSession.exercises[i].sets||[];editingSession.exercises[i].sets.push({weight:'',reps:''});renderEditedSession()}
 function removeEditedSet(i,j){editingSession.exercises[i].sets.splice(j,1);renderEditedSession()}
-function removeEditedExercise(i){if(!confirm('Remover este exercício deste treino?'))return;editingSession.exercises.splice(i,1);renderEditedSession()}
-function addEditedExercise(){let n=prompt('Nome do exercício:');if(!n?.trim())return;editingSession.exercises.push({name:n.trim(),sets:[{weight:'',reps:''},{weight:'',reps:''},{weight:'',reps:''}]});renderEditedSession()}
-function cancelEditSession(){if(!confirm('Descartar as alterações não salvas?'))return;editingSession=null;showPage('routine')}
+async function removeEditedExercise(i){if(!await appConfirm('Remover exercício deste treino?',{confirmText:'Remover',tone:'danger'}))return;editingSession.exercises.splice(i,1);renderEditedSession()}
+async function addEditedExercise(){let n=await appPrompt('Adicionar exercício ao treino',{label:'Nome do exercício'});if(!n?.trim())return;editingSession.exercises.push({name:n.trim(),sets:[{weight:'',reps:''},{weight:'',reps:''},{weight:'',reps:''}]});renderEditedSession()}
+async function cancelEditSession(){if(!await appConfirm('Descartar alterações?',{message:'As alterações não salvas deste treino serão perdidas.',confirmText:'Descartar',tone:'danger'}))return;editingSession=null;showPage('routine')}
 function saveEditedSession(){
   if(!editingSession)return;
   const value=document.getElementById('editSessionDate').value;
@@ -487,7 +575,7 @@ function saveEditedSession(){
   editingSession.exercises=exercises;
   Object.assign(original,editingSession);saveDB();editingSession=null;renderRoutine();renderRoutines();toast('Treino atualizado');showPage('routine');
 }
-function viewSession(id){let s=db.sessions.find(x=>x.id===id);let lines=s.exercises.map(e=>'<div style="padding:12px 0;border-bottom:1px solid #e5e7eb"><b style="font-size:16px">'+esc(e.name)+'</b>'+(e.sets&&e.sets.length?e.sets.map((x,i)=>`<div style="display:flex;justify-content:space-between;padding:5px 0;color:#475569"><span>Série ${i+1}</span><b style="color:#111827">${formatDecimalInput(x.weight)} kg × ${x.reps} reps</b></div>`).join(''):'<div style="margin-top:7px;color:#b45309;font-size:13px">Não realizado — nenhuma série preenchida</div>')+'</div>').join('');let w=window.open('','_blank');if(w){w.document.write('<meta name="viewport" content="width=device-width"><title>Relatório do treino</title><body style="font:15px system-ui;background:#f3f5f8;color:#17202a;padding:18px"><main style="max-width:620px;margin:auto;background:white;border-radius:16px;padding:20px"><div style="color:#2867e8;font-size:12px;font-weight:700">RELATÓRIO DO TREINO</div>'+`<h2 style="margin:6px 0">${esc(s.routineName)}</h2><p style="color:#64748b;margin-top:0">${esc(stampLabel(s.startedAt))}</p><div style="background:#eef3ff;border-radius:10px;padding:10px;margin:14px 0">${s.exercises.filter(e=>e.sets?.length).length} de ${s.exercises.length} exercícios realizados</div>${lines}`+'</main></body>');w.document.close()}else alert(s.routineName+' — '+stampLabel(s.startedAt)+'\n'+s.exercises.map(e=>e.name+': '+(e.sets.length?e.sets.map(x=>formatDecimalInput(x.weight)+'kg x '+x.reps).join(', '):'Não realizado')).join('\n'))}
+async function viewSession(id){let s=db.sessions.find(x=>x.id===id);if(!s)return;let lines=s.exercises.map(e=>e.name+': '+(e.sets&&e.sets.length?e.sets.map(x=>formatDecimalInput(x.weight)+'kg x '+x.reps).join(', '):'Não realizado')).join('\n');let w=window.open('','_blank');if(w){let details=s.exercises.map(e=>'<div style="padding:12px 0;border-bottom:1px solid #e5e7eb"><b style="font-size:16px">'+esc(e.name)+'</b>'+(e.sets&&e.sets.length?e.sets.map((x,i)=>`<div style="display:flex;justify-content:space-between;padding:5px 0;color:#475569"><span>Série ${i+1}</span><b style="color:#111827">${formatDecimalInput(x.weight)} kg × ${x.reps} reps</b></div>`).join(''):'<div style="margin-top:7px;color:#b45309;font-size:13px">Não realizado — nenhuma série preenchida</div>')+'</div>').join('');w.document.write('<meta name="viewport" content="width=device-width"><title>Relatório do treino</title><body style="font:15px system-ui;background:#f3f5f8;color:#17202a;padding:18px"><main style="max-width:620px;margin:auto;background:white;border-radius:16px;padding:20px"><div style="color:#2867e8;font-size:12px;font-weight:700">RELATÓRIO DO TREINO</div>'+`<h2 style="margin:6px 0">${esc(s.routineName)}</h2><p style="color:#64748b;margin-top:0">${esc(stampLabel(s.startedAt))}</p><div style="background:#eef3ff;border-radius:10px;padding:10px;margin:14px 0">${s.exercises.filter(e=>e.sets?.length).length} de ${s.exercises.length} exercícios realizados</div>${details}`+'</main></body>');w.document.close()}else await appAlert('Relatório do treino',s.routineName+' — '+stampLabel(s.startedAt)+'\n'+lines+'\n\nPermita pop-ups para abrir o relatório em outra aba.')}
 /* Indicadores e análise de desempenho */
 function renderAnalysis(){let now=new Date(),cut=new Date(now);cut.setDate(cut.getDate()-29);let recent=db.sessions.filter(s=>new Date(s.startedAt)>=cut);let activeDays=new Set(recent.map(s=>localDate(new Date(s.startedAt)))).size;let volume=recent.reduce((a,s)=>a+s.exercises.reduce((b,e)=>b+(e.sets||[]).reduce((c,z)=>c+(Number(z.weight)||0)*(Number(z.reps)||0),0),0),0);let totalSets=recent.reduce((a,s)=>a+s.exercises.reduce((b,e)=>b+(e.sets||[]).length,0),0);document.getElementById('analysisMetrics').innerHTML=`<div class="metric"><strong>${recent.length}</strong><span>Treinos · 30 dias</span></div><div class="metric"><strong>${activeDays}</strong><span>Dias ativos</span></div><div class="metric"><strong>${totalSets}</strong><span>Séries registradas</span></div><div class="metric"><strong>${Math.round(volume).toLocaleString('pt-BR')}</strong><span>Volume (kg × reps)</span></div>`;let weeks=[];for(let i=7;i>=0;i--){let end=new Date();end.setHours(23,59,59,999);end.setDate(end.getDate()-i*7);let start=new Date(end);start.setDate(start.getDate()-6);let ss=db.sessions.filter(s=>new Date(s.startedAt)>=start&&new Date(s.startedAt)<=end);let v=ss.reduce((a,s)=>a+s.exercises.reduce((b,e)=>b+(e.sets||[]).reduce((c,z)=>c+(Number(z.weight)||0)*(Number(z.reps)||0),0),0),0);weeks.push({label:start.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),value:v})}let max=Math.max(1,...weeks.map(w=>w.value));document.getElementById('weeklyVolume').innerHTML=`<div style="display:flex;align-items:end;gap:6px;height:150px">${weeks.map(w=>`<div style="flex:1;text-align:center"><div title="${Math.round(w.value)} kg × reps" style="height:${Math.max(3,w.value/max*112)}px;background:var(--accent);border-radius:6px 6px 0 0"></div><div class="muted" style="font-size:10px;margin-top:5px">${w.label}</div></div>`).join('')}</div>`;let byRoutine=db.routines.map(r=>({name:r.name,count:db.sessions.filter(s=>s.routineId===r.id&&new Date(s.startedAt)>=cut).length})).sort((a,b)=>b.count-a.count);document.getElementById('routineAnalysis').innerHTML=byRoutine.length?byRoutine.map(r=>`<div class="item row"><span class="grow">${esc(r.name)}</span><b>${r.count} treino(s)</b></div>`).join(''):'<div class="empty">Sem fichas cadastradas.</div>';let counts={};recent.forEach(s=>s.exercises.forEach(e=>{if(e.sets?.length)counts[e.name]=(counts[e.name]||0)+1}));let top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);document.getElementById('exerciseAnalysis').innerHTML=top.length?top.map(([n,c])=>`<div class="item row"><span class="grow">${esc(n)}</span><b>${c} treino(s)</b></div>`).join(''):'<div class="empty">Ainda não há exercícios registrados nos últimos 30 dias.</div>';renderAnalysisExerciseOptions();drawExerciseChart();}
 /* Atividades físicas, backup e restauração */
@@ -523,13 +611,13 @@ function addActivityCatalogItem(){
   toast('Atividade adicionada ao catálogo');
   input.focus();
 }
-function editActivityCatalogItem(id){
+async function editActivityCatalogItem(id){
   const item=db.activityCatalog.find(entry=>String(entry.id)===String(id));
   if(!item)return;
-  const nextName=prompt('Nome da atividade:',item.name);
+  const nextName=await appPrompt('Editar atividade',{label:'Nome da atividade',value:item.name});
   if(nextName===null)return;
   const name=nextName.trim();
-  if(!name){alert('O nome não pode ficar vazio.');return}
+  if(!name){await appAlert('Nome inválido','O nome da atividade não pode ficar vazio.');return}
   if(db.activityCatalog.some(entry=>String(entry.id)!==String(id)&&exerciseKey(entry.name)===exerciseKey(name))){
     toast('Já existe uma atividade com esse nome');
     return;
@@ -546,15 +634,15 @@ function editActivityCatalogItem(id){
   renderActivityHistory();
   toast('Atividade atualizada no catálogo e no histórico');
 }
-function deleteActivityCatalogItem(id){
+async function deleteActivityCatalogItem(id){
   const item=db.activityCatalog.find(entry=>String(entry.id)===String(id));
   if(!item)return;
   const uses=db.activities.filter(activity=>exerciseKey(activity.type)===exerciseKey(item.name)).length;
   if(uses){
-    alert('Esta atividade aparece em '+uses+' registro(s) do histórico. O catálogo não pode removê-la enquanto esses registros existirem.');
+    await appAlert('Atividade em uso','Esta atividade aparece em '+uses+' registro(s) do histórico. O catálogo não pode removê-la enquanto esses registros existirem.');
     return;
   }
-  if(!confirm('Excluir '+item.name+' do catálogo?'))return;
+  if(!await appConfirm('Excluir atividade do catálogo?',{message:'Excluir '+item.name+' do catálogo?',confirmText:'Excluir',tone:'danger'}))return;
   db.activityCatalog=db.activityCatalog.filter(entry=>String(entry.id)!==String(id));
   saveDB();
   renderActivityCatalog();
@@ -636,7 +724,7 @@ function editActivity(id){
   document.getElementById('activityFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
 }
 function cancelActivityEdit(){resetActivityForm()}
-function deleteActivity(id){if(!confirm('Excluir esta atividade do histórico?'))return;db.activities=db.activities.filter(a=>a.id!==id);saveDB();renderActivityHistory();renderTrainingDays();if(editingActivityId===id)resetActivityForm();toast('Atividade excluída')}
+async function deleteActivity(id){if(!await appConfirm('Excluir atividade do histórico?',{confirmText:'Excluir',tone:'danger'}))return;db.activities=db.activities.filter(a=>a.id!==id);saveDB();renderActivityHistory();renderTrainingDays();if(editingActivityId===id)resetActivityForm();toast('Atividade excluída')}
 function renderActivityHistory(){let list=[...(db.activities||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);document.getElementById('activityCount').textContent=list.length+' atividade(s)';document.getElementById('activityHistory').innerHTML=list.length?list.map(a=>`<div class="item"><div class="row"><b class="grow">${esc(a.type)}</b><span class="pill">${a.duration} min</span></div><div class="dateMeta">${esc(dateLabel(a.date))}${a.distance!==null&&a.distance!==undefined?' · '+a.distance+' km':''}${a.calories!==null&&a.calories!==undefined?' · '+a.calories+' kcal':''}</div>${a.notes?`<div class="note">${esc(a.notes)}</div>`:''}<div class="row top"><button class="secondary grow" onclick="editActivity(${a.id})">Editar</button><button class="danger" onclick="deleteActivity(${a.id})">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhuma atividade registrada ainda.</div>'}
 function exportBackup(){let payload={app:'Meu Treino',version:3,exportedAt:new Date().toISOString(),data:db};let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='meu-treino-backup-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);localStorage.setItem(BACKUP_LAST_KEY,String(Date.now()));renderBackupReminder();toast('Backup exportado')}
 function renderBackupReminder(){let box=document.getElementById('backupReminder');if(!box)return;let last=Number(localStorage.getItem(BACKUP_LAST_KEY)||0),since=Number(localStorage.getItem(BACKUP_START_KEY)||Date.now()),reference=last||since,days=Math.floor((Date.now()-reference)/86400000);if(days<7){box.classList.add('hidden');return}box.classList.remove('hidden');let title=document.getElementById('backupReminderTitle'),badge=document.getElementById('backupReminderBadge'),message=document.getElementById('backupReminderText');if(days>=30){title.textContent='Está na hora de fazer um backup';badge.textContent='Atenção';badge.style.color='var(--danger)';box.style.borderColor='var(--danger)'}else{title.textContent='Lembrete de backup';badge.textContent='Recomendado';badge.style.color='var(--accent)';box.style.borderColor='var(--line)'}message.textContent=last?'Seu último backup foi há '+days+' dias. Exporte uma cópia para proteger seu histórico.':'Você ainda não fez um backup e já usa o app há '+days+' dias. Exporte uma cópia para proteger seus dados.'}
@@ -700,10 +788,10 @@ function importBackup(ev){
   let file=ev.target.files?.[0];
   if(!file)return;
   let reader=new FileReader();
-  reader.onload=()=>{
+  reader.onload=async()=>{
     try{
       let obj=JSON.parse(reader.result),importedData=normalizeImportedBackup(obj?.data||obj);
-      if(!confirm('Restaurar este backup substituirá os dados atuais. Deseja continuar?'))return;
+      if(!await appConfirm('Restaurar backup?',{message:'Restaurar este backup substituirá os dados atuais. Deseja continuar?',confirmText:'Restaurar',tone:'danger'}))return;
       currentRoutine=null;
       workout=null;
       clearWorkoutDraft();
@@ -719,17 +807,17 @@ function importBackup(ev){
       renderBackupReminder();
       toast('Backup restaurado');
     }catch(e){
-      alert('Não foi possível restaurar: arquivo inválido ou incompatível.');
+      await appAlert('Falha ao restaurar backup','Não foi possível restaurar: arquivo inválido ou incompatível.');
     }
   };
-  reader.onerror=()=>alert('Não foi possível ler o arquivo de backup.');
+  reader.onerror=()=>{void appAlert('Falha ao ler arquivo','Não foi possível ler o arquivo de backup.')};
   reader.readAsText(file);
   ev.target.value='';
 }
 /* Controle de peso */
 function setToday(){document.getElementById('weightDate').value=localDate();loadWeightDate()}
 function loadWeightDate(){let d=document.getElementById('weightDate').value;document.getElementById('weightValue').value=db.weights[d]===undefined?'':formatDecimalInput(db.weights[d])}
-function saveWeight(){let d=document.getElementById('weightDate').value,v=document.getElementById('weightValue').value;if(!d){toast('Escolha uma data');return}if(v===''){if(db.weights[d]!==undefined&&confirm('Apagar o registro desta data?'))delete db.weights[d];else return}else{let n=parseDecimalInput(v);if(!Number.isFinite(n)||n<=0){toast('Informe um peso válido');return}db.weights[d]=n}saveDB();renderWeight();drawChart('dashboardWeightChart');toast('Peso salvo')}
+async function saveWeight(){let d=document.getElementById('weightDate').value,v=document.getElementById('weightValue').value;if(!d){toast('Escolha uma data');return}if(v===''){if(db.weights[d]!==undefined&&await appConfirm('Apagar registro de peso?',{message:'O registro desta data será removido.',confirmText:'Apagar',tone:'danger'}))delete db.weights[d];else return}else{let n=parseDecimalInput(v);if(!Number.isFinite(n)||n<=0){toast('Informe um peso válido');return}db.weights[d]=n}saveDB();renderWeight();drawChart('dashboardWeightChart');toast('Peso salvo')}
 function renderWeight(){let date=document.getElementById('weightDate');if(!date.value)date.value=localDate();loadWeightDate();let list=Object.entries(db.weights).sort((a,b)=>b[0].localeCompare(a[0]));document.getElementById('weightList').innerHTML=list.length?list.map(([d,v])=>`<div class="item row"><div class="grow"><b>${v.toLocaleString('pt-BR')} kg</b><div class="dateMeta">${esc(dateLabel(d))}</div></div><button class="secondary" onclick="editWeight('${d}')">Editar</button></div>`).join(''):'<div class="empty">Nenhum peso registrado.</div>';drawChart()}
 function editWeight(d){document.getElementById('weightDate').value=d;loadWeightDate();window.scrollTo({top:0,behavior:'smooth'})}
 function drawChart(containerId='weightChart'){let end=new Date();end.setHours(12,0,0,0);let days=[];for(let i=29;i>=0;i--){let d=new Date(end);d.setDate(d.getDate()-i);days.push(localDate(d))}let vals=[],last=null;days.forEach(d=>{if(db.weights[d]!==undefined)last=Number(db.weights[d]);vals.push({date:d,value:last,recorded:db.weights[d]!==undefined})});let known=vals.filter(x=>x.value!==null);let box=document.getElementById(containerId);if(!known.length){box.innerHTML='<div class="empty">Registre seu primeiro peso para visualizar o gráfico.</div>';return}let min=Math.min(...known.map(x=>x.value)),max=Math.max(...known.map(x=>x.value));let pad=Math.max((max-min)*.2,.8);min-=pad;max+=pad;let W=620,H=230,L=48,R=14,T=18,B=35;let x=i=>L+i*(W-L-R)/(days.length-1),y=v=>T+(max-v)*(H-T-B)/(max-min);let points=vals.map((v,i)=>v.value===null?null:[x(i),y(v.value)]);let path=points.map((p,i)=>p?(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1):'').filter(Boolean).join(' ');let circles=vals.map((v,i)=>v.value===null?'':`<circle cx="${x(i)}" cy="${y(v.value)}" r="${v.recorded?4.5:4}" fill="${v.recorded?'var(--accent)':'var(--panel)'}" stroke="var(--accent)" stroke-width="2"><title>${dateLabel(v.date)}: ${v.recorded?formatDecimalInput(v.value)+' kg':'sem registro; repetido valor anterior '+formatDecimalInput(v.value)+' kg'}</title></circle>`).join('');let ticks=[min,(min+max)/2,max];let grid=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end" fill="var(--muted)" font-size="11">${formatDecimalInput(v.toFixed(1))}</text>`).join('');let labels=[{i:0,t:days[0].slice(8)+'/'+days[0].slice(5,7)},{i:14,t:days[14].slice(8)+'/'+days[14].slice(5,7)},{i:29,t:days[29].slice(8)+'/'+days[29].slice(5,7)}].map(a=>`<text x="${x(a.i)}" y="${H-9}" text-anchor="middle" fill="var(--muted)" font-size="11">${a.t}</text>`).join('');box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de evolução do peso">${grid}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${circles}${labels}</svg>`}

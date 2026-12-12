@@ -1,5 +1,29 @@
 const { test, expect } = require('@playwright/test');
 
+
+async function submitAppPrompt(page, value) {
+  const dialog = page.locator('#appDialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveClass(/appActionDialog/);
+  await dialog.locator('#appDialogInput').fill(value);
+  await dialog.locator('#appDialogConfirm').click();
+}
+
+async function confirmAppDialog(page) {
+  const dialog = page.locator('#appDialog');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('#appDialogConfirm').click();
+}
+
+async function preserveSavedWorkoutDraft(page) {
+  const dialog = page.locator('#appDialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Deseja continuar de onde parou?');
+  await dialog.getByRole('button', { name: 'Agora não' }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Manter rascunho' }).click();
+}
+
 test.beforeEach(async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -46,31 +70,59 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=41');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=41', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=42');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=42', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=41',
+      src: 'assets/img/meu-treino-logo.svg?v=42',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=41', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=42', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
 
+
+test('usa diálogos internos no lugar de prompt, confirm e alert do navegador', async ({ page }) => {
+  const nativeDialogs = [];
+  page.on('dialog', async dialog => {
+    nativeDialogs.push({ type: dialog.type(), message: dialog.message() });
+    await dialog.dismiss();
+  });
+
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.getByRole('button', { name: /Criar ficha/ }).click();
+  const promptDialog = page.locator('#appDialog');
+  await expect(promptDialog).toBeVisible();
+  await expect(promptDialog).toHaveClass(/appActionDialog/);
+  await expect(promptDialog).toContainText('Nome da ficha');
+  await expect(promptDialog.getByRole('heading', { name: 'Criar ficha' })).toBeVisible();
+  await promptDialog.locator('#appDialogInput').fill('Ficha Modal');
+  await promptDialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.locator('#routines')).not.toContainText('Ficha Modal');
+
+  await page.getByRole('button', { name: /Criar ficha/ }).click();
+  await submitAppPrompt(page, 'Ficha Modal');
+  await expect(page.locator('#routineTitle')).toHaveText('Ficha Modal');
+
+  const source = await (await page.request.get(new URL('./assets/js/app.js?v=42', page.url()).toString())).text();
+  expect(source).not.toMatch(/\b(?:prompt|confirm|alert)\s*\(/);
+  expect(nativeDialogs).toEqual([]);
+});
+
 test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) => {
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  page.once('dialog', dialog => dialog.accept('Ficha Playwright'));
   await page.getByRole('button', { name: /Criar ficha/ }).click();
+  await submitAppPrompt(page, 'Ficha Playwright');
   await expect(page.getByRole('heading', { name: 'Ficha Playwright' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Gerenciar catálogo' }).click();
-  page.once('dialog', dialog => dialog.accept('Exercício Playwright'));
   await page.getByRole('button', { name: /Cadastrar exercício/ }).click();
+  await submitAppPrompt(page, 'Exercício Playwright');
   await expect(page.locator('#catalogList').getByText('Exercício Playwright')).toBeVisible();
 
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
@@ -128,7 +180,6 @@ test('mostra a contagem do catálogo imediatamente após abrir o app', async ({ 
 test('restaura backup antigo e reconstrói o catálogo de exercícios', async ({ page }) => {
   await page.locator('#settingsBtn').click();
   await expect(page.locator('#page-settings')).toBeVisible();
-  page.once('dialog', dialog => dialog.accept());
   const legacyBackup = {
     routines: [{
       id: 101,
@@ -143,6 +194,7 @@ test('restaura backup antigo e reconstrói o catálogo de exercícios', async ({
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(legacyBackup))
   });
+  await confirmAppDialog(page);
 
   await expect(page.locator('#catalogCount')).toHaveText('1');
   await expect(page.locator('#routines')).toContainText('Ficha antiga');
@@ -356,13 +408,16 @@ test('excluir atividade do catálogo funciona com ID da interface e preserva reg
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
 
   const unusedRow = page.locator('#activityCatalogList [data-activity-catalog-id="7002"]');
-  page.once('dialog', dialog => dialog.accept());
   await unusedRow.getByRole('button', { name: 'Excluir' }).click();
+  await confirmAppDialog(page);
   await expect(page.locator('#activityCatalogList')).not.toContainText('Escalada indoor');
 
   const usedRow = page.locator('#activityCatalogList [data-activity-catalog-id="7001"]');
-  page.once('dialog', dialog => dialog.accept());
   await usedRow.getByRole('button', { name: 'Excluir' }).click();
+  const usageAlert = page.locator('#appDialog');
+  await expect(usageAlert).toBeVisible();
+  await expect(usageAlert).toContainText('aparece em 1 registro(s)');
+  await usageAlert.getByRole('button', { name: 'Entendi' }).click();
   await expect(page.locator('#activityCatalogList')).toContainText('Patins');
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
@@ -381,9 +436,9 @@ test('renomear modalidade preserva histórico e não recria o nome antigo ao rec
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
-  page.once('dialog', dialog => dialog.accept('Corrida leve'));
   const runningRow = page.locator('#activityCatalogList .item').filter({ hasText: 'Corrida' }).first();
   await runningRow.getByRole('button', { name: 'Editar' }).click();
+  await submitAppPrompt(page, 'Corrida leve');
   let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.activities[0]).toMatchObject({ type: 'Corrida leve', duration: 25, distance: 3, calories: 200, notes: 'Leve' });
   await page.reload();
@@ -698,8 +753,8 @@ test('atalho do treino em andamento aparece no topo da capa e em Exercícios', a
       refMode: 'exercise'
     }));
   }, { startedAt });
-  page.on('dialog', dialog => dialog.dismiss());
   await page.reload();
+  await preserveSavedWorkoutDraft(page);
 
   const coverShortcut = page.locator('#activeWorkoutShortcut');
   await expect(coverShortcut).toBeVisible();
@@ -755,8 +810,8 @@ test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', asyn
       refMode: 'exercise'
     }));
   }, { startedAt });
-  page.on('dialog', dialog => dialog.dismiss());
   await page.reload();
+  await preserveSavedWorkoutDraft(page);
 
   const shortcut = page.locator('#activeWorkoutShortcut');
   await expect(shortcut).toBeVisible();

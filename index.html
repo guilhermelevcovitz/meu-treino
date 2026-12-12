@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=41"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=41" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=41"></head>
+<meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=42"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=42" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
+<link rel="stylesheet" href="./assets/css/app.css?v=42"></head>
 <body>
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
@@ -139,4 +139,19 @@
   </button>
 </nav>
 <dialog id="cancelWorkoutDialog" class="workoutPickerDialog workoutReplaceDialog" aria-labelledby="cancelWorkoutTitle"><div class="workoutPickerHeader"><div><h2 id="cancelWorkoutTitle">Cancelar treino?</h2><p>O rascunho deste treino será descartado e não entrará no histórico.</p></div></div><div class="replaceWorkoutActions"><button class="secondary" type="button" onclick="closeCancelWorkoutDialog()">Continuar treino</button><button class="danger" type="button" onclick="confirmCancelWorkout()">Confirmar cancelamento</button></div></dialog>
-<script src="./assets/js/app.js?v=41" defer></script></body></html>
+<dialog id="appDialog" class="workoutPickerDialog appActionDialog" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
+  <div class="workoutPickerHeader">
+    <div>
+      <h2 id="appDialogTitle">Meu Treino</h2>
+      <p id="appDialogMessage" class="appDialogMessage hidden"></p>
+    </div>
+  </div>
+  <form id="appDialogForm" class="appDialogForm" novalidate>
+    <div id="appDialogField" class="appDialogField hidden"></div>
+    <div class="appDialogActions">
+      <button id="appDialogCancel" class="secondary" type="button">Cancelar</button>
+      <button id="appDialogConfirm" type="submit">Confirmar</button>
+    </div>
+  </form>
+</dialog>
+<script src="./assets/js/app.js?v=42" defer></script></body></html>
