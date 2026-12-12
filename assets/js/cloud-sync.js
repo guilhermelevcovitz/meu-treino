@@ -18,7 +18,7 @@
   let currentUser = null;
   let currentRevision = null;
   let cloudReady = false;
-  let cloudStatus = 'Verificando conexão com a nuvem…';
+  let cloudStatus = '';
   let statusKind = 'info';
   let conflictRemote = null;
   let syncTimer = null;
@@ -117,6 +117,7 @@
       if (!status) return;
       status.textContent = cloudStatus;
       status.dataset.state = statusKind;
+      status.classList.toggle('hidden', !cloudStatus);
     });
     if (authForm) authForm.classList.toggle('hidden', Boolean(currentUser));
     if (signedIn) signedIn.classList.toggle('hidden', !currentUser);
@@ -641,7 +642,7 @@
     renderRestoredData();
     signUpMode = false;
     if (typeof showPage === 'function') showPage('login');
-    setStatus('Você saiu da conta. Entre novamente para acessar seus treinos.', 'info');
+    setStatus('', 'info');
   }
 
   async function retryConnection() {
@@ -715,7 +716,7 @@
       if (data.session?.user) await activateUser(data.session.user);
       else {
         if (typeof showPage === 'function') showPage('login');
-        setStatus('Entre na sua conta para acessar seus treinos.', 'info');
+        setStatus('', 'info');
       }
     } catch (error) {
       const cachedUser = cachedSessionUser();
