@@ -1219,13 +1219,6 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 .cloudAccountHeading {
   align-items:center;
 }
-.cloudStatusDot {
-  width:10px;
-  height:10px;
-  flex:0 0 10px;
-  border-radius:50%;
-  background:var(--muted);
-}
 .cloudAccountStatus {
   padding:10px 12px;
   border:1px solid var(--line);

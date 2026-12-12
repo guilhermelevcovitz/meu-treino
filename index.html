@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=48"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=48" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=48"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=49"></head>
 <body class="auth-pending">
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
@@ -79,7 +79,7 @@
 </section>
 <section id="page-settings" class="hidden"><h2 class="pageTitle">Configurações</h2>
 <div class="panel cloudAccountPanel" id="cloudAccountPanel">
-  <div class="row cloudAccountHeading"><div class="grow"><b>Conta e sincronização</b><div class="muted small top">Acesse seus treinos em outros dispositivos com a mesma conta.</div></div><span class="cloudStatusDot" aria-hidden="true"></span></div>
+  <div class="row cloudAccountHeading"><div class="grow"><b>Conta e sincronização</b><div class="muted small top">Acesse seus treinos em outros dispositivos com a mesma conta.</div></div></div>
   <div id="cloudAccountStatus" class="cloudAccountStatus top" role="status" aria-live="polite">Verificando conexão com a nuvem…</div>
   <div id="cloudSignedIn" class="hidden top">
     <div class="muted small">Conectado como</div>
@@ -95,7 +95,7 @@
   <div class="muted small top">Seus dados são salvos neste aparelho e sincronizados automaticamente quando há conexão com a internet. O treino em andamento permanece neste aparelho.</div>
 </div>
 <details class="panel backupDetails">
-  <summary>Segurança dos dados (opcional)</summary>
+  <summary>Backup</summary>
   <div class="muted small top">Baixe uma cópia independente para guardar ou restaure uma cópia anterior. A sincronização com a nuvem não substitui este arquivo.</div>
   <div class="row top backupActions">
     <button type="button" class="secondary grow" onclick="exportBackup()">Baixar cópia de segurança</button>
@@ -229,4 +229,4 @@
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" defer></script>
 <script src="./assets/js/app.js?v=48" defer></script>
-<script src="./assets/js/cloud-sync.js?v=4" defer></script></body></html>
+<script src="./assets/js/cloud-sync.js?v=5" defer></script></body></html>
