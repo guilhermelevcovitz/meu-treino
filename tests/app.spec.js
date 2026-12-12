@@ -89,7 +89,10 @@ test('dia sem registros também abre resumo vazio e datas futuras não são clic
   await emptyDay.click();
   await expect(page.locator('#daySummaryDialog')).toContainText('Nenhuma atividade registrada neste dia.');
   await page.locator('#daySummaryDialog').getByRole('button', { name: 'Fechar', exact: true }).click();
-  await expect(page.locator('#trainingDays .dayCell.future')).toBeDisabled();
+  const futureCells = page.locator('#trainingDays .dayCell.future');
+  const expectedFutureDays = 6 - new Date().getDay();
+  await expect(futureCells).toHaveCount(expectedFutureDays);
+  if (expectedFutureDays > 0) await expect(futureCells.first()).toBeDisabled();
 });
 
 test('carrega a tela inicial e navega entre as áreas principais', async ({ page }) => {
