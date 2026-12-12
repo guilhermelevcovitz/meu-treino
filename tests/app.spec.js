@@ -984,6 +984,99 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
   expect(state.row.payload.sessions[0].exercises[0].sets[0]).toEqual({ weight: 20, reps: 10 });
 });
 
+test('recupera dados locais na nuvem automaticamente sem confirmação de primeiro envio', async ({ page }) => {
+  const userId = '6d77e7e1-5c1a-47a0-8c9d-8d2d33445566';
+  const startedAt = '2026-12-10T22:00:00.000Z';
+  const payload = {
+    routines: [{ id: 1101, name: 'Ficha local', archived: false, exercises: [{ id: 1102, name: 'Supino' }] }],
+    sessions: [{ id: 1103, routineId: 1101, routineName: 'Ficha local', startedAt, exercises: [{ exerciseId: 1102, name: 'Supino', sets: [{ weight: 30, reps: 8 }] }] }],
+    activities: [],
+    activityCatalog: [],
+    exercises: [{ id: 1102, name: 'Supino', notes: '' }],
+    weights: { '2026-12-10': 75 }
+  };
+
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `
+      (() => {
+        const clone = value => JSON.parse(JSON.stringify(value));
+        const state = { row: null, insertions: [] };
+        window.__cloudRecoveryMock = state;
+        window.supabase = {
+          createClient() {
+            return {
+              auth: {
+                onAuthStateChange() {},
+                async getSession() {
+                  return { data: { session: { user: { id: ${JSON.stringify(userId)} } } }, error: null };
+                }
+              },
+              from() {
+                return {
+                  select() {
+                    const query = {
+                      eq() { return query; },
+                      async maybeSingle() { return { data: clone(state.row), error: null }; }
+                    };
+                    return query;
+                  },
+                  insert(values) {
+                    const query = {
+                      select() { return query; },
+                      async single() {
+                        state.insertions.push(clone(values));
+                        state.row = {
+                          ...clone(values),
+                          revision: 1,
+                          updated_at: '2026-12-12T00:00:00.000Z'
+                        };
+                        return {
+                          data: {
+                            user_id: state.row.user_id,
+                            payload: clone(state.row.payload),
+                            revision: state.row.revision,
+                            updated_at: state.row.updated_at
+                          },
+                          error: null
+                        };
+                      }
+                    };
+                    return query;
+                  }
+                };
+              }
+            };
+          }
+        };
+      })();
+    `
+  }));
+
+  await page.evaluate(({ userId, payload }) => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(payload));
+  }, { userId, payload });
+
+  await page.reload();
+  await page.waitForFunction(() => window.MeutreinoCloud?.status?.includes('Dados locais recuperados na nuvem'));
+
+  const state = await page.evaluate(() => window.__cloudRecoveryMock);
+  expect(state.insertions).toHaveLength(1);
+  expect(state.row.user_id).toBe(userId);
+  expect(state.row.revision).toBe(1);
+  expect(state.row.payload.sessions[0].date).toBe(startedAt);
+  expect(state.row.payload.sessions[0].exercises[0].sets[0]).toEqual({ weight: 30, reps: 8 });
+  expect(state.row.payload.weights['2026-12-10']).toBe(75);
+
+  const safetyBackup = await page.evaluate(id => JSON.parse(localStorage.getItem('meuTreinoCloudSafetyBackupV1:' + id)), userId);
+  expect(safetyBackup.data.sessions[0].id).toBe(1103);
+  expect(safetyBackup.data.weights['2026-12-10']).toBe(75);
+  await expect(page.locator('#appDialog[open]')).toHaveCount(0);
+});
+
 test('cadastro permite visualizar senhas e exige confirmação idêntica antes de enviar', async ({ page }) => {
   await page.locator('#settingsBtn').click();
   const panel = page.locator('#cloudAccountPanel');
