@@ -115,9 +115,12 @@
     statusIds.forEach(id => {
       const status = document.getElementById(id);
       if (!status) return;
-      status.textContent = cloudStatus;
+      const displayStatus = id === 'cloudAccountStatus' && currentUser && statusKind === 'success'
+        ? 'Sincronização automática ativa'
+        : cloudStatus;
+      status.textContent = displayStatus;
       status.dataset.state = statusKind;
-      status.classList.toggle('hidden', !cloudStatus);
+      status.classList.toggle('hidden', !displayStatus);
     });
     if (authForm) authForm.classList.toggle('hidden', Boolean(currentUser));
     if (signedIn) signedIn.classList.toggle('hidden', !currentUser);
