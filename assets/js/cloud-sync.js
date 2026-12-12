@@ -543,8 +543,13 @@
   }
 
   async function signIn() {
+    if (signUpMode) {
+      signUpMode = false;
+      renderPanel();
+      setStatus('Entre com sua conta usando seu e-mail e senha.', 'info');
+      return;
+    }
     if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
-    signUpMode = false;
     renderPanel();
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
