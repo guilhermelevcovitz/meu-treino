@@ -246,14 +246,6 @@
     return true;
   }
 
-  function showInitialCloudUploadPrompt(payload) {
-    return appConfirm('Enviar dados locais para a nuvem?', {
-      message: 'Encontramos dados salvos neste aparelho: ' + summary(payload) + '. Uma cópia será enviada para a conta autenticada. Os dados locais e o backup original serão preservados.',
-      confirmText: 'Enviar para a nuvem',
-      cancelText: 'Agora não'
-    });
-  }
-
   async function loadRemoteIntoDevice(remote, localPayload = null) {
     if (localPayload && hasRecords(localPayload) && !sameData(localPayload, remote.payload)) {
       storeSafetyBackup(localPayload);
@@ -329,18 +321,13 @@
         const pending = localStorage.getItem(pendingKey(user.id)) === '1';
 
         if (!remote) {
-          if (hasRecords(db)) {
-            const confirmed = await showInitialCloudUploadPrompt(db);
-            if (!confirmed) {
-              setStatus('Dados locais preservados. O envio inicial para a nuvem ainda não foi autorizado.', 'warning');
-              return;
-            }
-            storeSafetyBackup(db);
-            const inserted = await insertRemote(db);
-            if (inserted) setStatus('Envio inicial concluído. ' + summary(db), 'success');
-            return;
+          const hasLocalRecords = hasRecords(db);
+          if (hasLocalRecords) storeSafetyBackup(db);
+
+          const inserted = await insertRemote(db);
+          if (inserted && hasLocalRecords) {
+            setStatus('Dados locais recuperados na nuvem. ' + summary(db), 'success');
           }
-          await insertRemote(db);
           return;
         }
 
