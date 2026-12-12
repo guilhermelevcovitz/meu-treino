@@ -41,7 +41,7 @@ test.beforeEach(async ({ page }) => {
 
 
 
-test('configurações usam ícone de engrenagem padrão e oferecem retorno ao menu', async ({ page }) => {
+test('configurações mantêm o ícone de engrenagem e não exibem botão extra de retorno', async ({ page }) => {
   const settingsButton = page.locator('#settingsBtn');
   await expect(settingsButton).toBeVisible();
   const gear = settingsButton.locator('svg');
@@ -51,9 +51,8 @@ test('configurações usam ícone de engrenagem padrão e oferecem retorno ao me
 
   await settingsButton.click();
   await expect(page.locator('#page-settings')).toBeVisible();
-  const backButton = page.locator('#page-settings').getByRole('button', { name: 'Voltar ao menu' });
-  await expect(backButton).toBeVisible();
-  await backButton.click();
+  await expect(page.locator('#page-settings').getByRole('button', { name: 'Voltar ao menu' })).toHaveCount(0);
+  await page.locator('#tab-home').click();
   await expect(page.locator('#page-home')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
   await expect(page.locator('#page-settings')).toBeHidden();
@@ -83,6 +82,29 @@ test('tocar em um dia do calendário abre resumo das sessões e atividades sem n
   await expect.poll(() => page.evaluate(() => window.length)).toBe(popupCountBefore);
   await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(dialog).not.toBeVisible();
+});
+
+test('preenche date em sessões antigas usando startedAt e preserva os demais dados', async ({ page }) => {
+  const startedAt = '2026-12-10T22:00:00.000Z';
+  const legacyDate = '2026-12-09T18:30:00.000Z';
+  await page.evaluate(({ startedAt, legacyDate }) => {
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [{ id: 901, name: 'Ficha legada', archived: false, exercises: [{ id: 902, name: 'Supino' }] }],
+      sessions: [
+        { id: 903, routineId: 901, routineName: 'Ficha legada', startedAt, exercises: [{ exerciseId: 902, name: 'Supino', sets: [{ weight: 20, reps: 10 }] }] },
+        { id: 904, routineId: 901, routineName: 'Ficha legada', date: legacyDate, exercises: [{ exerciseId: 902, name: 'Supino', sets: [{ weight: 25, reps: 8 }] }] }
+      ],
+      activities: [], exercises: [{ id: 902, name: 'Supino', notes: '' }], weights: {}
+    }));
+  }, { startedAt, legacyDate });
+  await page.reload();
+
+  const sessions = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')).sessions);
+  expect(sessions[0].date).toBe(startedAt);
+  expect(sessions[1].startedAt).toBe(legacyDate);
+  expect(sessions[1].date).toBe(legacyDate);
+  expect(sessions[0].exercises[0].sets[0]).toEqual({ weight: 20, reps: 10 });
+  expect(sessions[1].exercises[0].sets[0]).toEqual({ weight: 25, reps: 8 });
 });
 
 test('dia sem registros também abre resumo vazio e datas futuras não são clicáveis', async ({ page }) => {
@@ -785,6 +807,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
 
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   const createdSession = stored.sessions.find(session => session.id !== 3);
+  expect(createdSession.date).toBe(createdSession.startedAt);
   expect(createdSession.exercises[0].sets.map(set => set.weight)).toEqual([22.5, 30.75]);
   await page.locator('#routineHistory').getByRole('button', { name: 'Editar' }).first().click();
   await page.getByLabel('Carga em kg').nth(0).fill('24,75');
@@ -871,6 +894,94 @@ test('configurações oferecem conta e sincronização sem afetar backup ou dado
   expect(stored.activities[0].id).toBe(504);
   expect(stored.exercises[0].id).toBe(502);
   expect(stored.weights['2026-12-11']).toBe(72.5);
+});
+
+test('corrige no Supabase sessões antigas sem date sem criar conflito de sincronização', async ({ page }) => {
+  const userId = '6d77e7e1-5c1a-47a0-8c9d-8d2d33445566';
+  const startedAt = '2026-12-10T22:00:00.000Z';
+  const payload = {
+    routines: [{ id: 1001, name: 'Ficha sincronizada', archived: false, exercises: [{ id: 1002, name: 'Supino' }] }],
+    sessions: [{ id: 1003, routineId: 1001, routineName: 'Ficha sincronizada', startedAt, exercises: [{ exerciseId: 1002, name: 'Supino', sets: [{ weight: 20, reps: 10 }] }] }],
+    activities: [],
+    activityCatalog: [{ id: 1004, name: 'Caminhada', createdAt: '2026-12-01T00:00:00.000Z' }],
+    exercises: [{ id: 1002, name: 'Supino', notes: '', createdAt: '2026-12-01T00:00:00.000Z' }],
+    weights: {}
+  };
+  const remoteRow = {
+    user_id: userId,
+    payload,
+    format_version: 1,
+    revision: 1,
+    updated_at: '2026-12-11T00:00:00.000Z'
+  };
+
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `
+      (() => {
+        const clone = value => JSON.parse(JSON.stringify(value));
+        const state = { row: ${JSON.stringify(remoteRow)}, updates: [] };
+        window.__cloudSyncMock = state;
+        window.supabase = {
+          createClient() {
+            return {
+              auth: {
+                onAuthStateChange() {},
+                async getSession() {
+                  return { data: { session: { user: { id: ${JSON.stringify(userId)} } } }, error: null };
+                }
+              },
+              from() {
+                return {
+                  select() {
+                    const query = {
+                      eq() { return query; },
+                      async maybeSingle() { return { data: clone(state.row), error: null }; }
+                    };
+                    return query;
+                  },
+                  update(values) {
+                    const query = {
+                      expectedRevision: null,
+                      eq(column, value) {
+                        if (column === 'revision') this.expectedRevision = value;
+                        return this;
+                      },
+                      select() { return this; },
+                      async maybeSingle() {
+                        state.updates.push(clone(values));
+                        if (state.row.revision !== this.expectedRevision) return { data: null, error: null };
+                        state.row = { ...state.row, ...clone(values) };
+                        return { data: clone(state.row), error: null };
+                      }
+                    };
+                    return query;
+                  }
+                };
+              }
+            };
+          }
+        };
+      })();
+    `
+  }));
+
+  await page.evaluate(({ userId, payload }) => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(payload));
+  }, { userId, payload });
+
+  await page.reload();
+  await page.waitForFunction(() => window.MeutreinoCloud?.status?.includes('Tudo sincronizado'));
+
+  const state = await page.evaluate(() => window.__cloudSyncMock);
+  expect(state.updates).toHaveLength(1);
+  expect(state.row.revision).toBe(2);
+  expect(state.row.payload.sessions[0].date).toBe(startedAt);
+  expect(state.row.payload.sessions[0].startedAt).toBe(startedAt);
+  expect(state.row.payload.sessions[0].exercises[0].sets[0]).toEqual({ weight: 20, reps: 10 });
 });
 
 test('cadastro permite visualizar senhas e exige confirmação idêntica antes de enviar', async ({ page }) => {
