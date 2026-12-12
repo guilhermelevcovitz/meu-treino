@@ -1,12 +1,12 @@
 /* Persistência local, migração e modelo de dados */
-const KEY='meuTreinoDataV2',THEME='meuTreinoTheme',DRAFT_KEY='meuTreinoWorkoutDraftV1',BACKUP_LAST_KEY='meuTreinoLastBackupAt',BACKUP_START_KEY='meuTreinoBackupTrackingSince';
+const KEY='meuTreinoDataV2',THEME='meuTreinoTheme',DRAFT_KEY='meuTreinoWorkoutDraftV1';
 function getCachedCloudUserId(){try{const session=JSON.parse(localStorage.getItem('meu-treino-auth-v1')||'null');const id=session?.user?.id;return typeof id==='string'&&id.length>=20?id:null}catch{return null}}
 const CACHED_ACCOUNT_ID=getCachedCloudUserId();
 const CLOUD_LAST_USER_KEY='meuTreinoCloudLastUserV1';
 const CACHED_ACCOUNT_CAN_ADOPT_LEGACY=!localStorage.getItem(CLOUD_LAST_USER_KEY)||localStorage.getItem(CLOUD_LAST_USER_KEY)===CACHED_ACCOUNT_ID;
 const INITIAL_DATA_KEY=CACHED_ACCOUNT_ID?KEY+':'+CACHED_ACCOUNT_ID:KEY;
 const INITIAL_LEGACY_KEY=CACHED_ACCOUNT_ID&&CACHED_ACCOUNT_CAN_ADOPT_LEGACY?KEY:null;
-if(!localStorage.getItem(BACKUP_START_KEY))localStorage.setItem(BACKUP_START_KEY,String(Date.now()));
+
 let db=JSON.parse(localStorage.getItem(INITIAL_DATA_KEY)||(INITIAL_LEGACY_KEY?localStorage.getItem(INITIAL_LEGACY_KEY):null)||'null');
 if(!db){let old=JSON.parse(localStorage.getItem('meuTreinoDataV1')||'null');db={routines:old?.routines||[],sessions:old?.sessions||[],activities:[],weights:{}}}
 db.activities=Array.isArray(db.activities)?db.activities:[];
@@ -133,7 +133,7 @@ function appAlert(title,message=''){
   return showAppDialog({mode:'alert',title,message,confirmText:'Entendi'});
 }
 /* Navegação e fichas de treino */
-let currentPage='home';
+let currentPage='login';
 function showPage(p,fromPopState=false){
   const target=document.getElementById('page-'+p);
   if(!target)return;
@@ -141,8 +141,9 @@ function showPage(p,fromPopState=false){
   if(changed&&!fromPopState)history.pushState({meuTreinoPage:p},'',location.href);
   currentPage=p;
   const settingsButton=document.getElementById('settingsBtn');
-  if(settingsButton){if(p==='settings')settingsButton.setAttribute('aria-current','page');else settingsButton.removeAttribute('aria-current')}
-  ['home','exercises','routine','workout','weight','analysis','edit-session','catalog','activity-catalog','settings'].forEach(name=>{
+  if(settingsButton){settingsButton.classList.toggle('hidden',p==='login');if(p==='settings')settingsButton.setAttribute('aria-current','page');else settingsButton.removeAttribute('aria-current')}
+  document.getElementById('appNavigation')?.classList.toggle('hidden',p==='login');
+  ['login','home','exercises','routine','workout','weight','analysis','edit-session','catalog','activity-catalog','settings'].forEach(name=>{
     const section=document.getElementById('page-'+name);
     if(section)section.classList.toggle('hidden',name!==p);
   });
@@ -168,16 +169,19 @@ function showPage(p,fromPopState=false){
     renderWeight();
   }else if(p==='analysis'){
     renderAnalysis();
-  }else if(p==='settings'){
-    renderBackupReminder();
   }
 
   if(changed&&!fromPopState)window.scrollTo({top:0,behavior:'instant'});
 }
-history.replaceState({meuTreinoPage:'home'},'',location.href);
+history.replaceState({meuTreinoPage:'login'},'',location.href);
 window.addEventListener('popstate',event=>{
   const previous=event.state&&event.state.meuTreinoPage;
-  showPage(previous||'home',true);
+  if(!window.MeutreinoCloud?.user&&previous!=='login'){
+    showPage('login',true);
+    history.replaceState({meuTreinoPage:'login'},'',location.href);
+    return;
+  }
+  showPage(previous||'login',true);
 });
 async function createRoutine(){const n=await appPrompt('Criar ficha',{label:'Nome da ficha',placeholder:'Ex.: Treino A'});if(!n?.trim())return;let r={id:Date.now(),name:n.trim(),exercises:[],archived:false};db.routines.push(r);saveDB();openRoutine(r.id)}
 function renderCatalogCount(){let el=document.getElementById('catalogCount');if(el)el.textContent=db.exercises.length}
@@ -754,8 +758,7 @@ function editActivity(id){
 function cancelActivityEdit(){resetActivityForm()}
 async function deleteActivity(id){if(!await appConfirm('Excluir atividade do histórico?',{confirmText:'Excluir',tone:'danger'}))return;db.activities=db.activities.filter(a=>a.id!==id);saveDB();renderActivityHistory();renderTrainingDays();if(editingActivityId===id)resetActivityForm();toast('Atividade excluída')}
 function renderActivityHistory(){let list=[...(db.activities||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);document.getElementById('activityCount').textContent=list.length+' atividade(s)';document.getElementById('activityHistory').innerHTML=list.length?list.map(a=>`<div class="item"><div class="row"><b class="grow">${esc(a.type)}</b><span class="pill">${a.duration} min</span></div><div class="dateMeta">${esc(dateLabel(a.date))}${a.distance!==null&&a.distance!==undefined?' · '+a.distance+' km':''}${a.calories!==null&&a.calories!==undefined?' · '+a.calories+' kcal':''}</div>${a.notes?`<div class="note">${esc(a.notes)}</div>`:''}<div class="row top"><button class="secondary grow" onclick="editActivity(${a.id})">Editar</button><button class="danger" onclick="deleteActivity(${a.id})">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhuma atividade registrada ainda.</div>'}
-function exportBackup(){let payload={app:'Meu Treino',version:3,exportedAt:new Date().toISOString(),data:db};let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='meu-treino-backup-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);localStorage.setItem(BACKUP_LAST_KEY,String(Date.now()));renderBackupReminder();toast('Backup exportado')}
-function renderBackupReminder(){let box=document.getElementById('backupReminder');if(!box)return;let last=Number(localStorage.getItem(BACKUP_LAST_KEY)||0),since=Number(localStorage.getItem(BACKUP_START_KEY)||Date.now()),reference=last||since,days=Math.floor((Date.now()-reference)/86400000);if(days<7){box.classList.add('hidden');return}box.classList.remove('hidden');let title=document.getElementById('backupReminderTitle'),badge=document.getElementById('backupReminderBadge'),message=document.getElementById('backupReminderText');if(days>=30){title.textContent='Está na hora de fazer um backup';badge.textContent='Atenção';badge.style.color='var(--danger)';box.style.borderColor='var(--danger)'}else{title.textContent='Lembrete de backup';badge.textContent='Recomendado';badge.style.color='var(--accent)';box.style.borderColor='var(--line)'}message.textContent=last?'Seu último backup foi há '+days+' dias. Exporte uma cópia para proteger seu histórico.':'Você ainda não fez um backup e já usa o app há '+days+' dias. Exporte uma cópia para proteger seus dados.'}
+function exportBackup(){let payload={app:'Meu Treino',version:3,exportedAt:new Date().toISOString(),data:db};let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='meu-treino-backup-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Cópia de segurança baixada')}
 function normalizeImportedBackup(data){
   if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.routines)||!Array.isArray(data.sessions))throw new Error('Formato de backup inválido');
   let nextId=Date.now();
@@ -833,7 +836,7 @@ function importBackup(ev){
       renderActivityTypeOptions();
       renderActivityHistory();
       renderTrainingDays();
-      renderBackupReminder();
+
       toast('Backup restaurado');
     }catch(e){
       await appAlert('Falha ao restaurar backup','Não foi possível restaurar: arquivo inválido ou incompatível.');
@@ -866,7 +869,7 @@ document.getElementById('themeBtn').onclick=()=>{
   syncThemeButton();
 };
 document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';
-syncThemeButton();document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderBackupReminder();renderActiveWorkoutShortcut();setTimeout(()=>{Promise.resolve(window.MeutreinoCloud?.ready).catch(error=>console.error('Falha ao inicializar sincronização:',error)).then(()=>resumeWorkoutDraft())},250);
+syncThemeButton();document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderActiveWorkoutShortcut();setTimeout(()=>{Promise.resolve(window.MeutreinoCloud?.ready).catch(error=>console.error('Falha ao inicializar sincronização:',error)).then(()=>resumeWorkoutDraft())},250);
 if ('serviceWorker' in navigator) {
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
