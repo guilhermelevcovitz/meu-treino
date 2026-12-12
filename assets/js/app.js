@@ -176,12 +176,13 @@ function showPage(p,fromPopState=false){
 history.replaceState({meuTreinoPage:'login'},'',location.href);
 window.addEventListener('popstate',event=>{
   const previous=event.state&&event.state.meuTreinoPage;
-  if(!window.MeutreinoCloud?.user&&previous!=='login'){
+  const authenticated=Boolean(window.MeutreinoCloud?.user);
+  if(!authenticated){
     showPage('login',true);
     history.replaceState({meuTreinoPage:'login'},'',location.href);
     return;
   }
-  showPage(previous||'login',true);
+  showPage(previous==='login'?'home':(previous||'home'),true);
 });
 async function createRoutine(){const n=await appPrompt('Criar ficha',{label:'Nome da ficha',placeholder:'Ex.: Treino A'});if(!n?.trim())return;let r={id:Date.now(),name:n.trim(),exercises:[],archived:false};db.routines.push(r);saveDB();openRoutine(r.id)}
 function renderCatalogCount(){let el=document.getElementById('catalogCount');if(el)el.textContent=db.exercises.length}
