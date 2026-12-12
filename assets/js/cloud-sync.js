@@ -231,10 +231,14 @@
   }
 
   function enterConflict(remote, message) {
-    conflictRemote = remote;
+    conflictRemote = remote || null;
     cloudReady = false;
     currentRevision = Number(remote?.revision ?? currentRevision ?? 0) || null;
     localStorage.setItem(pendingKey(currentUser.id), '1');
+    if (!remote) {
+      setStatus((message || 'O registro remoto não foi encontrado.') + ' Seus dados locais foram mantidos. Verifique a conexão e tente novamente para reiniciar a conferência.', 'warning');
+      return;
+    }
     setStatus((message || 'Há alterações diferentes neste aparelho e na nuvem.') + ' Seus dados locais foram mantidos. Escolha qual versão deseja conservar.', 'warning');
     renderPanel();
   }
