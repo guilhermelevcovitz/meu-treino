@@ -1,7 +1,10 @@
 /* Persistência local, migração e modelo de dados */
 const KEY='meuTreinoDataV2',THEME='meuTreinoTheme',DRAFT_KEY='meuTreinoWorkoutDraftV1',BACKUP_LAST_KEY='meuTreinoLastBackupAt',BACKUP_START_KEY='meuTreinoBackupTrackingSince';
+function getCachedCloudUserId(){try{const session=JSON.parse(localStorage.getItem('meu-treino-auth-v1')||'null');const id=session?.user?.id;return typeof id==='string'&&id.length>=20?id:null}catch{return null}}
+const CACHED_ACCOUNT_ID=getCachedCloudUserId();
+const INITIAL_DATA_KEY=CACHED_ACCOUNT_ID?KEY+':'+CACHED_ACCOUNT_ID:KEY;
 if(!localStorage.getItem(BACKUP_START_KEY))localStorage.setItem(BACKUP_START_KEY,String(Date.now()));
-let db=JSON.parse(localStorage.getItem(KEY)||'null');
+let db=JSON.parse(localStorage.getItem(INITIAL_DATA_KEY)||'null');
 if(!db){let old=JSON.parse(localStorage.getItem('meuTreinoDataV1')||'null');db={routines:old?.routines||[],sessions:old?.sessions||[],activities:[],weights:{}}}
 db.activities=Array.isArray(db.activities)?db.activities:[];
 db.exercises=Array.isArray(db.exercises)?db.exercises:[];
@@ -31,7 +34,7 @@ db.exercises.forEach(e=>{if(!e.id)e.id=Date.now()+Math.floor(Math.random()*10000
 db.sessions.forEach(s=>{s.exercises.forEach(e=>{let r=db.routines.find(r=>r.id===s.routineId)||db.routines.find(r=>r.name===s.routineName);let match=r?.exercises.find(x=>exerciseKey(x.name)===exerciseKey(e.name));if(e.exerciseId&&legacyExerciseIds[e.exerciseId])e.exerciseId=legacyExerciseIds[e.exerciseId];if(match)e.exerciseId=match.id;else if(!e.exerciseId){let global=catalogByName.get(exerciseKey(e.name));if(global)e.exerciseId=global.id}});if(!s.routineId){let r=db.routines.find(x=>x.name===s.routineName);if(r)s.routineId=r.id}if(!s.startedAt)s.startedAt=s.date||new Date(Number(s.id)||Date.now()).toISOString()});
 let currentRoutine=null,workout=null;
 function saveDB(){const serialized=JSON.stringify(db),storageKey=window.MeutreinoCloud?.dataKey?.()||KEY;localStorage.setItem(storageKey,serialized);window.MeutreinoCloud?.queueSave?.()}
-function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||DRAFT_KEY}
+function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(CACHED_ACCOUNT_ID?DRAFT_KEY+':'+CACHED_ACCOUNT_ID:DRAFT_KEY)}
 function parseDecimalInput(value){const raw=String(value??'').trim();if(!raw)return null;const normalized=raw.replace(',','.');if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized))return NaN;const number=Number(normalized);return Number.isFinite(number)?number:NaN}
 function formatDecimalInput(value){if(value===null||value===undefined||String(value).trim()==='')return '';const number=Number(String(value).trim().replace(',','.'));return Number.isFinite(number)?number.toLocaleString('pt-BR',{useGrouping:false,maximumFractionDigits:4}):''}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
