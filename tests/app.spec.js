@@ -79,7 +79,7 @@ test('tocar em um dia do calendário abre resumo das sessões e atividades sem n
   await expect(dialog).toContainText('35 min · 5 km · 300 kcal');
   await expect(dialog).toContainText('Ritmo leve');
   await expect.poll(() => page.evaluate(() => window.length)).toBe(popupCountBefore);
-  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(dialog).not.toBeVisible();
 });
 
@@ -88,7 +88,7 @@ test('dia sem registros também abre resumo vazio e datas futuras não são clic
   const emptyDay = page.locator('#trainingDays .dayCell:not(.future)').first();
   await emptyDay.click();
   await expect(page.locator('#daySummaryDialog')).toContainText('Nenhuma atividade registrada neste dia.');
-  await page.locator('#daySummaryDialog').getByRole('button', { name: 'Fechar' }).click();
+  await page.locator('#daySummaryDialog').getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(page.locator('#trainingDays .dayCell.future')).toBeDisabled();
 });
 
