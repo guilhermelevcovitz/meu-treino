@@ -1019,6 +1019,10 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   }
 }
 
+/* Menu de ações das fichas, aberto somente quando solicitado */
+.routineActionsToggleRow { justify-content:flex-end; margin-top:8px; }
+.routineActionsToggle { min-height:40px; padding:7px 12px; font-size:12px; }
+
 /* Ações das fichas mais discretas, mantendo área de toque acessível */
 .routineActions {
   justify-content:flex-end;
