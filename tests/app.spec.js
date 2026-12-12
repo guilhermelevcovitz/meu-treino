@@ -130,18 +130,18 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=44');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=44', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=45');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=45', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=44',
+      src: 'assets/img/meu-treino-logo.svg?v=45',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=44', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=45', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -169,7 +169,7 @@ test('usa diálogos internos no lugar de prompt, confirm e alert do navegador', 
   await submitAppPrompt(page, 'Ficha Modal');
   await expect(page.locator('#routineTitle')).toHaveText('Ficha Modal');
 
-  const source = await (await page.request.get(new URL('./assets/js/app.js?v=44', page.url()).toString())).text();
+  const source = await (await page.request.get(new URL('./assets/js/app.js?v=45', page.url()).toString())).text();
   expect(source).not.toMatch(/\b(?:prompt|confirm|alert)\s*\(/);
   expect(nativeDialogs).toEqual([]);
 });
