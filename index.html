@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=42"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=42" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=42"></head>
+<meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=43"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=43" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
+<link rel="stylesheet" href="./assets/css/app.css?v=43"></head>
 <body>
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
@@ -124,6 +124,14 @@
     <button type="button" id="confirmReplaceWorkoutBtn" onclick="confirmReplaceWorkout()">Descartar e iniciar novo</button>
   </div>
 </dialog>
+<dialog id="daySummaryDialog" class="workoutPickerDialog daySummaryDialog" aria-labelledby="daySummaryTitle">
+  <div class="workoutPickerHeader">
+    <div><h2 id="daySummaryTitle">Resumo do dia</h2><p>Atividades registradas</p></div>
+    <button type="button" class="pickerClose" onclick="document.getElementById('daySummaryDialog').close()" aria-label="Fechar resumo">×</button>
+  </div>
+  <div id="daySummaryContent" class="daySummaryContent"></div>
+  <button type="button" class="secondary full pickerCancel" onclick="document.getElementById('daySummaryDialog').close()">Fechar</button>
+</dialog>
 <nav class="tabs" aria-label="Navegação principal">
   <button id="tab-home" class="active" onclick="showPage('home')" aria-label="Menu">
     <span class="tabIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="m3.5 10 8.5-7 8.5 7v10.5H14v-6h-4v6H3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
@@ -154,4 +162,4 @@
     </div>
   </form>
 </dialog>
-<script src="./assets/js/app.js?v=42" defer></script></body></html>
+<script src="./assets/js/app.js?v=43" defer></script></body></html>
