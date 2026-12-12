@@ -332,7 +332,7 @@
           if (hasRecords(db)) {
             const confirmed = await showInitialCloudUploadPrompt(db);
             if (!confirmed) {
-              setStatus('Dados locais preservados. A migração para a nuvem ainda não foi autorizada.', 'warning');
+              setStatus('Dados locais preservados. O envio inicial para a nuvem ainda não foi autorizado.', 'warning');
               return;
             }
             storeSafetyBackup(db);
