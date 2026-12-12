@@ -1293,7 +1293,6 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 }
 
 /* Entrada e autenticação */
-body.auth-pending #page-login { visibility:hidden; }
 .loginPage {
   width:min(100%,480px);
   margin:5vh auto 24px;
