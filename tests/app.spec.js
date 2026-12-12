@@ -39,14 +39,14 @@ test.beforeEach(async ({ page }) => {
     const nativeGetItem = Storage.prototype.getItem;
     const nativeSetItem = Storage.prototype.setItem;
     const nativeRemoveItem = Storage.prototype.removeItem;
-    const scopedKey = key => {
-      if (this !== localStorage) return key;
+    function scopedKey(key) {
+      if (this !== window.localStorage) return key;
       let session = null;
       try { session = JSON.parse(nativeGetItem.call(localStorage, 'meu-treino-auth-v1') || 'null'); } catch {}
       if (session?.user?.id !== testUserId) return key;
       if (key === 'meuTreinoDataV2' || key === 'meuTreinoWorkoutDraftV1') return key + ':' + testUserId;
       return key;
-    };
+    }
     Storage.prototype.getItem = function(key) {
       return nativeGetItem.call(this, scopedKey.call(this, key));
     };
