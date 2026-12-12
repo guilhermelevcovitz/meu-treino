@@ -34,12 +34,34 @@ test.beforeEach(async ({ page }) => {
       pageErrors.push(text);
     }
   });
+  await page.addInitScript(() => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({
+      user: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'qa@meutreino.test' }
+    }));
+  });
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
   page.__pageErrors = pageErrors;
 });
 
 
+
+test('primeira abertura sem sessão mostra página inicial de acesso em vez do aplicativo', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.removeItem('meu-treino-auth-v1');
+    localStorage.removeItem('meuTreinoCloudLastUserV1');
+  });
+  await page.reload();
+  await expect(page.locator('#page-login')).toBeVisible();
+  await expect(page.locator('#page-login .loginLogo')).toBeVisible();
+  await expect(page.locator('#cloudEmail')).toBeVisible();
+  await expect(page.locator('#cloudPassword')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Primeiro acesso' })).toBeDisabled();
+  await expect(page.locator('#page-home')).toBeHidden();
+  await expect(page.locator('#appNavigation')).toBeHidden();
+  await expect(page.locator('#settingsBtn')).toBeHidden();
+});
 
 test('configurações mantêm o ícone de engrenagem e não exibem botão extra de retorno', async ({ page }) => {
   const settingsButton = page.locator('#settingsBtn');
@@ -884,9 +906,10 @@ test('configurações oferecem conta e sincronização sem afetar backup ou dado
   await expect(cloudPanel).toBeVisible();
   await expect(cloudPanel.locator('#cloudAccountStatus')).toBeVisible();
   await expect(cloudPanel.locator('#cloudAccountStatus')).not.toBeEmpty();
-  await expect(cloudPanel.locator('#cloudEmail')).toHaveAttribute('type', 'email');
-  await expect(cloudPanel.locator('#cloudPassword')).toHaveAttribute('type', 'password');
+  await expect(cloudPanel.locator('#cloudSignedIn')).toBeVisible();
+  await expect(cloudPanel.locator('#cloudUserEmail')).toHaveText('qa@meutreino.test');
   await expect(page.locator('#backupFile')).toHaveCount(1);
+  await expect(page.locator('.backupDetails')).toBeVisible();
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.routines[0].id).toBe(501);
@@ -1078,8 +1101,31 @@ test('recupera dados locais na nuvem automaticamente sem confirmação de primei
 });
 
 test('cadastro permite visualizar senhas e exige confirmação idêntica antes de enviar', async ({ page }) => {
-  await page.locator('#settingsBtn').click();
-  const panel = page.locator('#cloudAccountPanel');
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `
+      window.supabase = {
+        createClient() {
+          return {
+            auth: {
+              onAuthStateChange() {},
+              async getSession() { return { data: { session: null }, error: null }; },
+              async signInWithPassword() { return { data: {}, error: { message: 'Invalid login credentials' } }; },
+              async signUp() { return { data: { session: null }, error: null }; }
+            }
+          };
+        }
+      };
+    `
+  }));
+  await page.evaluate(() => {
+    localStorage.removeItem('meu-treino-auth-v1');
+    localStorage.removeItem('meuTreinoCloudLastUserV1');
+  });
+  await page.reload();
+  await expect(page.locator('#page-login')).toBeVisible();
+  const panel = page.locator('#page-login');
   await expect(panel.locator('#cloudAuthForm')).toBeVisible();
 
   await panel.locator('#cloudEmail').fill('cadastro@exemplo.com');
@@ -1149,8 +1195,9 @@ test('backup fica em Configurações e não aparece mais na tela Exercícios', a
   await page.locator('#settingsBtn').click();
   await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible();
   await expect(page.locator('#page-settings #backupFile')).toHaveCount(1);
-  await expect(page.locator('#page-settings')).toContainText('Backup dos dados');
-  await expect(page.locator('#backupReminder')).toHaveCount(1);
+  await expect(page.locator('#page-settings')).toContainText('Segurança dos dados (opcional)');
+  await expect(page.locator('#backupReminder')).toHaveCount(0);
+  await expect(page.locator('#backupDetails')).toHaveCount(0);
 });
 
 test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', async ({ page }) => {
