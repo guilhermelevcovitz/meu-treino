@@ -1197,7 +1197,7 @@ test('backup fica em Configurações e não aparece mais na tela Exercícios', a
   await expect(page.locator('#page-settings #backupFile')).toHaveCount(1);
   await expect(page.locator('#page-settings')).toContainText('Segurança dos dados (opcional)');
   await expect(page.locator('#backupReminder')).toHaveCount(0);
-  await expect(page.locator('#backupDetails')).toHaveCount(0);
+  await expect(page.locator('.backupDetails')).toHaveCount(1);
 });
 
 test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', async ({ page }) => {
