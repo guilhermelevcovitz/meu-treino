@@ -23,6 +23,7 @@
   let conflictRemote = null;
   let syncTimer = null;
   let syncPromise = null;
+  let syncRequestedAgain = false;
   let activationPromise = null;
   let initializedUserId = null;
   let readyPromise = Promise.resolve();
@@ -360,48 +361,52 @@
       if (currentUser && !navigator.onLine) setStatus('Sem conexão. Alterações mantidas neste aparelho e aguardando sincronização.', 'warning');
       return false;
     }
-    if (syncPromise) return syncPromise;
+    if (syncPromise) {
+      syncRequestedAgain = true;
+      return syncPromise;
+    }
 
     syncPromise = (async () => {
       const payload = clone(db);
       const expectedRevision = currentRevision;
       try {
-        let result;
         if (expectedRevision === null) {
-          result = await insertRemote(payload);
-          if (!result) return false;
-        } else {
-          const nextRevision = expectedRevision + 1;
-          const response = await client
-            .from(TABLE)
-            .update({
-              payload,
-              format_version: 1,
-              revision: nextRevision,
-              updated_at: new Date().toISOString()
-            })
-            .eq('user_id', currentUser.id)
-            .eq('revision', expectedRevision)
-            .select('revision,payload,updated_at')
-            .maybeSingle();
-          if (response.error) throw response.error;
-          if (!response.data) {
-            const latest = await fetchRemoteRow();
-            enterConflict(latest, 'A versão na nuvem mudou antes de salvar esta alteração.');
-            return false;
-          }
-          currentRevision = Number(response.data.revision);
-          cloudReady = true;
-          storeMeta(payload, currentRevision);
-          setStatus('Tudo sincronizado. ' + summary(payload), 'success');
-          return true;
+          const inserted = await insertRemote(payload);
+          return Boolean(inserted);
         }
+        const nextRevision = expectedRevision + 1;
+        const response = await client
+          .from(TABLE)
+          .update({
+            payload,
+            format_version: 1,
+            revision: nextRevision,
+            updated_at: new Date().toISOString()
+          })
+          .eq('user_id', currentUser.id)
+          .eq('revision', expectedRevision)
+          .select('revision,payload,updated_at')
+          .maybeSingle();
+        if (response.error) throw response.error;
+        if (!response.data) {
+          const latest = await fetchRemoteRow();
+          enterConflict(latest, 'A versão na nuvem mudou antes de salvar esta alteração.');
+          return false;
+        }
+        currentRevision = Number(response.data.revision);
+        cloudReady = true;
+        storeMeta(payload, currentRevision);
+        setStatus('Tudo sincronizado. ' + summary(payload), 'success');
         return true;
       } catch (error) {
         setStatus('Não foi possível sincronizar agora. A cópia local foi preservada. ' + friendlyError(error), 'warning');
         return false;
       } finally {
         syncPromise = null;
+        if (syncRequestedAgain) {
+          syncRequestedAgain = false;
+          Promise.resolve().then(() => syncNow());
+        }
       }
     })();
     return syncPromise;
@@ -635,7 +640,13 @@
   window.cloudSignIn = signIn;
   window.cloudSignOut = signOut;
   window.cloudResetPassword = resetPassword;
-  window.cloudSyncNow = syncNow;
+  window.cloudSyncNow = async () => {
+    if (!currentUser) return setStatus('Entre na sua conta antes de sincronizar.', 'warning');
+    if (!navigator.onLine) return setStatus('Sem conexão. Seus dados continuam salvos neste aparelho.', 'warning');
+    if (!cloudReady) await retryConnection();
+    if (cloudReady) return syncNow();
+    return false;
+  };
   window.cloudUseRemote = resolveUseRemote;
   window.cloudUseLocal = resolveUseLocal;
   window.cloudRetryConnection = retryConnection;
