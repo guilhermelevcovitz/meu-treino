@@ -23,6 +23,7 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await expect(page.locator('#page-home').getByText('Últimas 3 semanas')).toBeVisible();
   await expect(page.locator('.dayWeekdays span')).toHaveText(['D', 'S', 'T', 'Q', 'Q', 'S', 'S']);
   await expect(page.locator('#trainingDays .dayCell')).toHaveCount(21);
+  await expect(page.getByText('Mais recente à direita e abaixo os dias anteriores.')).toHaveCount(0);
   await expect(page.locator('#dashboardWeightChart')).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
@@ -45,18 +46,18 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=40');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=40', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=41');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=41', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=40',
+      src: 'assets/img/meu-treino-logo.svg?v=41',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=40', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=41', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -682,6 +683,42 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   await expect(report.locator('body')).toContainText('24,75 kg');
 });
 
+test('atalho do treino em andamento também aparece em Exercícios e permite retomar', async ({ page }) => {
+  const startedAt = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  await page.evaluate(({ startedAt }) => {
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [{ id: 71, name: 'Ficha recuperável', archived: false, exercises: [{ id: 72, name: 'Supino' }] }],
+      sessions: [], activities: [], exercises: [{ id: 72, name: 'Supino', notes: '' }], weights: {}
+    }));
+    localStorage.setItem('meuTreinoWorkoutDraftV1', JSON.stringify({
+      workout: {
+        id: 73, routineId: 71, routineName: 'Ficha recuperável', startedAt,
+        exercises: [{ exerciseId: 72, name: 'Supino', notes: '', sets: [{ weight: '20', reps: '8' }, { weight: '', reps: '' }, { weight: '', reps: '' }] }]
+      },
+      refMode: 'exercise'
+    }));
+  }, { startedAt });
+  page.on('dialog', dialog => dialog.dismiss());
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+
+  const shortcut = page.locator('#activeWorkoutShortcutExercises');
+  await expect(shortcut).toBeVisible();
+  await expect(shortcut).toContainText('Ficha recuperável');
+  await expect(page.locator('#routines')).toBeVisible();
+  const order = await page.evaluate(() => {
+    const shortcutPanel = document.querySelector('#activeWorkoutShortcutExercises');
+    const routines = document.querySelector('#routines');
+    return Boolean(shortcutPanel.compareDocumentPosition(routines) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(order).toBeTruthy();
+
+  await shortcut.getByRole('button', { name: 'Entrar no treinamento em andamento' }).click();
+  await expect(page.locator('#page-workout')).toBeVisible();
+  await expect(page.locator('#workoutTitle')).toHaveText('Ficha recuperável');
+  await expect(page.locator('#workoutExercises input[placeholder="kg"]').first()).toHaveValue('20');
+});
+
 test('backup fica em Configurações e não aparece mais na tela Exercícios', async ({ page }) => {
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.locator('#page-exercises #backupFile')).toHaveCount(0);
@@ -759,14 +796,25 @@ test('gráficos por exercício ficam no Desempenho Geral e reúnem histórico de
   await expect(page.locator('#evolutionExercise option')).toHaveCount(1);
 });
 
-test('ações de ficha são compactas, discretas e mantêm Excluir identificável', async ({ page }) => {
+test('ações das fichas ficam recolhidas até tocar em Ações', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
     routines: [{ id: 31, name: 'Ficha visual', archived: false, exercises: [] }],
     sessions: [], activities: [], exercises: [], weights: {}
   })));
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  const actions = page.locator('#routines [data-routine-id="31"] .routineActions');
+
+  const card = page.locator('#routines [data-routine-id="31"]');
+  const toggle = card.getByRole('button', { name: 'Ações' });
+  const actions = card.locator('#routineActions-31');
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(card.getByRole('button', { name: 'Duplicar' })).toBeHidden();
+  await expect(card.getByRole('button', { name: 'Arquivar' })).toBeHidden();
+  await expect(card.getByRole('button', { name: 'Excluir' })).toBeHidden();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(actions.getByRole('button', { name: 'Duplicar' })).toBeVisible();
   await expect(actions.getByRole('button', { name: 'Arquivar' })).toBeVisible();
   const remove = actions.getByRole('button', { name: 'Excluir' });
@@ -776,4 +824,8 @@ test('ações de ficha são compactas, discretas e mantêm Excluir identificáve
     await expect(button).toHaveCSS('min-height', '40px');
   }
   await expect(remove).toHaveCSS('color', 'rgb(192, 57, 43)');
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(actions).toBeHidden();
 });
