@@ -212,18 +212,18 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=47');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=47', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=48');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=48', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=47',
+      src: 'assets/img/meu-treino-logo.svg?v=48',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=47', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=48', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
