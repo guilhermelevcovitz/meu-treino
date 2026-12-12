@@ -498,8 +498,9 @@ function startWorkoutNow(targetRoutine){
     toast('Treino iniciado; houve um erro ao exibir os exercícios');
   }
 }
+function resetWorkoutDraftResumePrompt(){workoutDraftResumePromptHandled=false}
 async function resumeWorkoutDraft(){
-  if(workoutDraftResumePromptHandled||workout)return;
+  if(!window.MeutreinoCloud?.user||workoutDraftResumePromptHandled||workout)return;
   workoutDraftResumePromptHandled=true;
   const saved=readSavedWorkoutDraft();
   if(!saved)return;
@@ -870,7 +871,7 @@ document.getElementById('themeBtn').onclick=()=>{
   syncThemeButton();
 };
 document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';
-syncThemeButton();document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderActiveWorkoutShortcut();setTimeout(()=>{Promise.resolve(window.MeutreinoCloud?.ready).catch(error=>console.error('Falha ao inicializar sincronização:',error)).then(()=>resumeWorkoutDraft())},250);
+syncThemeButton();document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderActiveWorkoutShortcut();setTimeout(()=>{Promise.resolve(window.MeutreinoCloud?.ready).catch(error=>console.error('Falha ao inicializar sincronização:',error)).then(()=>{if(window.MeutreinoCloud?.user)resumeWorkoutDraft()})},250);
 if ('serviceWorker' in navigator) {
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
