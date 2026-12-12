@@ -1043,7 +1043,7 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
   }, { userId, payload });
 
   await page.reload();
-  await page.waitForFunction(() => window.MeutreinoCloud?.status?.includes('Tudo sincronizado'));
+  await page.waitForFunction(() => window.MeutreinoCloud?.status?.includes('Sincronização automática concluída'));
 
   const state = await page.evaluate(() => window.__cloudSyncMock);
   expect(state.updates).toHaveLength(1);
