@@ -1275,3 +1275,35 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   white-space:normal;
   line-height:1.35;
 }
+
+
+.cloudPasswordField {
+  position:relative;
+}
+.cloudPasswordField input {
+  width:100%;
+  padding-right:48px;
+}
+.cloudPasswordToggle {
+  position:absolute;
+  top:50%;
+  right:5px;
+  transform:translateY(-50%);
+  width:40px;
+  min-width:40px;
+  height:40px;
+  min-height:40px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  color:var(--muted);
+  background:transparent;
+  border:0;
+  box-shadow:none;
+}
+.cloudPasswordToggle:hover,
+.cloudPasswordToggle:focus-visible {
+  color:var(--text);
+  background:var(--panel);
+  box-shadow:none;
+}
