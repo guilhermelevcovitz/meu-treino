@@ -1,0 +1,642 @@
+/* Supabase Auth + sincronização privada do Meu Treino.
+   A cópia local continua sendo a fonte responsiva; gravações remotas usam revision otimista. */
+(() => {
+  'use strict';
+
+  const SUPABASE_URL = 'https://vqeyhoectwpkycmnkxix.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_GFWnt7sA9Vw3r02KT5b0Og_MUVW8HYt';
+  const TABLE = 'user_training_data';
+  const DATA_KEY = 'meuTreinoDataV2';
+  const DRAFT_KEY = 'meuTreinoWorkoutDraftV1';
+  const LAST_USER_KEY = 'meuTreinoCloudLastUserV1';
+  const META_PREFIX = 'meuTreinoCloudMetaV1:';
+  const PENDING_PREFIX = 'meuTreinoCloudPendingV1:';
+  const SAFETY_BACKUP_PREFIX = 'meuTreinoCloudSafetyBackupV1:';
+  const REDIRECT_URL = window.location.origin + window.location.pathname;
+
+  let client = null;
+  let currentUser = null;
+  let currentRevision = null;
+  let cloudReady = false;
+  let cloudStatus = 'Verificando conexão com a nuvem…';
+  let statusKind = 'info';
+  let conflictRemote = null;
+  let syncTimer = null;
+  let syncPromise = null;
+  let activationPromise = null;
+  let initializedUserId = null;
+  let readyPromise = Promise.resolve();
+
+  const scopedDataKey = userId => DATA_KEY + ':' + userId;
+  const scopedDraftKey = userId => DRAFT_KEY + ':' + userId;
+  const metaKey = userId => META_PREFIX + userId;
+  const pendingKey = userId => PENDING_PREFIX + userId;
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const readJson = (key, fallback = null) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const canonical = value => {
+    if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+    if (value && typeof value === 'object') {
+      return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
+    }
+    return JSON.stringify(value);
+  };
+  const sameData = (a, b) => canonical(a) === canonical(b);
+  const emptyData = () => ({
+    routines: [],
+    sessions: [],
+    activities: [],
+    activityCatalog: typeof normalizeActivityCatalog === 'function' ? normalizeActivityCatalog(null, []) : [],
+    exercises: [],
+    weights: {}
+  });
+  const hasRecords = data => Boolean(
+    data && (
+      (Array.isArray(data.routines) && data.routines.length) ||
+      (Array.isArray(data.sessions) && data.sessions.length) ||
+      (Array.isArray(data.exercises) && data.exercises.length) ||
+      (Array.isArray(data.activities) && data.activities.length) ||
+      (data.weights && Object.keys(data.weights).length)
+    )
+  );
+  const summary = data => {
+    const safe = data || {};
+    return [
+      (safe.routines || []).length + ' ficha(s)',
+      (safe.sessions || []).length + ' treino(s)',
+      (safe.exercises || []).length + ' exercício(s)',
+      (safe.activities || []).length + ' atividade(s)',
+      Object.keys(safe.weights || {}).length + ' pesagem(ns)'
+    ].join(' · ');
+  };
+
+  function dataKey() {
+    return currentUser ? scopedDataKey(currentUser.id) : DATA_KEY;
+  }
+
+  function draftKey() {
+    return currentUser ? scopedDraftKey(currentUser.id) : DRAFT_KEY;
+  }
+
+  function setStatus(message, kind = 'info') {
+    cloudStatus = message;
+    statusKind = kind;
+    renderPanel();
+  }
+
+  function renderPanel() {
+    const status = document.getElementById('cloudAccountStatus');
+    const authForm = document.getElementById('cloudAuthForm');
+    const signedIn = document.getElementById('cloudSignedIn');
+    const userLabel = document.getElementById('cloudUserEmail');
+    const conflictActions = document.getElementById('cloudConflictActions');
+    const sdkUnavailable = !client;
+    if (status) {
+      status.textContent = cloudStatus;
+      status.dataset.state = statusKind;
+    }
+    if (authForm) authForm.classList.toggle('hidden', Boolean(currentUser) || sdkUnavailable);
+    if (signedIn) signedIn.classList.toggle('hidden', !currentUser);
+    if (userLabel) userLabel.textContent = currentUser ? (currentUser.email || 'Conta autenticada') : '';
+    if (conflictActions) conflictActions.classList.toggle('hidden', !conflictRemote);
+    const unavailable = document.getElementById('cloudSdkUnavailable');
+    if (unavailable) unavailable.classList.toggle('hidden', !sdkUnavailable);
+    const signIn = document.getElementById('cloudSignInBtn');
+    const signUp = document.getElementById('cloudSignUpBtn');
+    const reset = document.getElementById('cloudResetPasswordBtn');
+    if (signIn) signIn.disabled = sdkUnavailable;
+    if (signUp) signUp.disabled = sdkUnavailable;
+    if (reset) reset.disabled = sdkUnavailable;
+  }
+
+  function renderRestoredData() {
+    try {
+      if (typeof renderRoutines === 'function') renderRoutines();
+      if (typeof renderCatalogCount === 'function') renderCatalogCount();
+      if (typeof renderActivityCatalog === 'function') renderActivityCatalog();
+      if (typeof renderActivityCatalogCount === 'function') renderActivityCatalogCount();
+      if (typeof renderActivityTypeOptions === 'function') renderActivityTypeOptions();
+      if (typeof renderActivityHistory === 'function') renderActivityHistory();
+      if (typeof renderTrainingDays === 'function') renderTrainingDays();
+      if (typeof renderBackupReminder === 'function') renderBackupReminder();
+      if (typeof renderActiveWorkoutShortcut === 'function') renderActiveWorkoutShortcut();
+      if (typeof drawChart === 'function') drawChart('dashboardWeightChart');
+      if (typeof renderWeight === 'function' && document.getElementById('page-weight')?.classList.contains('hidden') === false) renderWeight();
+    } catch (error) {
+      console.error('Falha ao atualizar a interface após sincronização:', error);
+    }
+  }
+
+  function applyPayload(payload) {
+    if (typeof normalizeImportedBackup !== 'function') throw new Error('O normalizador de dados do aplicativo não está disponível.');
+    const normalized = normalizeImportedBackup(payload);
+    if (typeof currentRoutine !== 'undefined') currentRoutine = null;
+    if (typeof workout !== 'undefined') workout = null;
+    db = normalized;
+    localStorage.setItem(dataKey(), JSON.stringify(db));
+    renderRestoredData();
+  }
+
+  function storeMeta(payload, revision) {
+    if (!currentUser) return;
+    localStorage.setItem(metaKey(currentUser.id), JSON.stringify({
+      revision: Number(revision),
+      payload: clone(payload),
+      syncedAt: new Date().toISOString()
+    }));
+    localStorage.removeItem(pendingKey(currentUser.id));
+  }
+
+  function storeSafetyBackup(payload) {
+    if (!currentUser) return;
+    const backup = {
+      app: 'Meu Treino',
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      data: clone(payload)
+    };
+    localStorage.setItem(SAFETY_BACKUP_PREFIX + currentUser.id, JSON.stringify(backup));
+  }
+
+  async function fetchRemoteRow() {
+    if (!currentUser) return null;
+    const result = await client
+      .from(TABLE)
+      .select('user_id,payload,format_version,revision,updated_at')
+      .eq('user_id', currentUser.id)
+      .maybeSingle();
+    if (result.error) throw result.error;
+    return result.data || null;
+  }
+
+  function normalizePayload(payload) {
+    if (typeof normalizeImportedBackup !== 'function') return clone(payload);
+    return normalizeImportedBackup(payload);
+  }
+
+  async function insertRemote(payload) {
+    const result = await client
+      .from(TABLE)
+      .insert({
+        user_id: currentUser.id,
+        payload: clone(payload),
+        format_version: 1,
+        revision: 1
+      })
+      .select('user_id,payload,revision,updated_at')
+      .single();
+    if (result.error) {
+      if (result.error.code === '23505') {
+        const latest = await fetchRemoteRow();
+        if (latest) {
+          enterConflict(latest, 'Outra sessão criou os dados desta conta ao mesmo tempo.');
+          return false;
+        }
+      }
+      throw result.error;
+    }
+    currentRevision = Number(result.data.revision);
+    cloudReady = true;
+    conflictRemote = null;
+    storeMeta(payload, currentRevision);
+    setStatus('Dados enviados e conferidos na nuvem. ' + summary(payload), 'success');
+    return true;
+  }
+
+  function showMigrationPrompt(payload) {
+    return appConfirm('Enviar seus dados para sua conta?', {
+      message: 'Encontramos dados neste aparelho: ' + summary(payload) + '. Uma cópia será enviada para a conta autenticada. Os dados locais e o backup original serão preservados.',
+      confirmText: 'Enviar para a nuvem',
+      cancelText: 'Agora não'
+    });
+  }
+
+  async function loadRemoteIntoDevice(remote, localPayload = null) {
+    if (localPayload && hasRecords(localPayload) && !sameData(localPayload, remote.payload)) {
+      storeSafetyBackup(localPayload);
+    }
+    applyPayload(remote.payload);
+    currentRevision = Number(remote.revision);
+    cloudReady = true;
+    conflictRemote = null;
+    storeMeta(db, currentRevision);
+    setStatus('Sincronizado com a nuvem. ' + summary(db), 'success');
+  }
+
+  function enterConflict(remote, message) {
+    conflictRemote = remote;
+    cloudReady = false;
+    currentRevision = Number(remote?.revision ?? currentRevision ?? 0) || null;
+    localStorage.setItem(pendingKey(currentUser.id), '1');
+    setStatus((message || 'Há alterações diferentes neste aparelho e na nuvem.') + ' Seus dados locais foram mantidos. Escolha qual versão deseja conservar.', 'warning');
+    renderPanel();
+  }
+
+  async function activateUser(user, force = false) {
+    if (!user || !user.id) return;
+    if (!force && initializedUserId === user.id && cloudReady) return;
+    if (activationPromise && initializedUserId === user.id) return activationPromise;
+
+    const previousUserId = localStorage.getItem(LAST_USER_KEY);
+    const key = scopedDataKey(user.id);
+    const hadScopedData = localStorage.getItem(key) !== null;
+    const scopedData = readJson(key);
+    const canAdoptLegacy = !previousUserId || previousUserId === user.id;
+    let localPayload = hadScopedData ? scopedData : (canAdoptLegacy ? clone(db) : null);
+
+    currentUser = user;
+    initializedUserId = user.id;
+    currentRevision = null;
+    cloudReady = false;
+    conflictRemote = null;
+
+    if (localPayload) {
+      localPayload = normalizePayload(localPayload);
+      db = localPayload;
+      localStorage.setItem(key, JSON.stringify(db));
+    } else {
+      db = emptyData();
+      localStorage.setItem(key, JSON.stringify(db));
+    }
+
+    const legacyDraft = localStorage.getItem(DRAFT_KEY);
+    const accountDraftKey = scopedDraftKey(user.id);
+    if (!localStorage.getItem(accountDraftKey) && legacyDraft && canAdoptLegacy) {
+      localStorage.setItem(accountDraftKey, legacyDraft);
+    }
+    if (legacyDraft && canAdoptLegacy) localStorage.removeItem(DRAFT_KEY);
+    localStorage.setItem(LAST_USER_KEY, user.id);
+    renderRestoredData();
+    setStatus('Conta autenticada. Conferindo os dados salvos na nuvem…', 'info');
+
+    activationPromise = (async () => {
+      try {
+        const remote = await fetchRemoteRow();
+        const meta = readJson(metaKey(user.id));
+        const pending = localStorage.getItem(pendingKey(user.id)) === '1';
+
+        if (!remote) {
+          if (hasRecords(db)) {
+            const confirmed = await showMigrationPrompt(db);
+            if (!confirmed) {
+              setStatus('Dados locais preservados. A migração para a nuvem ainda não foi autorizada.', 'warning');
+              return;
+            }
+            storeSafetyBackup(db);
+            const inserted = await insertRemote(db);
+            if (inserted) setStatus('Migração inicial concluída. ' + summary(db), 'success');
+            return;
+          }
+          await insertRemote(db);
+          return;
+        }
+
+        currentRevision = Number(remote.revision);
+        if (!localPayload || !hasRecords(localPayload)) {
+          await loadRemoteIntoDevice(remote, localPayload);
+          return;
+        }
+
+        if (sameData(localPayload, remote.payload)) {
+          await loadRemoteIntoDevice(remote);
+          return;
+        }
+
+        if (meta && meta.payload) {
+          const localMatchesLastSync = sameData(localPayload, meta.payload);
+          const remoteMatchesLastSync = sameData(remote.payload, meta.payload);
+          if (localMatchesLastSync) {
+            await loadRemoteIntoDevice(remote, localPayload);
+            return;
+          }
+          if (remoteMatchesLastSync) {
+            cloudReady = true;
+            conflictRemote = null;
+            localStorage.setItem(pendingKey(user.id), '1');
+            setStatus('Há alterações locais aguardando envio. Verificando revisão remota…', 'info');
+            await syncNow();
+            return;
+          }
+          if (pending && !meta.payload) {
+            enterConflict(remote);
+            return;
+          }
+          enterConflict(remote);
+          return;
+        }
+
+        enterConflict(remote, 'Encontramos dados locais e dados diferentes na nuvem.');
+      } catch (error) {
+        cloudReady = false;
+        setStatus('Não foi possível consultar a nuvem. Seus dados continuam salvos neste aparelho. ' + friendlyError(error), 'warning');
+      } finally {
+        activationPromise = null;
+        renderPanel();
+      }
+    })();
+    return activationPromise;
+  }
+
+  function friendlyError(error) {
+    const message = String(error?.message || error || '');
+    if (/Invalid login credentials/i.test(message)) return 'E-mail ou senha incorretos.';
+    if (/Email not confirmed/i.test(message)) return 'Confirme seu e-mail antes de entrar.';
+    if (/User already registered/i.test(message)) return 'Este e-mail já possui uma conta. Entre com sua senha.';
+    if (/Password should be at least|password.*characters/i.test(message)) return 'A senha não atende ao tamanho mínimo exigido.';
+    if (/Failed to fetch|NetworkError|Load failed/i.test(message)) return 'Verifique sua conexão com a internet.';
+    if (/relation .* does not exist|Could not find the table/i.test(message)) return 'A tabela do Meu Treino não foi encontrada no banco.';
+    if (/row-level security|permission denied/i.test(message)) return 'O banco recusou o acesso. Confira a sessão e as políticas de segurança.';
+    return message || 'Ocorreu um erro inesperado.';
+  }
+
+  async function syncNow() {
+    if (!currentUser || !cloudReady || !navigator.onLine) {
+      if (currentUser && !navigator.onLine) setStatus('Sem conexão. Alterações mantidas neste aparelho e aguardando sincronização.', 'warning');
+      return false;
+    }
+    if (syncPromise) return syncPromise;
+
+    syncPromise = (async () => {
+      const payload = clone(db);
+      const expectedRevision = currentRevision;
+      try {
+        let result;
+        if (expectedRevision === null) {
+          result = await insertRemote(payload);
+          if (!result) return false;
+        } else {
+          const nextRevision = expectedRevision + 1;
+          const response = await client
+            .from(TABLE)
+            .update({
+              payload,
+              format_version: 1,
+              revision: nextRevision,
+              updated_at: new Date().toISOString()
+            })
+            .eq('user_id', currentUser.id)
+            .eq('revision', expectedRevision)
+            .select('revision,payload,updated_at')
+            .maybeSingle();
+          if (response.error) throw response.error;
+          if (!response.data) {
+            const latest = await fetchRemoteRow();
+            enterConflict(latest, 'A versão na nuvem mudou antes de salvar esta alteração.');
+            return false;
+          }
+          currentRevision = Number(response.data.revision);
+          cloudReady = true;
+          storeMeta(payload, currentRevision);
+          setStatus('Tudo sincronizado. ' + summary(payload), 'success');
+          return true;
+        }
+        return true;
+      } catch (error) {
+        setStatus('Não foi possível sincronizar agora. A cópia local foi preservada. ' + friendlyError(error), 'warning');
+        return false;
+      } finally {
+        syncPromise = null;
+      }
+    })();
+    return syncPromise;
+  }
+
+  function queueSave() {
+    if (!currentUser) return;
+    localStorage.setItem(pendingKey(currentUser.id), '1');
+    if (!cloudReady) {
+      if (!conflictRemote) setStatus('Alterações salvas neste aparelho. Aguardando conexão com a nuvem.', 'warning');
+      return;
+    }
+    setStatus('Alterações salvas neste aparelho. Sincronizando…', 'info');
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { void syncNow(); }, 650);
+  }
+
+  async function resolveUseRemote() {
+    if (!conflictRemote) return;
+    const remote = conflictRemote;
+    const ok = await appConfirm('Carregar dados da nuvem?', {
+      message: 'Os dados locais atuais serão mantidos em uma cópia de segurança neste aparelho. A tela passará a usar a versão remota.',
+      confirmText: 'Carregar versão da nuvem',
+      cancelText: 'Cancelar'
+    });
+    if (!ok) return;
+    const localPayload = clone(db);
+    storeSafetyBackup(localPayload);
+    await loadRemoteIntoDevice(remote, localPayload);
+  }
+
+  async function resolveUseLocal() {
+    if (!conflictRemote) return;
+    const remote = conflictRemote;
+    const ok = await appConfirm('Substituir dados da nuvem?', {
+      message: 'A versão remota atual será substituída pelos dados deste aparelho. Uma cópia de segurança local será preservada. Esta ação não pode ser desfeita na nuvem.',
+      confirmText: 'Substituir dados remotos',
+      cancelText: 'Cancelar',
+      tone: 'danger'
+    });
+    if (!ok) return;
+    storeSafetyBackup(db);
+    currentRevision = Number(remote.revision);
+    conflictRemote = null;
+    cloudReady = true;
+    localStorage.setItem(pendingKey(currentUser.id), '1');
+    setStatus('Enviando a versão local após sua confirmação…', 'info');
+    await syncNow();
+  }
+
+  async function signUp() {
+    const email = document.getElementById('cloudEmail')?.value.trim();
+    const password = document.getElementById('cloudPassword')?.value || '';
+    if (!email || !password) return setStatus('Informe e-mail e senha.', 'warning');
+    if (password.length < 8) return setStatus('Use uma senha com pelo menos 8 caracteres.', 'warning');
+    toggleBusy(true);
+    try {
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: REDIRECT_URL }
+      });
+      if (error) throw error;
+      if (data.session) {
+        await activateUser(data.session.user);
+      } else {
+        setStatus('Conta criada. Abra o e-mail de confirmação enviado pelo Supabase e confirme o endereço. Depois, entre aqui com sua senha.', 'success');
+      }
+    } catch (error) {
+      setStatus(friendlyError(error), 'warning');
+    } finally {
+      toggleBusy(false);
+    }
+  }
+
+  async function signIn() {
+    const email = document.getElementById('cloudEmail')?.value.trim();
+    const password = document.getElementById('cloudPassword')?.value || '';
+    if (!email || !password) return setStatus('Informe e-mail e senha.', 'warning');
+    toggleBusy(true);
+    try {
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await activateUser(data.user || data.session.user);
+    } catch (error) {
+      setStatus(friendlyError(error), 'warning');
+    } finally {
+      toggleBusy(false);
+    }
+  }
+
+  async function resetPassword() {
+    const email = document.getElementById('cloudEmail')?.value.trim();
+    if (!email) return setStatus('Informe o e-mail da sua conta para receber o link.', 'warning');
+    toggleBusy(true);
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT_URL });
+      if (error) throw error;
+      setStatus('Enviamos um link para redefinir sua senha. Confira a caixa de entrada.', 'success');
+    } catch (error) {
+      setStatus(friendlyError(error), 'warning');
+    } finally {
+      toggleBusy(false);
+    }
+  }
+
+  async function changeRecoveredPassword() {
+    const password = await appPrompt('Definir nova senha', {
+      label: 'Nova senha (mínimo de 8 caracteres)',
+      placeholder: 'Nova senha',
+      value: ''
+    });
+    if (password === null) return;
+    if (password.length < 8) {
+      setStatus('A senha deve ter pelo menos 8 caracteres.', 'warning');
+      return;
+    }
+    const { error } = await client.auth.updateUser({ password });
+    if (error) setStatus(friendlyError(error), 'warning');
+    else setStatus('Senha atualizada.', 'success');
+  }
+
+  function toggleBusy(busy) {
+    ['cloudSignInBtn', 'cloudSignUpBtn', 'cloudResetPasswordBtn'].forEach(id => {
+      const button = document.getElementById(id);
+      if (button) button.disabled = busy || !client;
+    });
+  }
+
+  async function signOut() {
+    if (!currentUser) return;
+    const ok = await appConfirm('Sair da conta?', {
+      message: 'Os dados sincronizados e a cópia local desta conta serão mantidos. Alterações ainda pendentes continuarão salvas neste aparelho.',
+      confirmText: 'Sair',
+      cancelText: 'Continuar conectado'
+    });
+    if (!ok) return;
+    localStorage.setItem(scopedDataKey(currentUser.id), JSON.stringify(db));
+    try {
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+      clearActiveUserView();
+    } catch (error) {
+      setStatus('Não foi possível sair da conta. ' + friendlyError(error), 'warning');
+    }
+  }
+
+  function clearActiveUserView() {
+    currentUser = null;
+    currentRevision = null;
+    cloudReady = false;
+    conflictRemote = null;
+    initializedUserId = null;
+    db = emptyData();
+    if (typeof currentRoutine !== 'undefined') currentRoutine = null;
+    if (typeof workout !== 'undefined') workout = null;
+    localStorage.setItem(DATA_KEY, JSON.stringify(db));
+    localStorage.removeItem(DRAFT_KEY);
+    renderRestoredData();
+    setStatus('Você saiu da conta. Este aparelho está em modo local até um novo login.', 'info');
+  }
+
+  async function retryConnection() {
+    if (!client) return;
+    const { data, error } = await client.auth.getSession();
+    if (error) return setStatus(friendlyError(error), 'warning');
+    if (data.session?.user) await activateUser(data.session.user, true);
+  }
+
+  function handleAuthEvent(event, session) {
+    if (session?.user) {
+      setTimeout(() => {
+        void activateUser(session.user);
+        if (event === 'PASSWORD_RECOVERY') setTimeout(() => { void changeRecoveredPassword(); }, 400);
+      }, 0);
+    } else if (event === 'SIGNED_OUT') {
+      setTimeout(clearActiveUserView, 0);
+    }
+  }
+
+  async function initialize() {
+    renderPanel();
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      setStatus('Não foi possível carregar o componente de conexão. O aplicativo continua funcionando localmente; recarregue quando estiver conectado à internet.', 'warning');
+      return;
+    }
+    try {
+      client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          flowType: 'pkce',
+          storageKey: 'meu-treino-auth-v1'
+        }
+      });
+      client.auth.onAuthStateChange(handleAuthEvent);
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      if (data.session?.user) await activateUser(data.session.user);
+      else setStatus('Entre na sua conta para sincronizar seus treinos entre dispositivos. Seus dados locais continuam disponíveis.', 'info');
+    } catch (error) {
+      setStatus('Não foi possível iniciar a conexão com a nuvem. ' + friendlyError(error), 'warning');
+    }
+  }
+
+  window.MeutreinoCloud = {
+    dataKey,
+    draftKey,
+    queueSave,
+    syncNow,
+    signUp,
+    signIn,
+    signOut,
+    resetPassword,
+    resolveUseRemote,
+    resolveUseLocal,
+    retryConnection,
+    get ready() { return readyPromise; },
+    get user() { return currentUser; },
+    get revision() { return currentRevision; },
+    get status() { return cloudStatus; }
+  };
+
+  window.addEventListener('online', () => {
+    if (currentUser) void retryConnection();
+  });
+
+  readyPromise = initialize();
+  window.cloudSignUp = signUp;
+  window.cloudSignIn = signIn;
+  window.cloudSignOut = signOut;
+  window.cloudResetPassword = resetPassword;
+  window.cloudSyncNow = syncNow;
+  window.cloudUseRemote = resolveUseRemote;
+  window.cloudUseLocal = resolveUseLocal;
+  window.cloudRetryConnection = retryConnection;
+})();
