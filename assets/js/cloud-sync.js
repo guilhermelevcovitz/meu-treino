@@ -77,12 +77,24 @@
     ].join(' · ');
   };
 
+  function cachedSessionUserId() {
+    try {
+      const session = JSON.parse(localStorage.getItem('meu-treino-auth-v1') || 'null');
+      const id = session?.user?.id;
+      return typeof id === 'string' && id.length >= 20 ? id : null;
+    } catch {
+      return null;
+    }
+  }
+
   function dataKey() {
-    return currentUser ? scopedDataKey(currentUser.id) : DATA_KEY;
+    const userId = currentUser?.id || cachedSessionUserId();
+    return userId ? scopedDataKey(userId) : DATA_KEY;
   }
 
   function draftKey() {
-    return currentUser ? scopedDraftKey(currentUser.id) : DRAFT_KEY;
+    const userId = currentUser?.id || cachedSessionUserId();
+    return userId ? scopedDraftKey(userId) : DRAFT_KEY;
   }
 
   function setStatus(message, kind = 'info') {
