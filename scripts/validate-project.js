@@ -57,7 +57,7 @@ for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js
 }
 for (const asset of [
   './assets/css/app.css?v=60',
-  './assets/js/app.js?v=57',
+  './assets/js/app.js?v=58',
   './assets/js/cloud-sync.js?v=7',
   './manifest.webmanifest?v=49',
   './assets/img/meu-treino-logo.svg?v=49'
