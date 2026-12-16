@@ -195,7 +195,7 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
   await expect(page.locator('#routines')).toBeVisible();
-  await expect(page.locator('#page-exercises').getByText('Últimos 30 dias')).toHaveCount(0);
+  await expect(page.locator('#activityHistoryFilters').getByRole('button', { name: 'Últimos 30 dias' })).toBeVisible();
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.getByRole('heading', { name: 'Peso' })).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
@@ -213,18 +213,18 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=48');
-  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=48', page.url()).toString());
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=49');
+  const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=49', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=48',
+      src: 'assets/img/meu-treino-logo.svg?v=49',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=48', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=49', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -1361,7 +1361,7 @@ test('abre no dispositivo sem internet com sessão persistida e mantém os dados
   });
   await page.reload();
   await expect(page.locator('#page-home')).toBeVisible();
-  await page.setOffline(true);
+  await page.context().setOffline(true);
   await page.reload();
   await expect(page.locator('#page-home')).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).click();

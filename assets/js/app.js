@@ -235,7 +235,7 @@ function renderRoutineHistory(){
   const range=initializeHistoryRange('routine');
   const list=range.invalid?[]:all.filter(session=>historyDateMatches(session.startedAt||session.date,range));
   const count=document.getElementById('routineSessionCount');
-  count.textContent=list.length===all.length?all.length+' treino(s)':list.length+' de '+all.length+' treinos';
+  count.textContent=list.length===all.length?all.length+(all.length===1?' treino':' treinos'):list.length+' de '+all.length+' treinos';
   const box=document.getElementById('routineHistory');
   box.innerHTML=range.invalid
     ?'<div class="empty">A data inicial deve ser anterior à data final.</div>'

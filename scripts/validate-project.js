@@ -47,6 +47,7 @@ if (manifest) {
     const iconPath = icon.src.split('?')[0];
     if (!fs.existsSync(path.join(root, iconPath))) fail(`Ícone declarado no manifesto não encontrado: ${icon.src}`);
     if (icon.type === 'image/svg+xml' && icon.sizes !== 'any') fail(`Ícone SVG deve declarar sizes="any": ${icon.src}`);
+    if (icon.src.includes('?') && !serviceWorker.includes(`'./${icon.src}'`)) fail(`Versão do ícone do manifesto não está no cache offline: ${icon.src}`);
   }
   if (!manifest.start_url || !manifest.scope) fail('Manifesto sem start_url ou scope.');
 }
