@@ -581,7 +581,7 @@ label {
 .note {
   font-size:12px;
   color:var(--muted);
-  margin-top:6px;
+  margin-top:4px;
   white-space:pre-wrap;
 }
 
@@ -638,7 +638,7 @@ label {
 }
 
 .activityForm textarea {
-  min-height:70px;
+  min-height:68px;
   resize:vertical;
 }
 
@@ -1488,7 +1488,7 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 
 @media(max-width:600px) {
   #page-home h2.pageTitle {
-    margin-bottom:12px;
+    margin-bottom:8px;
   }
   #page-home .homeActivityCalendar,
   #page-home .dashboardWeightPanel {
