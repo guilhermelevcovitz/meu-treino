@@ -419,7 +419,7 @@ label {
 
 @media(max-width:600px) {
   #dashboardWeightChart svg {
-    height:140px;
+    height:130px;
   }
 }
 
