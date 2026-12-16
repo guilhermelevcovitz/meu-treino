@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=49"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=49" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=52"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=54"></head>
 <body class="auth-pending">
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
@@ -53,7 +53,7 @@
 </section>
 <section id="page-home" class="hidden">
 <h2 class="pageTitle">Visão geral</h2><div id="activeWorkoutShortcut" data-active-workout-shortcut class="panel activeWorkoutShortcut hidden" aria-live="polite"><div class="row"><div class="grow"><b>Treino em andamento</b><div class="muted small top activeWorkoutName" id="activeWorkoutName"></div></div><button type="button" class="secondary" onclick="resumeActiveWorkout()">Entrar no treinamento em andamento</button></div></div><div class="panel"><div class="row"><div class="grow"><b>Últimas 3 semanas</b><div class="muted small">Dias com academia, cardio ou esportes.</div></div><span class="pill" id="daysTrainedCount">0 dias</span></div><div class="dayWeekdays" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div id="trainingDays" class="dayGrid" aria-label="Calendário das últimas três semanas"></div><div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span></div></div>
-<div class="panel top"><div class="row"><b class="grow">Evolução do peso</b></div><div id="dashboardWeightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span></div></div>
+<div class="panel top"><div class="row"><b class="grow">Evolução do peso</b></div><div id="dashboardWeightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span><span><i class="weightLegendDot repeated"></i>Dia sem registro (repete o anterior)</span></div></div>
 
 <div class="quickActions" aria-label="Ações rápidas">
   <button type="button" class="quickAction" id="quickStartWorkoutBtn" onclick="quickStartWorkout()">
@@ -128,7 +128,7 @@
 </div>
 </section>
 <section id="page-analysis" class="hidden">
-<div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div></div><h2 class="pageTitle top">Desempenho Geral</h2><div class="metricGrid" id="analysisMetrics"></div><div class="panel top"><b>Volume por semana</b><div class="muted small">Soma de peso × repetições dos últimos 8 períodos semanais.</div><div id="weeklyVolume" class="chartWrap top"></div></div><div class="panel"><b>Atividade por ficha</b><div id="routineAnalysis"></div></div><div class="panel"><b>Exercícios mais realizados</b><div id="exerciseAnalysis"></div></div><div class="panel"><b>Evolução por exercício</b><label class="top" for="evolutionExercise">Exercício</label><select id="evolutionExercise" onchange="drawExerciseChart()" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)"></select><label class="top" for="evolutionMode">Visualização</label><select id="evolutionMode" onchange="drawExerciseChart()" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)"><option value="all">Três séries</option><option value="1">Série 1</option><option value="2">Série 2</option><option value="3">Série 3</option><option value="avg">Média simples</option><option value="weighted">Média ponderada por repetições</option></select><div id="exerciseChart" class="chartWrap top"></div></div>
+<div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div></div><h2 class="pageTitle top">Desempenho Geral</h2><div class="metricGrid" id="analysisMetrics"></div><div class="panel top"><b>Volume por semana</b><div class="muted small">Soma de peso × repetições dos últimos 8 períodos semanais.</div><div id="weeklyVolume" class="chartWrap top"></div></div><div class="panel"><b>Atividade por ficha</b><div id="routineAnalysis"></div></div><div class="panel"><b>Exercícios mais realizados</b><div id="exerciseAnalysis"></div></div><div class="panel"><b>Evolução por exercício</b><label class="top" for="evolutionExercise">Exercício</label><select id="evolutionExercise" onchange="drawExerciseChart()" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)"></select><label class="top" for="evolutionMode">Visualização</label><select id="evolutionMode" onchange="drawExerciseChart()" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)"><option value="all">Três séries</option><option value="1">Série 1</option><option value="2">Série 2</option><option value="3">Série 3</option><option value="avg">Média simples</option><option value="weighted">Média ponderada por repetições</option></select><div id="exerciseChart" class="exerciseChart top"></div></div>
 </section>
 <section id="page-catalog" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div></div>
@@ -171,7 +171,7 @@
 <section id="page-weight" class="hidden">
 <h2 class="pageTitle">Peso</h2>
 <div class="panel"><b>Registrar peso</b><div class="grid2 top"><div><label for="weightDate">Data</label><input id="weightDate" type="date"></div><div><label for="weightValue">Peso (kg)</label><input id="weightValue" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 78,5"></div></div><div class="row top"><button class="grow" onclick="saveWeight()">Salvar peso</button><button class="secondary" onclick="setToday()">Hoje</button></div><div class="muted small top">Você pode selecionar uma data passada para inserir ou corrigir um registro. Dias sem registro permanecem em branco.</div></div>
-<div class="panel"><div class="row"><b class="grow">Evolução</b><span class="muted small">Últimos 30 dias</span></div><div id="weightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span></div></div>
+<div class="panel"><div class="row"><b class="grow">Evolução</b><span class="muted small">Últimos 30 dias</span></div><div id="weightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span><span><i class="weightLegendDot repeated"></i>Dia sem registro (repete o anterior)</span></div></div>
 <div class="panel"><b>Registros</b><div id="weightList"></div></div>
 </section>
 </main>
@@ -242,5 +242,5 @@
   </form>
 </dialog>
 <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" onload="window.dispatchEvent(new Event('supabase-sdk-ready'))"></script>
-<script src="./assets/js/app.js?v=51" defer></script>
+<script src="./assets/js/app.js?v=52" defer></script>
 <script src="./assets/js/cloud-sync.js?v=7" defer></script></body></html>
