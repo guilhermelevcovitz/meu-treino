@@ -413,6 +413,10 @@ label {
   scrollbar-width:thin;
 }
 
+#dashboardWeightChart svg {
+  height:160px;
+}
+
 .chartWrap svg {
   width:auto;
   min-width:100%;
