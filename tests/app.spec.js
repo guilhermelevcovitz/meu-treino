@@ -736,6 +736,64 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(card.locator('input[placeholder="reps"]')).toHaveCount(3);
 });
 
+test('histórico do exercício abre durante o treino e mostra data, ficha e séries sem alterar o rascunho', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [
+      { id: 701, name: 'Ficha A', archived: false, exercises: [{ id: 702, name: 'Supino reto' }] },
+      { id: 704, name: 'Ficha B', archived: false, exercises: [{ id: 702, name: 'Supino reto' }] }
+    ],
+    sessions: [
+      {
+        id: 703, routineId: 701, routineName: 'Ficha A', startedAt: '2026-12-10T12:00:00.000Z',
+        exercises: [{ exerciseId: 702, name: 'Supino reto', sets: [{ weight: 20, reps: 10 }, { weight: 25, reps: 8 }] }]
+      },
+      {
+        id: 705, routineId: 704, routineName: 'Ficha B', startedAt: '2026-12-11T12:00:00.000Z',
+        exercises: [{ exerciseId: 702, name: 'Supino reto', sets: [{ weight: 18, reps: 12 }, { weight: 19, reps: 10 }, { weight: 20, reps: 8 }] }]
+      }
+    ],
+    activities: [], activityCatalog: [],
+    exercises: [{ id: 702, name: 'Supino reto', notes: '' }],
+    weights: {}
+  })));
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#routines [data-routine-id="701"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+
+  const card = page.locator('#workoutExercises .workoutExerciseCard');
+  const historyButton = card.getByRole('button', { name: /histórico/i });
+  await expect(historyButton).toBeVisible();
+  await card.locator('input[placeholder="kg"]').first().fill('32');
+  await card.locator('input[placeholder="reps"]').first().fill('9');
+  const draftBefore = await page.evaluate(() => localStorage.getItem('meuTreinoWorkoutDraftV1'));
+
+  await historyButton.click();
+  const dialog = page.locator('#exerciseHistoryDialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('#exerciseHistoryTitle')).toHaveText('Histórico · Supino reto');
+  const records = dialog.locator('.exerciseHistorySession');
+  await expect(records).toHaveCount(2);
+  await expect(records.nth(0)).toContainText('11/12/2026');
+  await expect(records.nth(0)).toContainText('Ficha: Ficha B');
+  await expect(records.nth(0)).toContainText('Série 1');
+  await expect(records.nth(0)).toContainText('18 kg × 12 reps');
+  await expect(records.nth(0)).toContainText('Série 3');
+  await expect(records.nth(0)).toContainText('20 kg × 8 reps');
+  await expect(records.nth(1)).toContainText('10/12/2026');
+  await expect(records.nth(1)).toContainText('Ficha: Ficha A');
+  await expect(records.nth(1)).toContainText('25 kg × 8 reps');
+
+  await expect(card.locator('input[placeholder="kg"]').first()).toHaveValue('32');
+  await expect(card.locator('input[placeholder="reps"]').first()).toHaveValue('9');
+  const draftAfter = await page.evaluate(() => localStorage.getItem('meuTreinoWorkoutDraftV1'));
+  expect(draftAfter).toBe(draftBefore);
+  await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+  const sessions = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')).sessions);
+  expect(sessions).toHaveLength(2);
+});
+
 test('referência do último treino da ficha aceita IDs numéricos salvos como texto', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
     routines: [{ id: 901, name: 'Ficha A', archived: false, exercises: [{ id: 903, name: 'Supino' }] }],

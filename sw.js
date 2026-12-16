@@ -1,15 +1,15 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v65-home-chart-android-viewport-fit';
+const CACHE = 'meu-treino-v66-exercise-history-dialog';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=60',
+  './assets/css/app.css?v=61',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
   './assets/img/meu-treino-logo.svg?v=49',
   './assets/js/app.js',
-  './assets/js/app.js?v=58',
+  './assets/js/app.js?v=59',
   './assets/js/cloud-sync.js',
   './assets/js/cloud-sync.js?v=7',
   './manifest.webmanifest',
