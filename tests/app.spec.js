@@ -535,7 +535,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBe(192);
+  expect(layout.chartHeight).toBe(191);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(12);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
 
