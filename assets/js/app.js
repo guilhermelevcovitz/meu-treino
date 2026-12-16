@@ -338,8 +338,11 @@ function drawExerciseChart(){
   if(!all.length){box.innerHTML='<div class="empty">Não há cargas preenchidas para este exercício.</div>';return}
   let min=Math.min(...all),max=Math.max(...all),pad=Math.max((max-min)*.18,.5);
   min=Math.max(0,min-pad);max+=pad;
-  const W=620,H=250,L=42,R=14,T=18,B=42;
-  const x=index=>rows.length===1?(W+L-R)/2:L+index*(W-L-R)/Math.max(1,rows.length-1);
+  const H=250,axisWidth=48,L=10,R=16,T=18,B=42;
+  const viewportWidth=Math.max(220,(box.clientWidth||640)-axisWidth);
+  const dayStep=64;
+  const W=Math.max(viewportWidth,L+(rows.length-1)*dayStep+R);
+  const x=index=>rows.length===1?W/2:L+index*(W-L-R)/Math.max(1,rows.length-1);
   const y=value=>T+(max-value)*(H-T-B)/(max-min||1);
   const colors=['#2867e8','#16845b','#d97706'];
   const paths=series.map((key,index)=>{
@@ -347,16 +350,20 @@ function drawExerciseChart(){
       const value=key==='avg'?row.avg:row.vals[key];
       return value==null?null:[x(i),y(value)];
     }).filter(Boolean);
-    return points.length?`<polyline fill="none" stroke="${colors[index]}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${points.map(point=>point.join(',')).join(' ')}"/>`:'';
+    return points.length?'<polyline fill="none" stroke="'+colors[index]+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="'+points.map(point=>point.join(',')).join(' ')+'"/>':'';
   }).join('');
   const dots=series.map((key,index)=>rows.map((row,i)=>{
     const value=key==='avg'?row.avg:row.vals[key];
-    return value==null?'':`<circle cx="${x(i)}" cy="${y(value)}" r="4" fill="${colors[index]}"><title>${row.date}: ${formatDecimalInput(value.toFixed(1))} kg</title></circle>`;
+    return value==null?'':'<circle cx="'+x(i)+'" cy="'+y(value)+'" r="4" fill="'+colors[index]+'"><title>'+row.date+': '+formatDecimalInput(value.toFixed(1))+' kg</title></circle>';
   }).join('')).join('');
-  const ticks=[min,(min+max)/2,max].map(value=>`<line x1="${L}" x2="${W-R}" y1="${y(value)}" y2="${y(value)}" stroke="var(--line)"/><text x="${L-7}" y="${y(value)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${formatDecimalInput(value.toFixed(1))}</text>`).join('');
-  const labels=rows.map((row,index)=>`<text x="${x(index)}" y="${H-13}" text-anchor="middle" font-size="10" fill="var(--muted)">${row.date}</text>`).join('');
-  const legend=series.map((key,index)=>`<span class="chartLegendLine"><i style="background:${colors[index]}"></i>${key==='avg'?(mode==='weighted'?'Média ponderada':'Média simples'):'Série '+(key+1)}</span>`).join('');
-  box.innerHTML=`<div class="chartControls">${legend}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução das cargas de ${esc(ex.name)}">${ticks}${paths}${dots}${labels}</svg><div class="note">Cargas em kg. Cada ponto representa um treino em que o exercício foi registrado.</div>`;
+  const tickValues=[min,(min+max)/2,max];
+  const yAxis=tickValues.map(value=>'<line x1="40" x2="47" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--muted)"/><text x="37" y="'+(y(value)+4)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
+  const grid=tickValues.map(value=>'<line x1="0" x2="'+W+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/>').join('');
+  const labels=rows.map((row,index)=>'<text x="'+x(index)+'" y="'+(H-13)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+row.date+'</text>').join('');
+  const legend=series.map((key,index)=>'<span class="chartLegendLine"><i style="background:'+colors[index]+'"></i>'+(key==='avg'?(mode==='weighted'?'Média ponderada':'Média simples'):'Série '+(key+1))+'</span>').join('');
+  box.innerHTML='<div class="chartControls">'+legend+'</div><div class="exerciseChartLayout"><svg class="exerciseYAxis" width="'+axisWidth+'" height="'+H+'" viewBox="0 0 '+axisWidth+' '+H+'" aria-hidden="true">'+yAxis+'</svg><div class="exercisePlotScroll" role="region" tabindex="0" aria-label="Gráfico de cargas; role horizontalmente para consultar treinos anteriores"><svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução das cargas de '+esc(ex.name)+'">'+grid+paths+dots+labels+'</svg></div></div><div class="note">Cargas em kg. Cada ponto representa um treino em que o exercício foi registrado.</div>';
+  const plot=box.querySelector('.exercisePlotScroll');
+  if(plot)plot.scrollLeft=plot.scrollWidth;
 }
 
 async function deleteSession(id){if(!await appConfirm('Excluir treino do histórico?',{message:'Esta ação não pode ser desfeita.',confirmText:'Excluir',tone:'danger'}))return;db.sessions=db.sessions.filter(s=>s.id!==id);saveDB();renderRoutine();renderRoutines();toast('Treino excluído')}
@@ -930,12 +937,24 @@ function importBackup(ev){
   ev.target.value='';
 }
 /* Controle de peso */
-function setToday(){document.getElementById('weightDate').value=localDate();loadWeightDate()}
-function loadWeightDate(){let d=document.getElementById('weightDate').value;document.getElementById('weightValue').value=db.weights[d]===undefined?'':formatDecimalInput(db.weights[d])}
+function setToday(){
+  const date=document.getElementById('weightDate');
+  date.max=localDate();
+  date.value=localDate();
+  loadWeightDate();
+}
+function loadWeightDate(){
+  const date=document.getElementById('weightDate').value;
+  document.getElementById('weightValue').value=db.weights[date]===undefined?'':formatDecimalInput(db.weights[date]);
+}
 async function saveWeight(){
   const date=document.getElementById('weightDate').value;
   const value=document.getElementById('weightValue').value;
   if(!date){toast('Escolha uma data');return}
+  if(date>localDate()){
+    toast('Não é possível registrar peso em uma data futura');
+    return;
+  }
   if(value===''){
     if(db.weights[date]!==undefined&&await appConfirm('Apagar registro de peso?',{message:'O registro desta data será removido.',confirmText:'Apagar',tone:'danger'}))delete db.weights[date];
     else return;
@@ -961,11 +980,12 @@ async function deleteWeight(date){
 }
 function renderWeight(){
   const date=document.getElementById('weightDate');
+  date.max=localDate();
   if(!date.value)date.value=localDate();
   loadWeightDate();
   const list=Object.entries(db.weights).sort((a,b)=>b[0].localeCompare(a[0]));
   document.getElementById('weightList').innerHTML=list.length
-    ?list.map(([day,value])=>'<div class="item row" data-weight-date="'+day+'"><div class="grow"><b>'+Number(value).toLocaleString('pt-BR')+' kg</b><div class="dateMeta">'+esc(dateLabel(day))+'</div></div><button class="secondary" onclick="editWeight(\''+day+'\')">Editar</button><button class="danger weightDelete" onclick="deleteWeight(\''+day+'\')">Excluir</button></div>').join('')
+    ?list.map(([day,value])=>'<div class="item row" data-weight-date="'+day+'"><div class="grow"><b>'+Number(value).toLocaleString('pt-BR')+' kg</b><div class="dateMeta">'+esc(dateLabel(day))+'</div></div><button class="secondary" onclick="editWeight(\\''+day+'\\')">Editar</button><button class="danger weightDelete" onclick="deleteWeight(\\''+day+'\\')">Excluir</button></div>').join('')
     :'<div class="empty">Nenhum peso registrado.</div>';
   drawChart();
 }
@@ -979,29 +999,29 @@ function drawChart(containerId='weightChart'){
   if(!box)return;
   const today=localDate();
   const recordedDates=Object.keys(db.weights||{})
-    .filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day))
+    .filter(day=>/^\\d{4}-\\d{2}-\\d{2}$/.test(day)&&day<=today&&Number.isFinite(Number(db.weights[day]))&&Number(db.weights[day])>0)
     .sort();
-  const latestRecordedDate=recordedDates[recordedDates.length-1];
-  const end=new Date((latestRecordedDate&&latestRecordedDate>today?latestRecordedDate:today)+'T12:00:00');
-  const defaultStart=new Date(end);
-  defaultStart.setDate(defaultStart.getDate()-29);
-  let start=defaultStart;
-  if(recordedDates.length){
-    const firstRecorded=new Date(recordedDates[0]+'T12:00:00');
-    if(firstRecorded<start)start=firstRecorded;
+  if(!recordedDates.length){
+    box.innerHTML='<div class="empty">Registre seu primeiro peso para visualizar o gráfico.</div>';
+    box.scrollLeft=0;
+    return;
   }
-  const dayCount=Math.max(30,Math.round((Date.UTC(end.getFullYear(),end.getMonth(),end.getDate())-Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()))/86400000)+1);
+  const start=new Date(recordedDates[0]+'T12:00:00');
+  const end=new Date(today+'T12:00:00');
+  const dayCount=Math.max(1,Math.round((Date.UTC(end.getFullYear(),end.getMonth(),end.getDate())-Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()))/86400000)+1);
   const days=[];
-  for(let index=dayCount-1;index>=0;index--){
-    const day=new Date(end);
-    day.setDate(day.getDate()-index);
+  for(let index=0;index<dayCount;index++){
+    const day=new Date(start);
+    day.setDate(start.getDate()+index);
     days.push(localDate(day));
   }
+  let previous=null;
   const values=days.map(day=>{
-    const recorded=Object.prototype.hasOwnProperty.call(db.weights,day);
-    return {date:day,value:recorded?Number(db.weights[day]):null,recorded};
+    const recorded=Object.prototype.hasOwnProperty.call(db.weights,day)&&Number.isFinite(Number(db.weights[day]))&&Number(db.weights[day])>0;
+    if(recorded)previous=Number(db.weights[day]);
+    return {date:day,value:previous,recorded};
   });
-  const known=values.filter(item=>item.recorded&&Number.isFinite(item.value));
+  const known=values.filter(item=>item.value!==null&&Number.isFinite(item.value));
   if(!known.length){
     box.innerHTML='<div class="empty">Registre seu primeiro peso para visualizar o gráfico.</div>';
     box.scrollLeft=0;
@@ -1018,16 +1038,22 @@ function drawChart(containerId='weightChart'){
   const W=Math.max(widthAvailable,L+(days.length-1)*dayStep+R);
   const x=index=>days.length===1?(W+L-R)/2:L+index*(W-L-R)/Math.max(1,days.length-1);
   const y=value=>T+(max-value)*(H-T-B)/(max-min||1);
-  const recordedPoints=values.map((item,index)=>item.recorded?{x:x(index),y:y(item.value)}:null).filter(Boolean);
-  const path=recordedPoints.map((point,index)=>(index?'L':'M')+point.x.toFixed(1)+' '+point.y.toFixed(1)).join(' ');
-  const circles=values.map((item,index)=>item.recorded?'<circle cx="'+x(index)+'" cy="'+y(item.value)+'" r="2.8" fill="var(--accent)"><title>'+dateLabel(item.date)+': '+formatDecimalInput(item.value)+' kg</title></circle>':'').join('');
+  const points=values.map((item,index)=>item.value===null?null:[x(index),y(item.value)]);
+  const path=points.map(point=>point?'': '').length===-1?'':'';
+  const connectedPath=points.map((point,index)=>point?(index?'L':'M')+point[0].toFixed(1)+' '+point[1].toFixed(1):'').filter(Boolean).join(' ');
+  const circles=values.map((item,index)=>{
+    if(item.value===null)return '';
+    const fill=item.recorded?'var(--accent)':'var(--panel)';
+    const description=item.recorded?formatDecimalInput(item.value)+' kg':'sem registro; repete o peso anterior de '+formatDecimalInput(item.value)+' kg';
+    return '<circle data-date="'+item.date+'" data-recorded="'+String(item.recorded)+'" cx="'+x(index)+'" cy="'+y(item.value)+'" r="'+(item.recorded?2.8:2.5)+'" fill="'+fill+'" stroke="var(--accent)" stroke-width="1.1"><title>'+dateLabel(item.date)+': '+description+'</title></circle>';
+  }).join('');
   const ticks=[min,(min+max)/2,max];
   const grid=ticks.map(value=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
   const labelIndexes=days.map((day,index)=>index).filter(index=>index%7===0);
   const lastWeeklyLabel=labelIndexes[labelIndexes.length-1]??0;
   if(days.length-1-lastWeeklyLabel>=5)labelIndexes.push(days.length-1);
   const labels=labelIndexes.map(index=>'<text x="'+x(index)+'" y="'+(H-9)+'" text-anchor="middle" fill="var(--muted)" font-size="10">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>').join('');
-  box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, dias recentes à direita; role horizontalmente para ver registros antigos"><title>Evolução do peso</title>'+grid+'<path d="'+path+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg>';
+  box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg>';
   box.scrollLeft=box.scrollWidth;
 }window.addEventListener('pagehide',persistWorkoutDraft);
 document.getElementById('weightDate').addEventListener('change',loadWeightDate);
@@ -1045,7 +1071,7 @@ document.getElementById('themeBtn').onclick=()=>{
   syncThemeButton();
 };
 document.documentElement.dataset.theme=localStorage.getItem(THEME)||'light';
-syncThemeButton();document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderActiveWorkoutShortcut();setTimeout(()=>{Promise.resolve(window.MeutreinoCloud?.ready).catch(error=>console.error('Falha ao inicializar sincronização:',error)).then(()=>{if(window.MeutreinoCloud?.user)resumeWorkoutDraft()})},250);
+syncThemeButton();document.getElementById('weightDate').max=localDate();document.getElementById('weightDate').value=localDate();saveDB();renderRoutines();renderCatalogCount();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions();renderTrainingDays();drawChart('dashboardWeightChart');resetActivityForm();renderActivityHistory();renderActiveWorkoutShortcut();setTimeout(()=>{Promise.resolve(window.MeutreinoCloud?.ready).catch(error=>console.error('Falha ao inicializar sincronização:',error)).then(()=>{if(window.MeutreinoCloud?.user)resumeWorkoutDraft()})},250);
 if ('serviceWorker' in navigator) {
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
