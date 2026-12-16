@@ -1484,3 +1484,27 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   .backupActions button { width:100%; }
 }
 
+
+
+@media(max-width:600px) {
+  #page-home h2.pageTitle {
+    margin-bottom:12px;
+  }
+  #page-home .homeActivityCalendar,
+  #page-home .dashboardWeightPanel {
+    margin:7px 0;
+    padding:10px;
+  }
+  #page-home .homeActivityCalendar .dayWeekdays {
+    margin-top:5px;
+  }
+  #page-home .homeActivityCalendar .dayCell {
+    height:24px;
+  }
+  #page-home .quickActions {
+    margin-top:6px;
+  }
+  #page-home .quickAction {
+    min-height:70px;
+  }
+}
