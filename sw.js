@@ -1,10 +1,10 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v59-home-quick-actions-final-spacing';
+const CACHE = 'meu-treino-v60-home-quick-actions-visible';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=57',
+  './assets/css/app.css?v=58',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
   './assets/img/meu-treino-logo.svg?v=49',
