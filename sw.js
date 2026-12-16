@@ -1,15 +1,15 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v53-weight-chart-real-points-only';
+const CACHE = 'meu-treino-v54-daily-weight-and-fixed-exercise-axis';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=52',
+  './assets/css/app.css?v=53',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
   './assets/img/meu-treino-logo.svg?v=49',
   './assets/js/app.js',
-  './assets/js/app.js?v=51',
+  './assets/js/app.js?v=52',
   './assets/js/cloud-sync.js',
   './assets/js/cloud-sync.js?v=7',
   './manifest.webmanifest',
