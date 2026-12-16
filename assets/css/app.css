@@ -433,7 +433,7 @@ label {
   display:inline-block;
   flex:0 0 9px;
   border-radius:50%;
-  border:2px solid var(--accent);
+  border:1.5px solid var(--accent);
   box-sizing:border-box;
 }
 
