@@ -1502,9 +1502,9 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
     height:24px;
   }
   #page-home .quickActions {
-    margin-top:6px;
+    margin-top:4px;
   }
   #page-home .quickAction {
-    min-height:70px;
+    min-height:68px;
   }
 }
