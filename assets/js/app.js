@@ -1020,7 +1020,7 @@ function drawChart(containerId='weightChart'){
   const y=value=>T+(max-value)*(H-T-B)/(max-min||1);
   const recordedPoints=values.map((item,index)=>item.recorded?{x:x(index),y:y(item.value)}:null).filter(Boolean);
   const path=recordedPoints.map((point,index)=>(index?'L':'M')+point.x.toFixed(1)+' '+point.y.toFixed(1)).join(' ');
-  const circles=values.filter(item=>item.recorded).map(item=>'<circle cx="'+x(days.indexOf(item.date))+'" cy="'+y(item.value)+'" r="2.8" fill="var(--accent)"><title>'+dateLabel(item.date)+': '+formatDecimalInput(item.value)+' kg</title></circle>').join('');
+  const circles=values.map((item,index)=>item.recorded?'<circle cx="'+x(index)+'" cy="'+y(item.value)+'" r="2.8" fill="var(--accent)"><title>'+dateLabel(item.date)+': '+formatDecimalInput(item.value)+' kg</title></circle>':'').join('');
   const ticks=[min,(min+max)/2,max];
   const grid=ticks.map(value=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
   const labelIndexes=days.map((day,index)=>index).filter(index=>index%7===0);
