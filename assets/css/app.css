@@ -441,10 +441,6 @@ label {
   background:var(--accent);
 }
 
-.weightLegendDot.repeated {
-  background:var(--panel);
-}
-
 .historyFilters {
   margin-bottom:8px;
 }
