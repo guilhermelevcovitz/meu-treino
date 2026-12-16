@@ -504,7 +504,7 @@ test('menu mantém as três Quick Actions visíveis no celular com o gráfico de
   await page.reload();
 
   const chart = page.locator('#dashboardWeightChart svg');
-  await expect(chart).toHaveAttribute('height', '140');
+  await expect(chart).toHaveAttribute('height', '130');
   const actions = page.locator('.quickActions');
   await expect(actions).toBeVisible();
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
@@ -523,7 +523,7 @@ test('menu mantém as três Quick Actions visíveis no celular com o gráfico de
       chartScrollHeight: document.querySelector('#dashboardWeightChart').scrollHeight
     };
   });
-  expect(layout.chartHeight).toBeLessThanOrEqual(140);
+  expect(layout.chartHeight).toBeLessThanOrEqual(130);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.viewportHeight);
 });
