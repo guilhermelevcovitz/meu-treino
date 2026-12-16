@@ -53,7 +53,7 @@
 </section>
 <section id="page-home" class="hidden">
 <h2 class="pageTitle">Visão geral</h2><div id="activeWorkoutShortcut" data-active-workout-shortcut class="panel activeWorkoutShortcut hidden" aria-live="polite"><div class="row"><div class="grow"><b>Treino em andamento</b><div class="muted small top activeWorkoutName" id="activeWorkoutName"></div></div><button type="button" class="secondary" onclick="resumeActiveWorkout()">Entrar no treinamento em andamento</button></div></div><div class="panel"><div class="row"><div class="grow"><b>Últimas 3 semanas</b><div class="muted small">Dias com academia, cardio ou esportes.</div></div><span class="pill" id="daysTrainedCount">0 dias</span></div><div class="dayWeekdays" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div id="trainingDays" class="dayGrid" aria-label="Calendário das últimas três semanas"></div><div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span></div></div>
-<div class="panel top"><div class="row"><b class="grow">Evolução do peso</b></div><div id="dashboardWeightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span><span><i class="weightLegendDot repeated"></i>Dia sem registro (repete o anterior)</span></div></div>
+<div class="panel top"><div class="row"><b class="grow">Evolução do peso</b></div><div id="dashboardWeightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span></div></div>
 
 <div class="quickActions" aria-label="Ações rápidas">
   <button type="button" class="quickAction" id="quickStartWorkoutBtn" onclick="quickStartWorkout()">
@@ -171,7 +171,7 @@
 <section id="page-weight" class="hidden">
 <h2 class="pageTitle">Peso</h2>
 <div class="panel"><b>Registrar peso</b><div class="grid2 top"><div><label for="weightDate">Data</label><input id="weightDate" type="date"></div><div><label for="weightValue">Peso (kg)</label><input id="weightValue" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 78,5"></div></div><div class="row top"><button class="grow" onclick="saveWeight()">Salvar peso</button><button class="secondary" onclick="setToday()">Hoje</button></div><div class="muted small top">Você pode selecionar uma data passada para inserir ou corrigir um registro. Dias sem registro permanecem em branco.</div></div>
-<div class="panel"><div class="row"><b class="grow">Evolução</b><span class="muted small">Últimos 30 dias</span></div><div id="weightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span><span><i class="weightLegendDot repeated"></i>Dia sem registro (repete o anterior)</span></div></div>
+<div class="panel"><div class="row"><b class="grow">Evolução</b><span class="muted small">Últimos 30 dias</span></div><div id="weightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span></div></div>
 <div class="panel"><b>Registros</b><div id="weightList"></div></div>
 </section>
 </main>
