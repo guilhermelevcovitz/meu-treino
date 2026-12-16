@@ -997,14 +997,11 @@ function drawChart(containerId='weightChart'){
     day.setDate(day.getDate()-index);
     days.push(localDate(day));
   }
-  const values=[];
-  let previous=null;
-  days.forEach(day=>{
+  const values=days.map(day=>{
     const recorded=Object.prototype.hasOwnProperty.call(db.weights,day);
-    if(recorded)previous=Number(db.weights[day]);
-    values.push({date:day,value:previous,recorded});
+    return {date:day,value:recorded?Number(db.weights[day]):null,recorded};
   });
-  const known=values.filter(item=>item.value!==null&&Number.isFinite(item.value));
+  const known=values.filter(item=>item.recorded&&Number.isFinite(item.value));
   if(!known.length){
     box.innerHTML='<div class="empty">Registre seu primeiro peso para visualizar o gráfico.</div>';
     box.scrollLeft=0;
@@ -1023,11 +1020,7 @@ function drawChart(containerId='weightChart'){
   const y=value=>T+(max-value)*(H-T-B)/(max-min||1);
   const recordedPoints=values.map((item,index)=>item.recorded?{x:x(index),y:y(item.value)}:null).filter(Boolean);
   const path=recordedPoints.map((point,index)=>(index?'L':'M')+point.x.toFixed(1)+' '+point.y.toFixed(1)).join(' ');
-  const circles=values.map((item,index)=>{
-    if(item.value===null||(!item.recorded&&index%7!==0))return '';
-    const repeated=!item.recorded;
-    return '<circle cx="'+x(index)+'" cy="'+y(item.value)+'" r="'+(repeated?2.1:2.8)+'" fill="'+(repeated?'var(--panel)':'var(--accent)')+'" stroke="var(--accent)" stroke-width="1.1"><title>'+dateLabel(item.date)+': '+(item.recorded?formatDecimalInput(item.value)+' kg':'sem registro; repetido valor anterior '+formatDecimalInput(item.value)+' kg')+'</title></circle>';
-  }).join('');
+  const circles=values.filter(item=>item.recorded).map(item=>'<circle cx="'+x(days.indexOf(item.date))+'" cy="'+y(item.value)+'" r="2.8" fill="var(--accent)"><title>'+dateLabel(item.date)+': '+formatDecimalInput(item.value)+' kg</title></circle>').join('');
   const ticks=[min,(min+max)/2,max];
   const grid=ticks.map(value=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
   const labelIndexes=days.map((day,index)=>index).filter(index=>index%7===0);
