@@ -488,6 +488,46 @@ test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corr
   await expect(page.locator('#weightValue')).toBeFocused();
 });
 
+test('menu mantém as três Quick Actions visíveis no celular com o gráfico de peso', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => {
+    const dateAt = offset => {
+      const date = new Date();
+      date.setDate(date.getDate()-offset);
+      return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+    };
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [], sessions: [], activities: [], exercises: [],
+      weights: { [dateAt(5)]: 71.6, [dateAt(0)]: 71.2 }
+    }));
+  });
+  await page.reload();
+
+  const chart = page.locator('#dashboardWeightChart svg');
+  await expect(chart).toHaveAttribute('height', '160');
+  const actions = page.locator('.quickActions');
+  await expect(actions).toBeVisible();
+  await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
+  await expect(page.locator('#quickActivityBtn')).toBeVisible();
+  await expect(page.locator('#quickWeightBtn')).toBeVisible();
+
+  const layout = await page.evaluate(() => {
+    const actions = document.querySelector('.quickActions').getBoundingClientRect();
+    const tabs = document.querySelector('.tabs').getBoundingClientRect();
+    return {
+      actionsTop: actions.top,
+      actionsBottom: actions.bottom,
+      tabsTop: tabs.top,
+      viewportHeight: window.innerHeight,
+      chartHeight: document.querySelector('#dashboardWeightChart svg').getBoundingClientRect().height,
+      chartScrollHeight: document.querySelector('#dashboardWeightChart').scrollHeight
+    };
+  });
+  expect(layout.chartHeight).toBeLessThanOrEqual(160);
+  expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
+  expect(layout.actionsBottom).toBeLessThanOrEqual(layout.viewportHeight);
+});
+
 test('ícones da navegação usam referências prontas de corrida e balança', async ({ page }) => {
   const metrics = await page.evaluate(() => ({
     navHeight: document.querySelector('.tabs').getBoundingClientRect().height,
