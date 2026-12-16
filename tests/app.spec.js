@@ -1245,7 +1245,7 @@ test('permite excluir um registro antigo de peso e atualiza os dois gráficos', 
   await expect(page.locator('#dashboardWeightChart')).toContainText('Registre seu primeiro peso');
 });
 
-test('gráfico de peso conecta os pontos, combina as cores da legenda e inicia nos dias mais recentes', async ({ page }) => {
+test('gráfico de peso exibe somente registros reais, conecta os pontos e inicia nos dias mais recentes', async ({ page }) => {
   await page.evaluate(() => {
     const today = new Date();
     const dateAt = offset => {
@@ -1264,11 +1264,14 @@ test('gráfico de peso conecta os pontos, combina as cores da legenda e inicia n
   const dashboardPath = await dashboard.locator('svg path').getAttribute('d');
   expect(dashboardPath).toMatch(/^M/);
   expect(dashboardPath).toContain('L');
+  await expect(dashboard.locator('svg circle')).toHaveCount(5);
+  await expect(page.locator('#page-home .weightLegend')).toContainText('Peso registrado');
+  await expect(page.locator('#page-home .weightLegend')).not.toContainText('Dia sem registro');
   const xLabelPositions = await dashboard.locator('svg text').evaluateAll(nodes => nodes.filter(node => node.textContent.includes('/')).map(node => Number(node.getAttribute('x'))));
   expect(xLabelPositions.every((value,index) => index===0 || value-xLabelPositions[index-1]>=40)).toBeTruthy();
   const dashboardColors = await dashboard.evaluate(box => {
     const line = getComputedStyle(box.querySelector('path')).stroke;
-    const marker = getComputedStyle(document.querySelector('#page-home .weightLegendDot.recorded')).backgroundColor;
+    const marker = getComputedStyle(box.querySelector('svg circle')).fill;
     return { line, marker, width: box.scrollWidth, clientWidth: box.clientWidth, scrollLeft: box.scrollLeft };
   });
   expect(dashboardColors.marker).toBe(dashboardColors.line);
@@ -1280,9 +1283,11 @@ test('gráfico de peso conecta os pontos, combina as cores da legenda e inicia n
   await expect(weightPage.locator('svg path')).toHaveCount(1);
   const pageColors = await weightPage.evaluate(box => ({
     line: getComputedStyle(box.querySelector('path')).stroke,
-    marker: getComputedStyle(document.querySelector('#page-weight .weightLegendDot.recorded')).backgroundColor
+    marker: getComputedStyle(box.querySelector('svg circle')).fill
   }));
   expect(pageColors.marker).toBe(pageColors.line);
+  await expect(weightPage.locator('svg circle')).toHaveCount(5);
+  await expect(page.locator('#page-weight .weightLegend')).not.toContainText('Dia sem registro');
 });
 
 test('peso registrado offline é salvo localmente e aparece no gráfico mesmo se a data for futura', async ({ page }) => {
