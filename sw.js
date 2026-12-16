@@ -1,10 +1,10 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v54-daily-weight-and-fixed-exercise-axis';
+const CACHE = 'meu-treino-v55-daily-weight-hollow-markers-fixed-axis';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=53',
+  './assets/css/app.css?v=54',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
   './assets/img/meu-treino-logo.svg?v=49',
