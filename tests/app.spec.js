@@ -762,7 +762,7 @@ test('histórico do exercício abre durante o treino e mostra data, ficha e sér
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
 
   const card = page.locator('#workoutExercises .workoutExerciseCard');
-  const historyButton = card.getByRole('button', { name: 'Histórico' });
+  const historyButton = card.getByRole('button', { name: /histórico/i });
   await expect(historyButton).toBeVisible();
   await card.locator('input[placeholder="kg"]').first().fill('32');
   await card.locator('input[placeholder="reps"]').first().fill('9');
