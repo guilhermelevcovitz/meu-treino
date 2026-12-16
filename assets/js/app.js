@@ -985,7 +985,7 @@ function renderWeight(){
   loadWeightDate();
   const list=Object.entries(db.weights).sort((a,b)=>b[0].localeCompare(a[0]));
   document.getElementById('weightList').innerHTML=list.length
-    ?list.map(([day,value])=>'<div class="item row" data-weight-date="'+day+'"><div class="grow"><b>'+Number(value).toLocaleString('pt-BR')+' kg</b><div class="dateMeta">'+esc(dateLabel(day))+'</div></div><button class="secondary" onclick="editWeight(\\''+day+'\\')">Editar</button><button class="danger weightDelete" onclick="deleteWeight(\\''+day+'\\')">Excluir</button></div>').join('')
+    ?list.map(([day,value])=>'<div class="item row" data-weight-date="'+day+'"><div class="grow"><b>'+Number(value).toLocaleString('pt-BR')+' kg</b><div class="dateMeta">'+esc(dateLabel(day))+'</div></div><button class="secondary" onclick="editWeight(\''+day+'\')">Editar</button><button class="danger weightDelete" onclick="deleteWeight(\''+day+'\')">Excluir</button></div>').join('')
     :'<div class="empty">Nenhum peso registrado.</div>';
   drawChart();
 }
@@ -999,7 +999,7 @@ function drawChart(containerId='weightChart'){
   if(!box)return;
   const today=localDate();
   const recordedDates=Object.keys(db.weights||{})
-    .filter(day=>/^\\d{4}-\\d{2}-\\d{2}$/.test(day)&&day<=today&&Number.isFinite(Number(db.weights[day]))&&Number(db.weights[day])>0)
+    .filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&day<=today&&Number.isFinite(Number(db.weights[day]))&&Number(db.weights[day])>0)
     .sort();
   if(!recordedDates.length){
     box.innerHTML='<div class="empty">Registre seu primeiro peso para visualizar o gráfico.</div>';
@@ -1039,7 +1039,6 @@ function drawChart(containerId='weightChart'){
   const x=index=>days.length===1?(W+L-R)/2:L+index*(W-L-R)/Math.max(1,days.length-1);
   const y=value=>T+(max-value)*(H-T-B)/(max-min||1);
   const points=values.map((item,index)=>item.value===null?null:[x(index),y(item.value)]);
-  const path=points.map(point=>point?'': '').length===-1?'':'';
   const connectedPath=points.map((point,index)=>point?(index?'L':'M')+point[0].toFixed(1)+' '+point[1].toFixed(1):'').filter(Boolean).join(' ');
   const circles=values.map((item,index)=>{
     if(item.value===null)return '';
