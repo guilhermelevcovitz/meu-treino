@@ -788,7 +788,7 @@ test('histórico do exercício abre durante o treino e mostra data, ficha e sér
   await expect(card.locator('input[placeholder="reps"]').first()).toHaveValue('9');
   const draftAfter = await page.evaluate(() => localStorage.getItem('meuTreinoWorkoutDraftV1'));
   expect(draftAfter).toBe(draftBefore);
-  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   const sessions = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')).sessions);
   expect(sessions).toHaveLength(2);
