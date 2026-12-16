@@ -373,6 +373,33 @@ async function removeRoutineExercise(i){if(!await appConfirm('Remover exercício
 let refMode='exercise';
 function exerciseMatches(entry,ex){return (entry.exerciseId&&entry.exerciseId===ex.id)||exerciseKey(entry.name)===exerciseKey(ex.name)}
 function exerciseHistory(ex){let sessions=db.sessions.filter(s=>s.exercises?.some(e=>exerciseMatches(e,ex))).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));let history=sessions.map(session=>({session,entry:session.exercises.find(e=>exerciseMatches(e,ex))})).filter(x=>x.entry?.sets?.length);let previous=history[0]||null;let best=0,bestSession=null,totalSessions=history.length;history.forEach(({session,entry})=>(entry.sets||[]).forEach(set=>{let w=Number(set.weight)||0;if(w>best){best=w;bestSession=session}}));let previousVolume=previous?(previous.entry.sets||[]).reduce((sum,set)=>sum+(Number(set.weight)||0)*(Number(set.reps)||0),0):0;return {previous,best,bestSession,totalSessions,previousVolume}}
+
+function openExerciseHistory(exerciseIndex){
+  if(!workout)return;
+  const activeExercise=workout.exercises[exerciseIndex];
+  if(!activeExercise)return;
+  const exercise=currentRoutine?.exercises.find(item=>String(item.id)===String(activeExercise.exerciseId))||activeExercise;
+  const records=db.sessions
+    .map(session=>({session,entry:session.exercises?.find(item=>exerciseMatches(item,exercise))}))
+    .filter(item=>item.entry&&Array.isArray(item.entry.sets)&&item.entry.sets.length)
+    .sort((a,b)=>String(b.session.startedAt||b.session.date||'').localeCompare(String(a.session.startedAt||a.session.date||'')));
+  const dialog=document.getElementById('exerciseHistoryDialog');
+  const title=document.getElementById('exerciseHistoryTitle');
+  const content=document.getElementById('exerciseHistoryContent');
+  if(!dialog||!title||!content)return;
+  title.textContent='Histórico · '+activeExercise.name;
+  content.innerHTML=records.length?records.map(({session,entry})=>{
+    const date=session.startedAt||session.date;
+    const routineName=session.routineName||db.routines.find(item=>String(item.id)===String(session.routineId))?.name||'Ficha removida';
+    const sets=entry.sets.map((set,index)=>{
+      const weight=formatDecimalInput(set.weight??0)||'0';
+      const reps=String(set.reps??0);
+      return '<div class="exerciseHistorySet"><span>Série '+(index+1)+'</span><strong>'+esc(weight)+' kg × '+esc(reps)+' reps</strong></div>';
+    }).join('');
+    return '<article class="exerciseHistorySession"><div class="exerciseHistorySessionHead"><strong class="exerciseHistoryDate">'+esc(date?stampLabel(date):'Data não informada')+'</strong><span class="exerciseHistoryRoutine">Ficha: '+esc(routineName)+'</span></div>'+sets+'</article>';
+  }).join(''):'<div class="empty">Ainda não há histórico registrado para este exercício.</div>';
+  dialog.showModal();
+}
 function sessionMatchesRoutine(session,routine){
   if(!session||!routine)return false;
   if(session.routineId!==undefined&&session.routineId!==null&&session.routineId!=='')return String(session.routineId)===String(routine.id);
@@ -606,7 +633,7 @@ function renderWorkout(){
     const recordValue=history.best?history.best.toLocaleString('pt-BR')+' kg':'—';
     const recordDate=history.bestSession?new Date(history.bestSession.startedAt).toLocaleDateString('pt-BR'):'sem registro';
     return `<div class="panel workoutExerciseCard">
-      <b>${esc(e.name)}</b>
+      <div class="workoutExerciseHeading"><b>${esc(e.name)}</b><button type="button" class="secondary workoutExerciseHistoryButton" onclick="openExerciseHistory(${i})" aria-label="Ver histórico de ${esc(e.name)}">Histórico</button></div>
       ${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}
       <div class="workoutRecord">
         <span class="workoutRecordLabel">Maior carga registrada</span>
