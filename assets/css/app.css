@@ -1502,3 +1502,63 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
     min-height:68px;
   }
 }
+
+
+/* Histórico do exercício acessível durante o treino */
+.workoutExerciseHeading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.workoutExerciseHeading b {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.workoutExerciseHistoryButton {
+  flex:0 0 auto;
+  min-height:34px;
+  padding:6px 11px;
+  font-size:12px;
+}
+.exerciseHistoryDialog {
+  width:min(92vw,520px);
+  max-height:min(84dvh,720px);
+}
+.exerciseHistoryContent {
+  display:grid;
+  gap:10px;
+  max-height:min(62dvh,520px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.exerciseHistorySession {
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--bg);
+}
+.exerciseHistorySessionHead {
+  display:grid;
+  gap:3px;
+  margin-bottom:8px;
+}
+.exerciseHistoryDate {
+  font-size:13px;
+}
+.exerciseHistoryRoutine {
+  color:var(--muted);
+  font-size:12px;
+}
+.exerciseHistorySet {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:7px 0;
+  border-top:1px solid var(--line);
+  font-size:13px;
+}
+.exerciseHistorySet strong {
+  text-align:right;
+}
