@@ -1,15 +1,15 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v51-offline-resilient-history-weight';
+const CACHE = 'meu-treino-v52-weight-chart-line-offline-future';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=50',
+  './assets/css/app.css?v=51',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
   './assets/img/meu-treino-logo.svg?v=49',
   './assets/js/app.js',
-  './assets/js/app.js?v=49',
+  './assets/js/app.js?v=50',
   './assets/js/cloud-sync.js',
   './assets/js/cloud-sync.js?v=7',
   './manifest.webmanifest',
