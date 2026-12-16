@@ -1224,6 +1224,151 @@ test('cadastro permite visualizar senhas e exige confirmação idêntica antes d
   await expect(panel.locator('#cloudSignInBtn')).toHaveText('Entrar');
 });
 
+
+test('permite excluir um registro antigo de peso e atualiza os dois gráficos', async ({ page }) => {
+  const day = new Date();
+  day.setDate(day.getDate()-45);
+  const oldDate = [day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
+  await page.evaluate(({ oldDate }) => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [], sessions: [], activities: [], exercises: [],
+    weights: { [oldDate]: 81.2 }
+  })), { oldDate });
+  await page.reload();
+  await page.getByRole('button', { name: /Peso/ }).click();
+  const row = page.locator('[data-weight-date="'+oldDate+'"]');
+  await expect(row).toContainText('81,2 kg');
+  await row.getByRole('button', { name: 'Excluir' }).click();
+  await confirmAppDialog(page);
+  await expect(row).toHaveCount(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')).weights);
+  expect(saved[oldDate]).toBeUndefined();
+  await expect(page.locator('#dashboardWeightChart')).toContainText('Registre seu primeiro peso');
+});
+
+test('gráfico de peso conecta os pontos, combina as cores da legenda e inicia nos dias mais recentes', async ({ page }) => {
+  await page.evaluate(() => {
+    const today = new Date();
+    const dateAt = offset => {
+      const date = new Date(today);
+      date.setDate(date.getDate()-offset);
+      return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+    };
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [], sessions: [], activities: [], exercises: [],
+      weights: { [dateAt(52)]: 82, [dateAt(21)]: 81.4, [dateAt(2)]: 80.8, [dateAt(0)]: 80.5 }
+    }));
+  });
+  await page.reload();
+  const dashboard = page.locator('#dashboardWeightChart');
+  await expect(dashboard.locator('svg path')).toHaveCount(1);
+  const dashboardColors = await dashboard.evaluate(box => {
+    const line = getComputedStyle(box.querySelector('path')).stroke;
+    const marker = getComputedStyle(document.querySelector('#page-home .weightLegendDot.recorded')).backgroundColor;
+    return { line, marker, width: box.scrollWidth, clientWidth: box.clientWidth, scrollLeft: box.scrollLeft };
+  });
+  expect(dashboardColors.marker).toBe(dashboardColors.line);
+  expect(dashboardColors.width).toBeGreaterThan(dashboardColors.clientWidth);
+  expect(dashboardColors.scrollLeft).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: /Peso/ }).click();
+  const weightPage = page.locator('#weightChart');
+  await expect(weightPage.locator('svg path')).toHaveCount(1);
+  const pageColors = await weightPage.evaluate(box => ({
+    line: getComputedStyle(box.querySelector('path')).stroke,
+    marker: getComputedStyle(document.querySelector('#page-weight .weightLegendDot.recorded')).backgroundColor
+  }));
+  expect(pageColors.marker).toBe(pageColors.line);
+});
+
+test('histórico de atividades limita a altura, inicia nos últimos 30 dias e permite ver todo o período', async ({ page }) => {
+  await page.evaluate(() => {
+    const dateAt = offset => {
+      const date = new Date();
+      date.setDate(date.getDate()-offset);
+      return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+    };
+    const activities = Array.from({ length: 45 }, (_, index) => ({
+      id: 9000+index, type: 'Caminhada '+index, date: dateAt(index), duration: 30,
+      distance: null, calories: null, notes: ''
+    }));
+    activities.push({ id: 9100, type: 'Caminhada antiga', date: dateAt(70), duration: 30, distance: null, calories: null, notes: '' });
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [], sessions: [], activities, exercises: [], weights: {}
+    }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  const history = page.locator('#activityHistory');
+  await expect(page.locator('#activityCount')).toHaveText('30 de 46 atividades');
+  await expect(history).toContainText('Caminhada 0');
+  await expect(history).not.toContainText('Caminhada antiga');
+  const dimensions = await history.evaluate(el => ({height:el.clientHeight,scrollHeight:el.scrollHeight,overflow:getComputedStyle(el).overflowY}));
+  expect(dimensions.height).toBeLessThanOrEqual(322);
+  expect(dimensions.overflow).toBe('auto');
+  expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.height);
+  await page.locator('#activityHistoryFilters').getByRole('button', { name: 'Todo o período' }).click();
+  await expect(page.locator('#activityCount')).toHaveText('46 atividade(s)');
+  await expect(history).toContainText('Caminhada antiga');
+});
+
+test('histórico da ficha tem filtro por período e área de rolagem fixa', async ({ page }) => {
+  await page.evaluate(() => {
+    const dateAt = offset => {
+      const date = new Date();
+      date.setDate(date.getDate()-offset);
+      return date.toISOString();
+    };
+    const routine = { id: 9200, name: 'Ficha com histórico longo', archived: false, exercises: [] };
+    const sessions = Array.from({ length: 42 }, (_, index) => ({
+      id: 9300+index, routineId: routine.id, routineName: routine.name, startedAt: dateAt(index),
+      exercises: []
+    }));
+    sessions.push({ id: 9400, routineId: routine.id, routineName: routine.name, startedAt: dateAt(80), exercises: [] });
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [routine], sessions, activities: [], exercises: [], weights: {}
+    }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
+  await expect(page.locator('#routineSessionCount')).toHaveText('30 de 43 treinos');
+  const history = page.locator('#routineHistory');
+  const dimensions = await history.evaluate(el => ({height:el.clientHeight,scrollHeight:el.scrollHeight,overflow:getComputedStyle(el).overflowY}));
+  expect(dimensions.height).toBeLessThanOrEqual(322);
+  expect(dimensions.overflow).toBe('auto');
+  expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.height);
+  await page.locator('#routineHistoryFilters').getByRole('button', { name: 'Todo o período' }).click();
+  await expect(page.locator('#routineSessionCount')).toHaveText('43 treinos');
+});
+
+test('abre no dispositivo sem internet com sessão persistida e mantém os dados locais acessíveis', async ({ page }) => {
+  const userId = '5b3c5ed1-7e5d-4b7a-8d0b-0b0a01234567';
+  await page.evaluate(({ userId }) => {
+    const payload = {
+      routines: [{ id: 9501, name: 'Treino acessível offline', archived: false, exercises: [{ id: 9502, name: 'Agachamento' }] }],
+      sessions: [], activities: [], activityCatalog: [], exercises: [{ id: 9502, name: 'Agachamento', notes: '' }], weights: {}
+    };
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId, email: 'offline@meutreino.test' } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:'+userId, JSON.stringify(payload));
+  }, { userId });
+  await page.reload();
+  await expect(page.locator('#page-home')).toBeVisible();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await expect(page.locator('#routines')).toContainText('Treino acessível offline');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect(page.locator('#page-home')).toBeVisible();
+  await page.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#page-home')).toBeVisible();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await expect(page.locator('#routines')).toContainText('Treino acessível offline');
+  await expect(page.locator('#page-login')).toBeHidden();
+});
+
 test('preserva os dados locais da conta autenticada quando o SDK remoto está indisponível', async ({ page }) => {
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
   const userId = '9afcb8ed-3b1d-4a5f-9c80-12f0dc6aa001';

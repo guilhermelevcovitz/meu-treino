@@ -721,6 +721,7 @@
   }
 
   async function initialize() {
+    if (client) return;
     try {
       if (!window.supabase || typeof window.supabase.createClient !== 'function') {
         const cachedUser = cachedSessionUser();
@@ -790,6 +791,10 @@
     if (!currentUser) return;
     if (client) void retryConnection();
     else window.location.reload();
+  });
+
+  window.addEventListener('supabase-sdk-ready', () => {
+    if (!client) readyPromise = initialize();
   });
 
   readyPromise = initialize();

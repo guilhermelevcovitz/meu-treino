@@ -217,7 +217,75 @@ function openDaySummary(date){
 }
 function openRoutine(id){currentRoutine=db.routines.find(r=>r.id===id);showPage('routine')}
 async function editRoutineName(){let n=await appPrompt('Renomear ficha',{label:'Nome da ficha',value:currentRoutine.name});if(n?.trim()){currentRoutine.name=n.trim();saveDB();renderRoutine()}}
-function renderRoutine(){if(!currentRoutine)return;document.getElementById('routineTitle').textContent=currentRoutine.name;let ex=document.getElementById('routineExercises');ex.innerHTML=currentRoutine.exercises.length?currentRoutine.exercises.map((e,i)=>`<div class="item"><div class="row"><span class="grow"><b>${esc(e.name)}</b></span><button class="danger" onclick="removeRoutineExercise(${i})">×</button></div></div>`).join(''):'<div class="empty">Selecione exercícios do catálogo para montar esta ficha.</div>';renderRoutineCatalogOptions();let ss=db.sessions.filter(s=>s.routineId===currentRoutine.id).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));document.getElementById('routineSessionCount').textContent=ss.length+' treino(s)';document.getElementById('routineHistory').innerHTML=ss.length?ss.map(s=>`<div class="item"><div class="row"><b class="grow">${esc(s.routineName)}</b><span class="pill">${s.exercises.filter(e=>e.sets&&e.sets.length).length} realizados</span></div><div class="dateMeta">${esc(stampLabel(s.startedAt))}</div><div class="row top"><button class="secondary" onclick="viewSession(${s.id})">Relatório</button><button class="secondary grow" onclick="editSession(${s.id})">Editar</button><button class="danger" onclick="deleteSession(${s.id})">Excluir</button></div></div>`).join(''):'<div class="empty">Ainda não há treinos registrados nesta ficha.</div>';}
+function renderRoutine(){
+  if(!currentRoutine)return;
+  document.getElementById('routineTitle').textContent=currentRoutine.name;
+  const exercises=document.getElementById('routineExercises');
+  exercises.innerHTML=currentRoutine.exercises.length
+    ?currentRoutine.exercises.map((exercise,index)=>'<div class="item"><div class="row"><span class="grow"><b>'+esc(exercise.name)+'</b></span><button class="danger" onclick="removeRoutineExercise('+index+')">×</button></div></div>').join('')
+    :'<div class="empty">Selecione exercícios do catálogo para montar esta ficha.</div>';
+  renderRoutineCatalogOptions();
+  renderRoutineHistory();
+}
+function renderRoutineHistory(){
+  if(!currentRoutine)return;
+  const all=db.sessions
+    .filter(session=>session.routineId===currentRoutine.id)
+    .sort((a,b)=>(b.startedAt||b.date||'').localeCompare(a.startedAt||a.date||''));
+  const range=initializeHistoryRange('routine');
+  const list=range.invalid?[]:all.filter(session=>historyDateMatches(session.startedAt||session.date,range));
+  const count=document.getElementById('routineSessionCount');
+  count.textContent=list.length===all.length?all.length+' treino(s)':list.length+' de '+all.length+' treinos';
+  const box=document.getElementById('routineHistory');
+  box.innerHTML=range.invalid
+    ?'<div class="empty">A data inicial deve ser anterior à data final.</div>'
+    :list.length?list.map(session=>'<div class="item"><div class="row"><b class="grow">'+esc(session.routineName)+'</b><span class="pill">'+session.exercises.filter(exercise=>exercise.sets&&exercise.sets.length).length+' realizados</span></div><div class="dateMeta">'+esc(stampLabel(session.startedAt||session.date))+'</div><div class="row top"><button class="secondary" onclick="viewSession('+session.id+')">Relatório</button><button class="secondary grow" onclick="editSession('+session.id+')">Editar</button><button class="danger" onclick="deleteSession('+session.id+')">Excluir</button></div></div>').join('')
+    :all.length?'<div class="empty">Nenhum treino no período selecionado. Ajuste as datas ou exiba todo o período.</div>':'<div class="empty">Ainda não há treinos registrados nesta ficha.</div>';
+  box.scrollTop=0;
+}
+function initializeHistoryRange(scope){
+  const wrapper=document.getElementById(scope+'HistoryFilters');
+  const start=document.getElementById(scope+'HistoryStart');
+  const end=document.getElementById(scope+'HistoryEnd');
+  if(!wrapper||!start||!end)return {start:'',end:'',invalid:false};
+  if(wrapper.dataset.initialized!=='true'){
+    const today=localDate();
+    const from=new Date(today+'T12:00:00');
+    from.setDate(from.getDate()-29);
+    start.value=localDate(from);
+    end.value=today;
+    wrapper.dataset.initialized='true';
+  }
+  return {start:start.value,end:end.value,invalid:Boolean(start.value&&end.value&&start.value>end.value)};
+}
+function historyDateMatches(value,range){
+  if(!value)return false;
+  let day=String(value).slice(0,10);
+  if(String(value).includes('T')){
+    const parsed=new Date(value);
+    if(!Number.isNaN(parsed.getTime()))day=localDate(parsed);
+  }
+  return (!range.start||day>=range.start)&&(!range.end||day<=range.end);
+}
+function setHistoryRange(scope,preset){
+  const start=document.getElementById(scope+'HistoryStart');
+  const end=document.getElementById(scope+'HistoryEnd');
+  const wrapper=document.getElementById(scope+'HistoryFilters');
+  if(!start||!end||!wrapper)return;
+  if(preset==='all'){
+    start.value='';
+    end.value='';
+  }else{
+    const today=localDate();
+    const from=new Date(today+'T12:00:00');
+    from.setDate(from.getDate()-29);
+    start.value=localDate(from);
+    end.value=today;
+  }
+  wrapper.dataset.initialized='true';
+  if(scope==='activity')renderActivityHistory();
+  else renderRoutineHistory();
+}
 /* Catálogo global de exercícios */
 async function createCatalogExercise(){let n=await appPrompt('Cadastrar exercício',{label:'Nome do exercício'});if(!n?.trim())return;let name=n.trim();if(db.exercises.some(e=>exerciseKey(e.name)===exerciseKey(name))){toast('Este exercício já existe no catálogo');return}db.exercises.push({id:Date.now(),name,notes:'',createdAt:new Date().toISOString()});saveDB();renderCatalog();renderCatalogCount();if(currentRoutine)renderRoutine();toast('Exercício cadastrado no catálogo')}
 async function editCatalogExercise(id){let e=db.exercises.find(x=>x.id===id);if(!e)return;let n=await appPrompt('Editar exercício',{label:'Nome do exercício',value:e.name});if(n===null)return;if(!n.trim()){await appAlert('Nome inválido','O nome do exercício não pode ficar vazio.');return}let name=n.trim();if(db.exercises.some(x=>x.id!==id&&exerciseKey(x.name)===exerciseKey(name))){toast('Já existe um exercício com esse nome');return}let notes=await appPrompt('Editar observações',{label:'Observações / configurações do exercício',value:e.notes||'',multiline:true,confirmText:'Salvar'});if(notes===null)return;let old=e.name;e.name=name;e.notes=notes.trim();db.routines.forEach(r=>r.exercises.forEach(x=>{if(x.id===id)x.name=name}));db.sessions.forEach(s=>s.exercises.forEach(x=>{if(x.exerciseId===id||(!x.exerciseId&&exerciseKey(x.name)===exerciseKey(old))){x.name=name;x.exerciseId=id}}));saveDB();renderCatalog();renderCatalogCount();if(currentRoutine)renderRoutine();toast('Exercício atualizado no catálogo e nas fichas')}
@@ -759,7 +827,20 @@ function editActivity(id){
 }
 function cancelActivityEdit(){resetActivityForm()}
 async function deleteActivity(id){if(!await appConfirm('Excluir atividade do histórico?',{confirmText:'Excluir',tone:'danger'}))return;db.activities=db.activities.filter(a=>a.id!==id);saveDB();renderActivityHistory();renderTrainingDays();if(editingActivityId===id)resetActivityForm();toast('Atividade excluída')}
-function renderActivityHistory(){let list=[...(db.activities||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);document.getElementById('activityCount').textContent=list.length+' atividade(s)';document.getElementById('activityHistory').innerHTML=list.length?list.map(a=>`<div class="item"><div class="row"><b class="grow">${esc(a.type)}</b><span class="pill">${a.duration} min</span></div><div class="dateMeta">${esc(dateLabel(a.date))}${a.distance!==null&&a.distance!==undefined?' · '+a.distance+' km':''}${a.calories!==null&&a.calories!==undefined?' · '+a.calories+' kcal':''}</div>${a.notes?`<div class="note">${esc(a.notes)}</div>`:''}<div class="row top"><button class="secondary grow" onclick="editActivity(${a.id})">Editar</button><button class="danger" onclick="deleteActivity(${a.id})">Excluir</button></div></div>`).join(''):'<div class="empty">Nenhuma atividade registrada ainda.</div>'}
+function renderActivityHistory(){
+  const all=[...(db.activities||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const range=initializeHistoryRange('activity');
+  const list=range.invalid?[]:all.filter(activity=>historyDateMatches(activity.date,range));
+  document.getElementById('activityCount').textContent=list.length===all.length
+    ?all.length+' atividade(s)'
+    :list.length+' de '+all.length+' atividades';
+  const box=document.getElementById('activityHistory');
+  box.innerHTML=range.invalid
+    ?'<div class="empty">A data inicial deve ser anterior à data final.</div>'
+    :list.length?list.map(activity=>'<div class="item"><div class="row"><b class="grow">'+esc(activity.type)+'</b><span class="pill">'+activity.duration+' min</span></div><div class="dateMeta">'+esc(dateLabel(activity.date))+(activity.distance!==null&&activity.distance!==undefined?' · '+activity.distance+' km':'')+(activity.calories!==null&&activity.calories!==undefined?' · '+activity.calories+' kcal':'')+'</div>'+(activity.notes?'<div class="note">'+esc(activity.notes)+'</div>':'')+'<div class="row top"><button class="secondary grow" onclick="editActivity('+activity.id+')">Editar</button><button class="danger" onclick="deleteActivity('+activity.id+')">Excluir</button></div></div>').join('')
+    :all.length?'<div class="empty">Nenhuma atividade no período selecionado. Ajuste as datas ou exiba todo o período.</div>':'<div class="empty">Nenhuma atividade registrada ainda.</div>';
+  box.scrollTop=0;
+}
 function exportBackup(){let payload={app:'Meu Treino',version:3,exportedAt:new Date().toISOString(),data:db};let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='meu-treino-backup-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Cópia de segurança baixada')}
 function normalizeImportedBackup(data){
   if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.routines)||!Array.isArray(data.sessions))throw new Error('Formato de backup inválido');
@@ -851,11 +932,104 @@ function importBackup(ev){
 /* Controle de peso */
 function setToday(){document.getElementById('weightDate').value=localDate();loadWeightDate()}
 function loadWeightDate(){let d=document.getElementById('weightDate').value;document.getElementById('weightValue').value=db.weights[d]===undefined?'':formatDecimalInput(db.weights[d])}
-async function saveWeight(){let d=document.getElementById('weightDate').value,v=document.getElementById('weightValue').value;if(!d){toast('Escolha uma data');return}if(v===''){if(db.weights[d]!==undefined&&await appConfirm('Apagar registro de peso?',{message:'O registro desta data será removido.',confirmText:'Apagar',tone:'danger'}))delete db.weights[d];else return}else{let n=parseDecimalInput(v);if(!Number.isFinite(n)||n<=0){toast('Informe um peso válido');return}db.weights[d]=n}saveDB();renderWeight();drawChart('dashboardWeightChart');toast('Peso salvo')}
-function renderWeight(){let date=document.getElementById('weightDate');if(!date.value)date.value=localDate();loadWeightDate();let list=Object.entries(db.weights).sort((a,b)=>b[0].localeCompare(a[0]));document.getElementById('weightList').innerHTML=list.length?list.map(([d,v])=>`<div class="item row"><div class="grow"><b>${v.toLocaleString('pt-BR')} kg</b><div class="dateMeta">${esc(dateLabel(d))}</div></div><button class="secondary" onclick="editWeight('${d}')">Editar</button></div>`).join(''):'<div class="empty">Nenhum peso registrado.</div>';drawChart()}
-function editWeight(d){document.getElementById('weightDate').value=d;loadWeightDate();window.scrollTo({top:0,behavior:'smooth'})}
-function drawChart(containerId='weightChart'){let end=new Date();end.setHours(12,0,0,0);let days=[];for(let i=29;i>=0;i--){let d=new Date(end);d.setDate(d.getDate()-i);days.push(localDate(d))}let vals=[],last=null;days.forEach(d=>{if(db.weights[d]!==undefined)last=Number(db.weights[d]);vals.push({date:d,value:last,recorded:db.weights[d]!==undefined})});let known=vals.filter(x=>x.value!==null);let box=document.getElementById(containerId);if(!known.length){box.innerHTML='<div class="empty">Registre seu primeiro peso para visualizar o gráfico.</div>';return}let min=Math.min(...known.map(x=>x.value)),max=Math.max(...known.map(x=>x.value));let pad=Math.max((max-min)*.2,.8);min-=pad;max+=pad;let W=620,H=230,L=48,R=14,T=18,B=35;let x=i=>L+i*(W-L-R)/(days.length-1),y=v=>T+(max-v)*(H-T-B)/(max-min);let points=vals.map((v,i)=>v.value===null?null:[x(i),y(v.value)]);let path=points.map((p,i)=>p?(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1):'').filter(Boolean).join(' ');let circles=vals.map((v,i)=>v.value===null?'':`<circle cx="${x(i)}" cy="${y(v.value)}" r="${v.recorded?4.5:4}" fill="${v.recorded?'var(--accent)':'var(--panel)'}" stroke="var(--accent)" stroke-width="2"><title>${dateLabel(v.date)}: ${v.recorded?formatDecimalInput(v.value)+' kg':'sem registro; repetido valor anterior '+formatDecimalInput(v.value)+' kg'}</title></circle>`).join('');let ticks=[min,(min+max)/2,max];let grid=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end" fill="var(--muted)" font-size="11">${formatDecimalInput(v.toFixed(1))}</text>`).join('');let labels=[{i:0,t:days[0].slice(8)+'/'+days[0].slice(5,7)},{i:14,t:days[14].slice(8)+'/'+days[14].slice(5,7)},{i:29,t:days[29].slice(8)+'/'+days[29].slice(5,7)}].map(a=>`<text x="${x(a.i)}" y="${H-9}" text-anchor="middle" fill="var(--muted)" font-size="11">${a.t}</text>`).join('');box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de evolução do peso">${grid}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${circles}${labels}</svg>`}
-window.addEventListener('pagehide',persistWorkoutDraft);
+async function saveWeight(){
+  const date=document.getElementById('weightDate').value;
+  const value=document.getElementById('weightValue').value;
+  if(!date){toast('Escolha uma data');return}
+  if(value===''){
+    if(db.weights[date]!==undefined&&await appConfirm('Apagar registro de peso?',{message:'O registro desta data será removido.',confirmText:'Apagar',tone:'danger'}))delete db.weights[date];
+    else return;
+  }else{
+    const parsed=parseDecimalInput(value);
+    if(!Number.isFinite(parsed)||parsed<=0){toast('Informe um peso válido');return}
+    db.weights[date]=parsed;
+  }
+  saveDB();
+  renderWeight();
+  drawChart('dashboardWeightChart');
+  toast(value===''?'Registro de peso apagado':'Peso salvo');
+}
+async function deleteWeight(date){
+  if(db.weights[date]===undefined)return;
+  if(!await appConfirm('Excluir registro de peso?',{message:'O peso de '+dateLabel(date)+' será removido do histórico.',confirmText:'Excluir',tone:'danger'}))return;
+  delete db.weights[date];
+  saveDB();
+  loadWeightDate();
+  renderWeight();
+  drawChart('dashboardWeightChart');
+  toast('Registro de peso excluído');
+}
+function renderWeight(){
+  const date=document.getElementById('weightDate');
+  if(!date.value)date.value=localDate();
+  loadWeightDate();
+  const list=Object.entries(db.weights).sort((a,b)=>b[0].localeCompare(a[0]));
+  document.getElementById('weightList').innerHTML=list.length
+    ?list.map(([day,value])=>'<div class="item row" data-weight-date="'+day+'"><div class="grow"><b>'+Number(value).toLocaleString('pt-BR')+' kg</b><div class="dateMeta">'+esc(dateLabel(day))+'</div></div><button class="secondary" onclick="editWeight(\''+day+'\')">Editar</button><button class="danger weightDelete" onclick="deleteWeight(\''+day+'\')">Excluir</button></div>').join('')
+    :'<div class="empty">Nenhum peso registrado.</div>';
+  drawChart();
+}
+function editWeight(date){
+  document.getElementById('weightDate').value=date;
+  loadWeightDate();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function drawChart(containerId='weightChart'){
+  const box=document.getElementById(containerId);
+  if(!box)return;
+  const end=new Date();
+  end.setHours(12,0,0,0);
+  const today=localDate(end);
+  const recordedDates=Object.keys(db.weights||{})
+    .filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&day<=today)
+    .sort();
+  const defaultStart=new Date(end);
+  defaultStart.setDate(defaultStart.getDate()-29);
+  let start=defaultStart;
+  if(recordedDates.length){
+    const firstRecorded=new Date(recordedDates[0]+'T12:00:00');
+    if(firstRecorded<start)start=firstRecorded;
+  }
+  const dayCount=Math.max(30,Math.round((Date.UTC(end.getFullYear(),end.getMonth(),end.getDate())-Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()))/86400000)+1);
+  const days=[];
+  for(let index=dayCount-1;index>=0;index--){
+    const day=new Date(end);
+    day.setDate(day.getDate()-index);
+    days.push(localDate(day));
+  }
+  const values=[];
+  let previous=null;
+  days.forEach(day=>{
+    const recorded=Object.prototype.hasOwnProperty.call(db.weights,day);
+    if(recorded)previous=Number(db.weights[day]);
+    values.push({date:day,value:previous,recorded});
+  });
+  const known=values.filter(item=>item.value!==null&&Number.isFinite(item.value));
+  if(!known.length){
+    box.innerHTML='<div class="empty">Registre seu primeiro peso para visualizar o gráfico.</div>';
+    box.scrollLeft=0;
+    return;
+  }
+  let min=Math.min(...known.map(item=>item.value));
+  let max=Math.max(...known.map(item=>item.value));
+  const padding=Math.max((max-min)*.2,.8);
+  min=Math.max(0,min-padding);
+  max+=padding;
+  const widthAvailable=box.clientWidth||360;
+  const L=42,R=12,T=18,B=34,H=230;
+  const dayStep=Math.max(8,Math.min(20,(widthAvailable-L-R)/30));
+  const W=Math.max(widthAvailable,L+(days.length-1)*dayStep+R);
+  const x=index=>days.length===1?(W+L-R)/2:L+index*(W-L-R)/Math.max(1,days.length-1);
+  const y=value=>T+(max-value)*(H-T-B)/(max-min||1);
+  const points=values.map((item,index)=>item.value===null?null:[x(index),y(item.value)]);
+  const path=points.map((point,index)=>point?(index?'L':'M')+point[0].toFixed(1)+' '+point[1].toFixed(1):'').filter(Boolean).join(' ');
+  const circles=values.map((item,index)=>item.value===null?'':'<circle cx="'+x(index)+'" cy="'+y(item.value)+'" r="'+(item.recorded?4.2:3.2)+'" fill="'+(item.recorded?'var(--accent)':'var(--panel)')+'" stroke="var(--accent)" stroke-width="1.8"><title>'+dateLabel(item.date)+': '+(item.recorded?formatDecimalInput(item.value)+' kg':'sem registro; repetido valor anterior '+formatDecimalInput(item.value)+' kg')+'</title></circle>').join('');
+  const ticks=[min,(min+max)/2,max];
+  const grid=ticks.map(value=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
+  const labels=days.map((day,index)=>({day,index})).filter(item=>item.index%7===0||item.index===days.length-1).map(item=>'<text x="'+x(item.index)+'" y="'+(H-9)+'" text-anchor="middle" fill="var(--muted)" font-size="10">'+item.day.slice(8)+'/'+item.day.slice(5,7)+'</text>').join('');
+  box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, dias recentes à direita; role horizontalmente para ver registros antigos"><title>Evolução do peso</title>'+grid+'<path d="'+path+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg>';
+  box.scrollLeft=box.scrollWidth;
+}window.addEventListener('pagehide',persistWorkoutDraft);
 document.getElementById('weightDate').addEventListener('change',loadWeightDate);
 function syncThemeButton(){
   const button=document.getElementById('themeBtn');

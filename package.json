@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/serve.js",
-    "check": "node --check assets/js/app.js && node --check sw.js && node scripts/validate-project.js",
+    "check": "node --check assets/js/app.js && node --check assets/js/cloud-sync.js && node --check sw.js && node scripts/validate-project.js",
     "test:e2e": "playwright test",
     "test": "npm run check && npm run test:e2e"
   },

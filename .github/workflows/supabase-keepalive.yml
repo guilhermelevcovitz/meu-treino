@@ -1,4 +1,4 @@
-name: Supabase keep-alive
+name: Supabase keep-alive · registro diário
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
       # Publishable key: public by design, already used by the browser application.
       SUPABASE_PUBLISHABLE_KEY: sb_publishable_GFWnt7sA9Vw3r02KT5b0Og_MUVW8HYt
     steps:
-      - name: Call and validate the read-only heartbeat
+      - name: Record and validate daily heartbeat
         shell: bash
         run: |
           set -euo pipefail
@@ -37,4 +37,4 @@ jobs:
             --header "Accept: application/json" \
             --data '{}')"
           printf '%s\n' "$response"
-          printf '%s' "$response" | jq -e '.status == "ok" and (.checked_at | type == "string")' >/dev/null
+          printf '%s' "$response" | jq -e '.status == "ok" and (.checked_at | type == "string") and (.run_count | type == "number" and . >= 1)'

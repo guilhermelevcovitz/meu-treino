@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=48"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=48" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=49"></head>
+<meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=49"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=49" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
+<link rel="stylesheet" href="./assets/css/app.css?v=50"></head>
 <body class="auth-pending">
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
@@ -53,7 +53,7 @@
 </section>
 <section id="page-home" class="hidden">
 <h2 class="pageTitle">Visão geral</h2><div id="activeWorkoutShortcut" data-active-workout-shortcut class="panel activeWorkoutShortcut hidden" aria-live="polite"><div class="row"><div class="grow"><b>Treino em andamento</b><div class="muted small top activeWorkoutName" id="activeWorkoutName"></div></div><button type="button" class="secondary" onclick="resumeActiveWorkout()">Entrar no treinamento em andamento</button></div></div><div class="panel"><div class="row"><div class="grow"><b>Últimas 3 semanas</b><div class="muted small">Dias com academia, cardio ou esportes.</div></div><span class="pill" id="daysTrainedCount">0 dias</span></div><div class="dayWeekdays" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div id="trainingDays" class="dayGrid" aria-label="Calendário das últimas três semanas"></div><div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span></div></div>
-<div class="panel top"><div class="row"><b class="grow">Evolução do peso</b></div><div id="dashboardWeightChart" class="chartWrap top"></div><div class="legend top"><span>● Peso registrado</span><span>○ Dia sem registro (repete o anterior)</span></div></div>
+<div class="panel top"><div class="row"><b class="grow">Evolução do peso</b></div><div id="dashboardWeightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span><span><i class="weightLegendDot repeated"></i>Dia sem registro (repete o anterior)</span></div></div>
 
 <div class="quickActions" aria-label="Ações rápidas">
   <button type="button" class="quickAction" id="quickStartWorkoutBtn" onclick="quickStartWorkout()">
@@ -75,7 +75,14 @@
 <div class="panel top"><button class="full analysisEntryButton" onclick="showPage('analysis')"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/></svg><span>Desempenho Geral</span></button></div>
 <hr class="sectionDivider"><h3>Cardio e outras atividades</h3><div class="muted small">Cadastre suas modalidades e registre cada atividade.</div>
 <div class="row top"><button class="secondary full" onclick="showPage('activity-catalog')">▤ Catálogo de atividades · <span id="activityCatalogCount">0</span></button></div>
-<div id="activityFormPanel" class="panel activityForm"><b id="activityFormTitle">Registrar atividade</b><div class="top"><label for="activityType">Atividade</label><select id="activityType"><option value="">Selecione uma atividade do catálogo</option></select></div><div class="grid2 top"><div><label for="activityDate">Data</label><input id="activityDate" type="date"></div><div><label for="activityDuration">Duração (minutos)</label><input id="activityDuration" type="number" min="1" step="1" placeholder="Ex.: 45"></div><div><label for="activityDistance">Distância (km)</label><input id="activityDistance" type="number" min="0" step="0.01" placeholder="Opcional"></div><div><label for="activityCalories">Calorias (kcal)</label><input id="activityCalories" type="number" min="0" step="1" placeholder="Opcional"></div></div><div class="top"><label for="activityNotes">Observações</label><textarea id="activityNotes" placeholder="Opcional"></textarea></div><div class="row top"><button class="grow" id="saveActivityBtn" onclick="saveActivity()">Salvar atividade</button><button class="secondary hidden" id="cancelActivityEdit" onclick="cancelActivityEdit()">Cancelar</button></div></div><div class="panel"><div class="row"><b class="grow">Histórico de atividades</b><span class="pill" id="activityCount">0 atividades</span></div><div id="activityHistory"></div></div>
+<div id="activityFormPanel" class="panel activityForm"><b id="activityFormTitle">Registrar atividade</b><div class="top"><label for="activityType">Atividade</label><select id="activityType"><option value="">Selecione uma atividade do catálogo</option></select></div><div class="grid2 top"><div><label for="activityDate">Data</label><input id="activityDate" type="date"></div><div><label for="activityDuration">Duração (minutos)</label><input id="activityDuration" type="number" min="1" step="1" placeholder="Ex.: 45"></div><div><label for="activityDistance">Distância (km)</label><input id="activityDistance" type="number" min="0" step="0.01" placeholder="Opcional"></div><div><label for="activityCalories">Calorias (kcal)</label><input id="activityCalories" type="number" min="0" step="1" placeholder="Opcional"></div></div><div class="top"><label for="activityNotes">Observações</label><textarea id="activityNotes" placeholder="Opcional"></textarea></div><div class="row top"><button class="grow" id="saveActivityBtn" onclick="saveActivity()">Salvar atividade</button><button class="secondary hidden" id="cancelActivityEdit" onclick="cancelActivityEdit()">Cancelar</button></div></div><div class="panel"><div class="row"><b class="grow">Histórico de atividades</b><span class="pill" id="activityCount">0 atividades</span></div><div class="historyFilters top" id="activityHistoryFilters">
+  <div class="historyDateFields">
+    <div><label for="activityHistoryStart">De</label><input id="activityHistoryStart" type="date" onchange="renderActivityHistory()"></div>
+    <div><label for="activityHistoryEnd">Até</label><input id="activityHistoryEnd" type="date" onchange="renderActivityHistory()"></div>
+  </div>
+  <div class="row top historyFilterActions"><button type="button" class="secondary" onclick="setHistoryRange('activity','30')">Últimos 30 dias</button><button type="button" class="secondary" onclick="setHistoryRange('activity','all')">Todo o período</button></div>
+</div>
+<div id="activityHistory" class="historyScroll" aria-live="polite"></div></div>
 </section>
 <section id="page-settings" class="hidden"><h2 class="pageTitle">Configurações</h2>
 <div class="panel cloudAccountPanel" id="cloudAccountPanel">
@@ -132,7 +139,14 @@
 <div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div><button class="ghost" onclick="editRoutineName()">Renomear</button></div>
 <h2 id="routineTitle" class="pageTitle top">Ficha</h2><div class="panel"><div class="muted small">Exercícios desta ficha</div><div id="routineExercises"></div><div class="top"><label for="exerciseCatalogSearch">Buscar no catálogo</label><input id="exerciseCatalogSearch" placeholder="Digite o nome do exercício" oninput="renderRoutineCatalogOptions()"><select id="exerciseCatalogSelect" class="top" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"></select><button class="full top" onclick="addRoutineExercise()">＋ Adicionar à ficha</button><button class="secondary full top" onclick="showPage('catalog')">Gerenciar catálogo</button></div></div>
 <button class="full" onclick="beginWorkout()">▶ Iniciar treino</button>
-<div class="panel top"><div class="row"><b class="grow">Histórico desta ficha</b><span class="pill" id="routineSessionCount">0 treinos</span></div><div id="routineHistory"></div></div>
+<div class="panel top"><div class="row"><b class="grow">Histórico desta ficha</b><span class="pill" id="routineSessionCount">0 treinos</span></div><div class="historyFilters top" id="routineHistoryFilters">
+  <div class="historyDateFields">
+    <div><label for="routineHistoryStart">De</label><input id="routineHistoryStart" type="date" onchange="renderRoutineHistory()"></div>
+    <div><label for="routineHistoryEnd">Até</label><input id="routineHistoryEnd" type="date" onchange="renderRoutineHistory()"></div>
+  </div>
+  <div class="row top historyFilterActions"><button type="button" class="secondary" onclick="setHistoryRange('routine','30')">Últimos 30 dias</button><button type="button" class="secondary" onclick="setHistoryRange('routine','all')">Todo o período</button></div>
+</div>
+<div id="routineHistory" class="historyScroll" aria-live="polite"></div></div>
 </section>
 <section id="page-workout" class="hidden">
 <div class="row workoutTopActions"><button class="secondary" onclick="showPage('routine')">← Ficha</button><div class="grow"></div><button class="danger subtleDanger" type="button" onclick="openCancelWorkoutDialog()">Cancelar treino</button><button onclick="saveWorkout()">Finalizar treino</button></div>
@@ -157,7 +171,7 @@
 <section id="page-weight" class="hidden">
 <h2 class="pageTitle">Peso</h2>
 <div class="panel"><b>Registrar peso</b><div class="grid2 top"><div><label for="weightDate">Data</label><input id="weightDate" type="date"></div><div><label for="weightValue">Peso (kg)</label><input id="weightValue" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 78,5"></div></div><div class="row top"><button class="grow" onclick="saveWeight()">Salvar peso</button><button class="secondary" onclick="setToday()">Hoje</button></div><div class="muted small top">Você pode selecionar uma data passada para inserir ou corrigir um registro. Dias sem registro permanecem em branco.</div></div>
-<div class="panel"><div class="row"><b class="grow">Evolução</b><span class="muted small">Últimos 30 dias</span></div><div id="weightChart" class="chartWrap top"></div><div class="legend top"><span>● Peso registrado</span><span>○ Dia sem registro (repete o anterior)</span></div></div>
+<div class="panel"><div class="row"><b class="grow">Evolução</b><span class="muted small">Últimos 30 dias</span></div><div id="weightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span><span><i class="weightLegendDot repeated"></i>Dia sem registro (repete o anterior)</span></div></div>
 <div class="panel"><b>Registros</b><div id="weightList"></div></div>
 </section>
 </main>
@@ -227,6 +241,6 @@
     </div>
   </form>
 </dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" defer></script>
-<script src="./assets/js/app.js?v=48" defer></script>
-<script src="./assets/js/cloud-sync.js?v=6" defer></script></body></html>
+<script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" onload="window.dispatchEvent(new Event('supabase-sdk-ready'))"></script>
+<script src="./assets/js/app.js?v=49" defer></script>
+<script src="./assets/js/cloud-sync.js?v=7" defer></script></body></html>
