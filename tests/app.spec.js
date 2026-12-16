@@ -1255,12 +1255,17 @@ test('gráfico de peso conecta os pontos, combina as cores da legenda e inicia n
     };
     localStorage.setItem('meuTreinoDataV2', JSON.stringify({
       routines: [], sessions: [], activities: [], exercises: [],
-      weights: { [dateAt(52)]: 82, [dateAt(21)]: 81.4, [dateAt(2)]: 80.8, [dateAt(0)]: 80.5 }
+      weights: { [dateAt(52)]: 82, [dateAt(21)]: 81.4, [dateAt(2)]: 80.8, [dateAt(0)]: 80.5, [dateAt(-1)]: 80.3 }
     }));
   });
   await page.reload();
   const dashboard = page.locator('#dashboardWeightChart');
   await expect(dashboard.locator('svg path')).toHaveCount(1);
+  const dashboardPath = await dashboard.locator('svg path').getAttribute('d');
+  expect(dashboardPath).toMatch(/^M/);
+  expect(dashboardPath).toContain('L');
+  const xLabelPositions = await dashboard.locator('svg text').evaluateAll(nodes => nodes.filter(node => node.textContent.includes('/')).map(node => Number(node.getAttribute('x'))));
+  expect(xLabelPositions.every((value,index) => index===0 || value-xLabelPositions[index-1]>=40)).toBeTruthy();
   const dashboardColors = await dashboard.evaluate(box => {
     const line = getComputedStyle(box.querySelector('path')).stroke;
     const marker = getComputedStyle(document.querySelector('#page-home .weightLegendDot.recorded')).backgroundColor;
@@ -1278,6 +1283,24 @@ test('gráfico de peso conecta os pontos, combina as cores da legenda e inicia n
     marker: getComputedStyle(document.querySelector('#page-weight .weightLegendDot.recorded')).backgroundColor
   }));
   expect(pageColors.marker).toBe(pageColors.line);
+});
+
+test('peso registrado offline é salvo localmente e aparece no gráfico mesmo se a data for futura', async ({ page }) => {
+  await page.context().setOffline(true);
+  await page.getByRole('button', { name: /Peso/ }).click();
+  const tomorrow = await page.evaluate(() => {
+    const date = new Date();
+    date.setDate(date.getDate()+1);
+    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  });
+  await page.locator('#weightDate').fill(tomorrow);
+  await page.locator('#weightValue').fill('70,4');
+  await page.getByRole('button', { name: 'Salvar peso' }).click();
+  await expect(page.locator('#weightList')).toContainText('70,4 kg');
+  await expect(page.locator('#weightChart svg circle')).toHaveCount(1);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(saved.weights[tomorrow]).toBe(70.4);
+  await expect(page.locator('#weightChart svg path')).toHaveAttribute('d', /^M/);
 });
 
 test('histórico de atividades limita a altura, inicia nos últimos 30 dias e permite ver todo o período', async ({ page }) => {
