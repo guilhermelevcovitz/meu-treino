@@ -977,12 +977,12 @@ function editWeight(date){
 function drawChart(containerId='weightChart'){
   const box=document.getElementById(containerId);
   if(!box)return;
-  const end=new Date();
-  end.setHours(12,0,0,0);
-  const today=localDate(end);
+  const today=localDate();
   const recordedDates=Object.keys(db.weights||{})
-    .filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&day<=today)
+    .filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day))
     .sort();
+  const latestRecordedDate=recordedDates[recordedDates.length-1];
+  const end=new Date((latestRecordedDate&&latestRecordedDate>today?latestRecordedDate:today)+'T12:00:00');
   const defaultStart=new Date(end);
   defaultStart.setDate(defaultStart.getDate()-29);
   let start=defaultStart;
@@ -1021,12 +1021,19 @@ function drawChart(containerId='weightChart'){
   const W=Math.max(widthAvailable,L+(days.length-1)*dayStep+R);
   const x=index=>days.length===1?(W+L-R)/2:L+index*(W-L-R)/Math.max(1,days.length-1);
   const y=value=>T+(max-value)*(H-T-B)/(max-min||1);
-  const points=values.map((item,index)=>item.value===null?null:[x(index),y(item.value)]);
-  const path=points.map((point,index)=>point?(index?'L':'M')+point[0].toFixed(1)+' '+point[1].toFixed(1):'').filter(Boolean).join(' ');
-  const circles=values.map((item,index)=>item.value===null?'':'<circle cx="'+x(index)+'" cy="'+y(item.value)+'" r="'+(item.recorded?4.2:3.2)+'" fill="'+(item.recorded?'var(--accent)':'var(--panel)')+'" stroke="var(--accent)" stroke-width="1.8"><title>'+dateLabel(item.date)+': '+(item.recorded?formatDecimalInput(item.value)+' kg':'sem registro; repetido valor anterior '+formatDecimalInput(item.value)+' kg')+'</title></circle>').join('');
+  const recordedPoints=values.map((item,index)=>item.recorded?{x:x(index),y:y(item.value)}:null).filter(Boolean);
+  const path=recordedPoints.map((point,index)=>(index?'L':'M')+point.x.toFixed(1)+' '+point.y.toFixed(1)).join(' ');
+  const circles=values.map((item,index)=>{
+    if(item.value===null||(!item.recorded&&index%7!==0))return '';
+    const repeated=!item.recorded;
+    return '<circle cx="'+x(index)+'" cy="'+y(item.value)+'" r="'+(repeated?2.1:2.8)+'" fill="'+(repeated?'var(--panel)':'var(--accent)')+'" stroke="var(--accent)" stroke-width="1.1"><title>'+dateLabel(item.date)+': '+(item.recorded?formatDecimalInput(item.value)+' kg':'sem registro; repetido valor anterior '+formatDecimalInput(item.value)+' kg')+'</title></circle>';
+  }).join('');
   const ticks=[min,(min+max)/2,max];
   const grid=ticks.map(value=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
-  const labels=days.map((day,index)=>({day,index})).filter(item=>item.index%7===0||item.index===days.length-1).map(item=>'<text x="'+x(item.index)+'" y="'+(H-9)+'" text-anchor="middle" fill="var(--muted)" font-size="10">'+item.day.slice(8)+'/'+item.day.slice(5,7)+'</text>').join('');
+  const labelIndexes=days.map((day,index)=>index).filter(index=>index%7===0);
+  const lastWeeklyLabel=labelIndexes[labelIndexes.length-1]??0;
+  if(days.length-1-lastWeeklyLabel>=5)labelIndexes.push(days.length-1);
+  const labels=labelIndexes.map(index=>'<text x="'+x(index)+'" y="'+(H-9)+'" text-anchor="middle" fill="var(--muted)" font-size="10">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>').join('');
   box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, dias recentes à direita; role horizontalmente para ver registros antigos"><title>Evolução do peso</title>'+grid+'<path d="'+path+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg>';
   box.scrollLeft=box.scrollWidth;
 }window.addEventListener('pagehide',persistWorkoutDraft);
