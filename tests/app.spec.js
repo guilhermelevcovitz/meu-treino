@@ -519,7 +519,27 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   expect(layout.chartHeight).toBe(130);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
 
-  // Em uma tela mais alta, o gráfico cresce e deixa apenas uma folga equilibrada.
+  // Em uma WebView Android, a área útil pode ser menor que a altura física da tela.
+  // O gráfico deve aproveitar esse viewport real sem deixar um vão excessivo abaixo das ações.
+  await page.setViewportSize({ width: 393, height: 804 });
+  await page.reload();
+  layout = await page.evaluate(() => {
+    const actions = document.querySelector('.quickActions').getBoundingClientRect();
+    const tabs = document.querySelector('.tabs').getBoundingClientRect();
+    return {
+      actionsBottom: actions.bottom,
+      tabsTop: tabs.top,
+      chartHeight: document.querySelector('#dashboardWeightChart svg').getBoundingClientRect().height
+    };
+  });
+  await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
+  await expect(page.locator('#quickActivityBtn')).toBeVisible();
+  await expect(page.locator('#quickWeightBtn')).toBeVisible();
+  expect(layout.chartHeight).toBe(220);
+  expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(12);
+  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
+
+  // Em uma tela mais alta, o gráfico mantém o limite superior e a folga equilibrada.
   await page.setViewportSize({ width: 393, height: 853 });
   await page.reload();
   layout = await page.evaluate(() => {
