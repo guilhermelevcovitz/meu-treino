@@ -1245,35 +1245,46 @@ test('permite excluir um registro antigo de peso e atualiza os dois gráficos', 
   await expect(page.locator('#dashboardWeightChart')).toContainText('Registre seu primeiro peso');
 });
 
-test('gráfico de peso exibe somente registros reais, conecta os pontos e inicia nos dias mais recentes', async ({ page }) => {
-  await page.evaluate(() => {
-    const today = new Date();
+test('gráfico de peso desenha um ponto por dia, repete os dias sem registro e conecta todos', async ({ page }) => {
+  const expectedRecentDates = await page.evaluate(() => {
     const dateAt = offset => {
-      const date = new Date(today);
+      const date = new Date();
       date.setDate(date.getDate()-offset);
       return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
     };
     localStorage.setItem('meuTreinoDataV2', JSON.stringify({
       routines: [], sessions: [], activities: [], exercises: [],
-      weights: { [dateAt(52)]: 82, [dateAt(21)]: 81.4, [dateAt(2)]: 80.8, [dateAt(0)]: 80.5, [dateAt(-1)]: 80.3 }
+      weights: { [dateAt(52)]: 82, [dateAt(5)]: 81.4, [dateAt(0)]: 80.5 }
     }));
+    return Array.from({ length: 6 }, (_, index) => dateAt(5-index));
   });
   await page.reload();
   const dashboard = page.locator('#dashboardWeightChart');
   await expect(dashboard.locator('svg path')).toHaveCount(1);
   const dashboardPath = await dashboard.locator('svg path').getAttribute('d');
   expect(dashboardPath).toMatch(/^M/);
-  expect(dashboardPath).toContain('L');
-  await expect(dashboard.locator('svg circle')).toHaveCount(5);
+  expect((dashboardPath.match(/L/g)||[]).length).toBe(52);
+  const points = await dashboard.locator('svg circle').evaluateAll(nodes => nodes.map(node => ({
+    date: node.getAttribute('data-date'),
+    recorded: node.getAttribute('data-recorded'),
+    fill: node.getAttribute('fill'),
+    stroke: node.getAttribute('stroke')
+  })));
+  expect(points).toHaveLength(53);
+  expect(points.slice(-6).map(point => point.date)).toEqual(expectedRecentDates);
+  expect(points.slice(-6).map(point => point.recorded)).toEqual(['true','false','false','false','false','true']);
+  expect(points.slice(-6).filter(point => point.fill === 'var(--panel)')).toHaveLength(4);
+  expect(points.slice(-6).every(point => point.stroke === 'var(--accent)')).toBeTruthy();
   await expect(page.locator('#page-home .weightLegend')).toContainText('Peso registrado');
-  await expect(page.locator('#page-home .weightLegend')).not.toContainText('Dia sem registro');
-  const xLabelPositions = await dashboard.locator('svg text').evaluateAll(nodes => nodes.filter(node => node.textContent.includes('/')).map(node => Number(node.getAttribute('x'))));
-  expect(xLabelPositions.every((value,index) => index===0 || value-xLabelPositions[index-1]>=40)).toBeTruthy();
-  const dashboardColors = await dashboard.evaluate(box => {
-    const line = getComputedStyle(box.querySelector('path')).stroke;
-    const marker = getComputedStyle(box.querySelector('svg circle')).fill;
-    return { line, marker, width: box.scrollWidth, clientWidth: box.clientWidth, scrollLeft: box.scrollLeft };
-  });
+  await expect(page.locator('#page-home .weightLegend')).toContainText('Dia sem registro');
+
+  const dashboardColors = await dashboard.evaluate(box => ({
+    line: getComputedStyle(box.querySelector('path')).stroke,
+    marker: getComputedStyle(box.querySelector('svg circle[data-recorded="true"]')).fill,
+    width: box.scrollWidth,
+    clientWidth: box.clientWidth,
+    scrollLeft: box.scrollLeft
+  }));
   expect(dashboardColors.marker).toBe(dashboardColors.line);
   expect(dashboardColors.width).toBeGreaterThan(dashboardColors.clientWidth);
   expect(dashboardColors.scrollLeft).toBeGreaterThan(0);
@@ -1281,31 +1292,42 @@ test('gráfico de peso exibe somente registros reais, conecta os pontos e inicia
   await page.getByRole('button', { name: /Peso/ }).click();
   const weightPage = page.locator('#weightChart');
   await expect(weightPage.locator('svg path')).toHaveCount(1);
+  await expect(weightPage.locator('svg circle')).toHaveCount(53);
   const pageColors = await weightPage.evaluate(box => ({
     line: getComputedStyle(box.querySelector('path')).stroke,
-    marker: getComputedStyle(box.querySelector('svg circle')).fill
+    marker: getComputedStyle(box.querySelector('svg circle[data-recorded="true"]')).fill
   }));
   expect(pageColors.marker).toBe(pageColors.line);
-  await expect(weightPage.locator('svg circle')).toHaveCount(5);
-  await expect(page.locator('#page-weight .weightLegend')).not.toContainText('Dia sem registro');
-});
+  await expect(page.locator('#page-weight .weightLegend')).toContainText('Dia sem registro');
+}); 
 
-test('peso registrado offline é salvo localmente e aparece no gráfico mesmo se a data for futura', async ({ page }) => {
+test('peso pode ser salvo offline na data atual, mas não em data futura', async ({ page }) => {
   await page.context().setOffline(true);
   await page.getByRole('button', { name: /Peso/ }).click();
-  const tomorrow = await page.evaluate(() => {
-    const date = new Date();
-    date.setDate(date.getDate()+1);
-    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  const dates = await page.evaluate(() => {
+    const dateAt = offset => {
+      const date = new Date();
+      date.setDate(date.getDate()+offset);
+      return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+    };
+    return { today: dateAt(0), tomorrow: dateAt(1) };
   });
-  await page.locator('#weightDate').fill(tomorrow);
+  const dateInput = page.locator('#weightDate');
+  await expect(dateInput).toHaveAttribute('max', dates.today);
+  await dateInput.fill(dates.today);
   await page.locator('#weightValue').fill('70,4');
   await page.getByRole('button', { name: 'Salvar peso' }).click();
   await expect(page.locator('#weightList')).toContainText('70,4 kg');
   await expect(page.locator('#weightChart svg circle')).toHaveCount(1);
+
+  await dateInput.evaluate((input, futureDate) => { input.value = futureDate; }, dates.tomorrow);
+  await page.locator('#weightValue').fill('70,2');
+  await page.getByRole('button', { name: 'Salvar peso' }).click();
+  await expect(page.locator('.toast').last()).toContainText('Não é possível registrar peso em uma data futura');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
-  expect(saved.weights[tomorrow]).toBe(70.4);
-  await expect(page.locator('#weightChart svg path')).toHaveAttribute('d', /^M/);
+  expect(saved.weights[dates.today]).toBe(70.4);
+  expect(saved.weights[dates.tomorrow]).toBeUndefined();
+  await expect(page.locator('[data-weight-date="'+dates.tomorrow+'"]')).toHaveCount(0);
 });
 
 test('histórico de atividades limita a altura, inicia nos últimos 30 dias e permite ver todo o período', async ({ page }) => {
@@ -1557,19 +1579,30 @@ test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', asyn
   expect(saved.draft).toBeNull();
 });
 
-test('gráficos por exercício ficam no Desempenho Geral e reúnem histórico de todas as fichas', async ({ page }) => {
-  const recent = new Date(Date.now() - 2 * 86400000).toISOString();
-  await page.evaluate(({ recent }) => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
-    routines: [
-      { id: 21, name: 'Ficha A', archived: false, exercises: [{ id: 22, name: 'Supino' }] },
-      { id: 23, name: 'Ficha B', archived: false, exercises: [{ id: 22, name: 'Supino' }] }
-    ],
-    sessions: [
-      { id: 24, routineId: 21, routineName: 'Ficha A', startedAt: recent, exercises: [{ exerciseId: 22, name: 'Supino', sets: [{ weight: 20, reps: 10 }] }] },
-      { id: 25, routineId: 23, routineName: 'Ficha B', startedAt: new Date(Date.parse(recent) + 86400000).toISOString(), exercises: [{ exerciseId: 22, name: 'Supino', sets: [{ weight: 25, reps: 8 }] }] }
-    ],
-    activities: [], exercises: [{ id: 22, name: 'Supino', notes: '' }], weights: {}
-  })), { recent });
+test('gráfico por exercício rola horizontalmente sem deslocar o eixo Y', async ({ page }) => {
+  await page.evaluate(() => {
+    const routineA = { id: 21, name: 'Ficha A', archived: false, exercises: [{ id: 22, name: 'Supino' }] };
+    const routineB = { id: 23, name: 'Ficha B', archived: false, exercises: [{ id: 22, name: 'Supino' }] };
+    const sessions = Array.from({ length: 20 }, (_, index) => ({
+      id: 24+index,
+      routineId: index%2 ? routineB.id : routineA.id,
+      routineName: index%2 ? routineB.name : routineA.name,
+      startedAt: new Date(Date.now()-(19-index)*86400000).toISOString(),
+      exercises: [{
+        exerciseId: 22,
+        name: 'Supino',
+        sets: [
+          { weight: 20+index, reps: 10 },
+          { weight: 15+index, reps: 8 },
+          { weight: 12+index, reps: 6 }
+        ]
+      }]
+    }));
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [routineA, routineB],
+      sessions, activities: [], exercises: [{ id: 22, name: 'Supino', notes: '' }], weights: {}
+    }));
+  });
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.locator('#routines [data-routine-id="21"]').getByRole('button', { name: 'Abrir' }).click();
@@ -1577,9 +1610,21 @@ test('gráficos por exercício ficam no Desempenho Geral e reúnem histórico de
   await page.locator('#page-routine').getByRole('button', { name: '← Exercícios' }).click();
   await page.getByRole('button', { name: /Desempenho Geral/ }).click();
   await expect(page.getByRole('heading', { name: 'Desempenho Geral' })).toBeVisible();
-  await expect(page.locator('#exerciseChart svg')).toBeVisible();
-  await expect(page.locator('#exerciseChart svg')).toHaveAttribute('aria-label', 'Evolução das cargas de Supino');
+  await expect(page.locator('#exerciseChart svg[role="img"]')).toBeVisible();
   await expect(page.locator('#evolutionExercise option')).toHaveCount(1);
+
+  const axis = page.locator('#exerciseChart .exerciseYAxis');
+  const plot = page.locator('#exerciseChart .exercisePlotScroll');
+  await expect(axis.locator('text')).toHaveCount(3);
+  const dimensions = await plot.evaluate(el => ({ width: el.clientWidth, scrollWidth: el.scrollWidth }));
+  expect(dimensions.scrollWidth).toBeGreaterThan(dimensions.width);
+  const axisLeftBefore = await axis.evaluate(el => el.getBoundingClientRect().left);
+  await plot.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+  await expect.poll(() => plot.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  const axisLeftAfter = await axis.evaluate(el => el.getBoundingClientRect().left);
+  expect(Math.abs(axisLeftAfter-axisLeftBefore)).toBeLessThan(1);
+  await expect(axis).toBeVisible();
+  await expect(axis.locator('text')).toHaveCount(3);
 });
 
 test('ações das fichas ficam recolhidas até tocar em Ações', async ({ page }) => {
