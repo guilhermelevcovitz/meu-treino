@@ -1,15 +1,15 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v62-home-chart-compact-final';
+const CACHE = 'meu-treino-v64-home-chart-adaptive-height';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=59',
+  './assets/css/app.css?v=60',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
   './assets/img/meu-treino-logo.svg?v=49',
   './assets/js/app.js',
-  './assets/js/app.js?v=55',
+  './assets/js/app.js?v=57',
   './assets/js/cloud-sync.js',
   './assets/js/cloud-sync.js?v=7',
   './manifest.webmanifest',

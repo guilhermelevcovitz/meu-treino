@@ -488,8 +488,7 @@ test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corr
   await expect(page.locator('#weightValue')).toBeFocused();
 });
 
-test('menu mantém as três Quick Actions visíveis no celular com o gráfico de peso', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
+test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions visíveis', async ({ page }) => {
   await page.evaluate(() => {
     const dateAt = offset => {
       const date = new Date();
@@ -501,31 +500,44 @@ test('menu mantém as três Quick Actions visíveis no celular com o gráfico de
       weights: { [dateAt(5)]: 71.6, [dateAt(0)]: 71.2 }
     }));
   });
+
+  // Em uma tela compacta, prioriza manter as ações rápidas acima da navegação.
+  await page.setViewportSize({ width: 360, height: 740 });
   await page.reload();
-
-  const chart = page.locator('#dashboardWeightChart svg');
-  await expect(chart).toHaveAttribute('height', '130');
-  const actions = page.locator('.quickActions');
-  await expect(actions).toBeVisible();
-  await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
-  await expect(page.locator('#quickActivityBtn')).toBeVisible();
-  await expect(page.locator('#quickWeightBtn')).toBeVisible();
-
-  const layout = await page.evaluate(() => {
+  let layout = await page.evaluate(() => {
     const actions = document.querySelector('.quickActions').getBoundingClientRect();
     const tabs = document.querySelector('.tabs').getBoundingClientRect();
     return {
-      actionsTop: actions.top,
       actionsBottom: actions.bottom,
       tabsTop: tabs.top,
-      viewportHeight: window.innerHeight,
-      chartHeight: document.querySelector('#dashboardWeightChart svg').getBoundingClientRect().height,
-      chartScrollHeight: document.querySelector('#dashboardWeightChart').scrollHeight
+      chartHeight: document.querySelector('#dashboardWeightChart svg').getBoundingClientRect().height
     };
   });
-  expect(layout.chartHeight).toBeLessThanOrEqual(130);
+  await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
+  await expect(page.locator('#quickActivityBtn')).toBeVisible();
+  await expect(page.locator('#quickWeightBtn')).toBeVisible();
+  expect(layout.chartHeight).toBe(130);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
-  expect(layout.actionsBottom).toBeLessThanOrEqual(layout.viewportHeight);
+
+  // Em uma tela mais alta, o gráfico cresce e deixa apenas uma folga equilibrada.
+  await page.setViewportSize({ width: 393, height: 853 });
+  await page.reload();
+  layout = await page.evaluate(() => {
+    const actions = document.querySelector('.quickActions').getBoundingClientRect();
+    const tabs = document.querySelector('.tabs').getBoundingClientRect();
+    return {
+      actionsBottom: actions.bottom,
+      tabsTop: tabs.top,
+      chartHeight: document.querySelector('#dashboardWeightChart svg').getBoundingClientRect().height
+    };
+  });
+  await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
+  await expect(page.locator('#quickActivityBtn')).toBeVisible();
+  await expect(page.locator('#quickWeightBtn')).toBeVisible();
+  expect(layout.chartHeight).toBe(223);
+  expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
+  expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(12);
+  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
 });
 
 test('ícones da navegação usam referências prontas de corrida e balança', async ({ page }) => {
