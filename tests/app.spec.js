@@ -120,10 +120,10 @@ test('reordenação das fichas usa arraste animado e preserva fichas arquivadas 
   const cards=list.locator('.routineCard');
   const names=()=>cards.locator('.grow b').allTextContents();
   await expect.poll(names).toEqual(['Ficha A','Ficha B','Ficha C']);
-  const grip=cards.nth(2).locator('.routineCardGrip');
-  await grip.scrollIntoViewIfNeeded();
-  const target=cards.nth(1);
-  await target.scrollIntoViewIfNeeded();
+  const grip=cards.nth(1).locator('.routineCardGrip');
+  const target=cards.nth(0);
+  await list.scrollIntoViewIfNeeded();
+  await expect(grip).toBeInViewport();
   const from=await grip.boundingBox(),to=await target.boundingBox();
   await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
   await page.mouse.down();
@@ -131,11 +131,11 @@ test('reordenação das fichas usa arraste animado e preserva fichas arquivadas 
   await expect(page.locator('.routineCardGhost')).toHaveCount(1);
   await page.mouse.move(to.x+to.width/2,to.y+to.height*0.25,{steps:12});
   await page.mouse.up();
-  await expect.poll(names).toEqual(['Ficha C','Ficha A','Ficha B']);
+  await expect.poll(names).toEqual(['Ficha B','Ficha A','Ficha C']);
   await expect(page.locator('.routineCardGhost')).toHaveCount(0);
   await expect(page.locator('.routineCardDragging')).toHaveCount(0);
   const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('meuTreinoDataV2:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')));
-  expect(stored.routines.map(r=>r.id)).toEqual([903,901,902,904]);
+  expect(stored.routines.map(r=>r.id)).toEqual([902,901,903,904]);
   expect(stored.routines[3].archived).toBe(true);
   expect(stored.sessions).toHaveLength(1);
   expect(stored.sessions[0].id).toBe(sessions[0].id);
