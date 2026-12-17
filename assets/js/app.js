@@ -252,6 +252,7 @@ function startRoutineExerciseDrag(event){
   const handle=event.currentTarget,item=handle.closest('.routineExerciseItem'),list=item?.parentElement;
   if(!item||!list)return;
   event.preventDefault();
+  try{handle.setPointerCapture(event.pointerId)}catch{}
   const rect=item.getBoundingClientRect(),ghost=item.cloneNode(true),placeholder=document.createElement('div');
   placeholder.className='routineExercisePlaceholder';
   placeholder.style.height=rect.height+'px';
@@ -288,6 +289,7 @@ function startRoutineExerciseDrag(event){
     document.removeEventListener('pointermove',move);
     document.removeEventListener('pointerup',finish);
     document.removeEventListener('pointercancel',cancel);
+    try{if(handle.hasPointerCapture(drag.pointerId))handle.releasePointerCapture(drag.pointerId)}catch{}
     drag.ghost.remove();
     drag.item.classList.remove('routineExerciseDragging');
     routineExerciseDrag=null;
