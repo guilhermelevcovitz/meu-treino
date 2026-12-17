@@ -70,6 +70,37 @@ test.beforeEach(async ({ page }) => {
 
 
 
+test('reordenação por arrastar na edição da ficha persiste a ordem sem alterar os exercícios', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2:' + 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', JSON.stringify({
+    routines:[{id:801,name:'Ficha A',archived:false,exercises:[
+      {id:811,name:'Supino reto'},{id:812,name:'Remada curvada'},{id:813,name:'Desenvolvimento'}
+    ]}],
+    sessions:[],activities:[],activityCatalog:[],
+    exercises:[
+      {id:811,name:'Supino reto',notes:''},{id:812,name:'Remada curvada',notes:''},{id:813,name:'Desenvolvimento',notes:''}
+    ],weights:{}
+  })));
+  await page.reload();
+  await page.getByRole('button',{name:/Exercícios/}).click();
+  await page.locator('#routines [data-routine-id="801"]').getByRole('button',{name:'Abrir'}).click();
+  const list=page.locator('#routineExercises');
+  const names=()=>list.locator('.routineExerciseName').allTextContents();
+  await expect.poll(names).toEqual(['Supino reto','Remada curvada','Desenvolvimento']);
+  const grip=list.locator('.routineExerciseGrip').nth(2);
+  const target=list.locator('.routineExerciseItem').nth(0);
+  const from=await grip.boundingBox(),to=await target.boundingBox();
+  await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
+  await page.mouse.down();
+  await page.mouse.move(from.x+from.width/2,from.y+from.height/2-8,{steps:3});
+  await page.mouse.move(to.x+to.width/2,to.y+to.height*0.25,{steps:12});
+  await page.mouse.up();
+  await expect.poll(names).toEqual(['Desenvolvimento','Supino reto','Remada curvada']);
+  await expect(list.locator('.routineExercisePosition').allTextContents()).resolves.toEqual(['1','2','3']);
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('meuTreinoDataV2:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')));
+  expect(stored.routines[0].exercises.map(ex=>ex.id)).toEqual([813,811,812]);
+  expect(stored.exercises).toHaveLength(3);
+});
+
 test('primeira abertura sem sessão mostra página inicial de acesso em vez do aplicativo', async ({ page }) => {
   await page.evaluate(() => {
     localStorage.removeItem('meu-treino-auth-v1');
