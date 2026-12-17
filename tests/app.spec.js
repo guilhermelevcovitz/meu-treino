@@ -92,7 +92,7 @@ test('reordenação por arrastar na edição da ficha persiste a ordem sem alter
   await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
   await page.mouse.down();
   await page.mouse.move(from.x+from.width/2,from.y+from.height/2-8,{steps:3});
-  await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:12});
+  await page.mouse.move(to.x+to.width/2,to.y+to.height*0.25,{steps:12});
   await page.mouse.up();
   await expect.poll(names).toEqual(['Desenvolvimento','Supino reto','Remada curvada']);
   await expect(list.locator('.routineExercisePosition').allTextContents()).resolves.toEqual(['1','2','3']);
