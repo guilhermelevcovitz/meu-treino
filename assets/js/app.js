@@ -249,18 +249,19 @@ function animateRoutineExerciseReflow(list,before){
 }
 function startRoutineExerciseDrag(event){
   if(event.button!==undefined&&event.button!==0||!currentRoutine||routineExerciseDrag)return;
-  const handle=event.currentTarget,item=handle.closest('.routineExerciseItem');
-  if(!item)return;
+  const handle=event.currentTarget,item=handle.closest('.routineExerciseItem'),list=item?.parentElement;
+  if(!item||!list)return;
   event.preventDefault();
-  const rect=item.getBoundingClientRect(),ghost=item.cloneNode(true);
+  const rect=item.getBoundingClientRect(),ghost=item.cloneNode(true),placeholder=document.createElement('div');
+  placeholder.className='routineExercisePlaceholder';
+  placeholder.style.height=rect.height+'px';
+  placeholder.style.width=rect.width+'px';
   ghost.classList.add('routineExerciseGhost');
-  ghost.style.width=rect.width+'px';
-  ghost.style.left=rect.left+'px';
-  ghost.style.top=rect.top+'px';
-  ghost.style.height=rect.height+'px';
+  Object.assign(ghost.style,{width:rect.width+'px',left:rect.left+'px',top:rect.top+'px',height:rect.height+'px'});
   document.body.appendChild(ghost);
   item.classList.add('routineExerciseDragging');
-  routineExerciseDrag={item,ghost,pointerId:event.pointerId,startY:event.clientY,lastY:event.clientY,moved:false,originalOrder:currentRoutine.exercises.map(ex=>ex.id)};
+  item.replaceWith(placeholder);
+  routineExerciseDrag={item,ghost,placeholder,list,pointerId:event.pointerId,startY:event.clientY,lastY:event.clientY,moved:false,originalOrder:currentRoutine.exercises.map(ex=>ex.id)};
   const drag=routineExerciseDrag;
   const move=e=>{
     if(!routineExerciseDrag||e.pointerId!==drag.pointerId)return;
@@ -269,36 +270,39 @@ function startRoutineExerciseDrag(event){
     drag.lastY=e.clientY;
     drag.ghost.style.transform='translate3d(0,'+delta+'px,0) scale(1.025)';
     const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.routineExerciseItem');
-    if(target&&target!==drag.item){
+    if(target&&target.parentElement===drag.list){
       const bounds=target.getBoundingClientRect(),before=e.clientY<bounds.top+bounds.height/2;
-      const list=target.parentElement;
-      const shouldMove=before?drag.item.nextElementSibling!==target:target.nextElementSibling!==drag.item;
+      const shouldMove=before?drag.placeholder.nextElementSibling!==target:target.nextElementSibling!==drag.placeholder;
       if(shouldMove){
-        const positions=new Map([...list.querySelectorAll('.routineExerciseItem')].map(node=>[node,node.getBoundingClientRect()]));
-        if(before)list.insertBefore(drag.item,target);
-        else list.insertBefore(drag.item,target.nextElementSibling);
-        animateRoutineExerciseReflow(list,positions);
+        const positions=new Map([...drag.list.querySelectorAll('.routineExerciseItem')].map(node=>[node,node.getBoundingClientRect()]));
+        if(before)drag.list.insertBefore(drag.placeholder,target);
+        else drag.list.insertBefore(drag.placeholder,target.nextElementSibling);
+        animateRoutineExerciseReflow(drag.list,positions);
       }
     }
     const edge=72;
     if(e.clientY<edge)window.scrollBy({top:-Math.max(5,(edge-e.clientY)*.22),behavior:'auto'});
     else if(e.clientY>window.innerHeight-edge)window.scrollBy({top:Math.max(5,(e.clientY-(window.innerHeight-edge))*.22),behavior:'auto'});
   };
-  const finish=e=>{
-    if(e&&e.pointerId!==drag.pointerId)return;
+  const cleanup=()=>{
     document.removeEventListener('pointermove',move);
     document.removeEventListener('pointerup',finish);
     document.removeEventListener('pointercancel',cancel);
-    const finalIds=[...document.querySelectorAll('#routineExercises .routineExerciseItem')].map(node=>Number(node.dataset.exerciseId));
-    const changed=finalIds.some((id,index)=>id!==drag.originalOrder[index]);
     drag.ghost.remove();
     drag.item.classList.remove('routineExerciseDragging');
     routineExerciseDrag=null;
+  };
+  const finish=e=>{
+    if(e&&e.pointerId!==drag.pointerId)return;
+    drag.placeholder.replaceWith(drag.item);
+    const finalIds=[...drag.list.querySelectorAll('.routineExerciseItem')].map(node=>Number(node.dataset.exerciseId));
+    const changed=finalIds.some((id,index)=>id!==drag.originalOrder[index]);
+    cleanup();
     if(changed){
       const byId=new Map(currentRoutine.exercises.map(ex=>[Number(ex.id),ex]));
       currentRoutine.exercises=finalIds.map(id=>byId.get(id)).filter(Boolean);
       saveDB();
-      [...document.querySelectorAll('#routineExercises .routineExerciseItem')].forEach((node,index)=>{
+      [...drag.list.querySelectorAll('.routineExerciseItem')].forEach((node,index)=>{
         node.querySelector('.routineExercisePosition').textContent=index+1;
         node.querySelector('.routineExerciseGrip').setAttribute('aria-label','Reordenar '+currentRoutine.exercises[index].name);
       });
@@ -306,10 +310,15 @@ function startRoutineExerciseDrag(event){
     }
     if(drag.moved&&navigator.vibrate)navigator.vibrate(12);
   };
-  const cancel=()=>{
-    const list=drag.item.parentElement,byId=new Map([...list.querySelectorAll('.routineExerciseItem')].map(node=>[Number(node.dataset.exerciseId),node]));
-    drag.originalOrder.forEach(id=>{const node=byId.get(Number(id));if(node)list.appendChild(node)});
-    finish({pointerId:drag.pointerId});
+  const cancel=e=>{
+    if(e&&e.pointerId!==drag.pointerId)return;
+    drag.list.appendChild(drag.placeholder);
+    drag.originalOrder.forEach(id=>{
+      const node=[...drag.list.querySelectorAll('.routineExerciseItem')].find(item=>Number(item.dataset.exerciseId)===Number(id));
+      if(node)drag.list.insertBefore(node,drag.placeholder);
+    });
+    drag.placeholder.replaceWith(drag.item);
+    cleanup();
   };
   document.addEventListener('pointermove',move,{passive:true});
   document.addEventListener('pointerup',finish);
