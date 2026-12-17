@@ -103,6 +103,65 @@ test('reordenação por arrastar na edição da ficha persiste a ordem sem alter
   expect(stored.exercises).toHaveLength(3);
 });
 
+test('reordenação das fichas usa arraste animado e preserva fichas arquivadas e histórico', async ({ page }) => {
+  const sessions=[{id:991,routineId:902,routineName:'Ficha B',startedAt:'2026-12-10T10:00:00.000Z',exercises:[]}];
+  await page.evaluate(({sessions}) => localStorage.setItem('meuTreinoDataV2:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', JSON.stringify({
+    routines:[
+      {id:901,name:'Ficha A',archived:false,exercises:[]},
+      {id:902,name:'Ficha B',archived:false,exercises:[]},
+      {id:903,name:'Ficha C',archived:false,exercises:[]},
+      {id:904,name:'Ficha arquivada',archived:true,exercises:[]}
+    ],
+    sessions,activities:[],activityCatalog:[],exercises:[],weights:{}
+  })), {sessions});
+  await page.reload();
+  await page.getByRole('button',{name:/Exercícios/}).click();
+  const list=page.locator('#routines');
+  const cards=list.locator('.routineCard');
+  const names=()=>cards.locator('.grow b').allTextContents();
+  await expect.poll(names).toEqual(['Ficha A','Ficha B','Ficha C']);
+  const grip=cards.nth(1).locator('.routineCardGrip');
+  const target=cards.nth(0);
+  await list.scrollIntoViewIfNeeded();
+  await expect(grip).toBeInViewport();
+  const from=await grip.boundingBox(),to=await target.boundingBox();
+  await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
+  await page.mouse.down();
+  await page.mouse.move(from.x+from.width/2,from.y+from.height/2-8,{steps:3});
+  await expect(page.locator('.routineCardGhost')).toHaveCount(1);
+  await page.mouse.move(to.x+to.width/2,to.y+to.height*0.25,{steps:12});
+  await page.mouse.up();
+  await expect.poll(names).toEqual(['Ficha B','Ficha A','Ficha C']);
+  await expect(page.locator('.routineCardGhost')).toHaveCount(0);
+  await expect(page.locator('.routineCardDragging')).toHaveCount(0);
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('meuTreinoDataV2:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')));
+  expect(stored.routines.map(r=>r.id)).toEqual([902,901,903,904]);
+  expect(stored.routines[3].archived).toBe(true);
+  expect(stored.sessions).toHaveLength(1);
+  expect(stored.sessions[0].id).toBe(sessions[0].id);
+  expect(stored.sessions[0].routineId).toBe(sessions[0].routineId);
+  expect(stored.sessions[0].startedAt).toBe(sessions[0].startedAt);
+  expect(stored.sessions[0].date).toBe(sessions[0].startedAt);
+});
+
+test('ordem das fichas também pode ser alterada pelo teclado', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', JSON.stringify({
+    routines:[
+      {id:921,name:'Ficha A',archived:false,exercises:[]},
+      {id:922,name:'Ficha B',archived:false,exercises:[]},
+      {id:923,name:'Ficha C',archived:false,exercises:[]}
+    ],
+    sessions:[],activities:[],activityCatalog:[],exercises:[],weights:{}
+  })));
+  await page.reload();
+  await page.getByRole('button',{name:/Exercícios/}).click();
+  const cards=page.locator('#routines .routineCard');
+  await cards.nth(2).locator('.routineCardGrip').press('ArrowUp');
+  await expect(cards.locator('.grow b')).toHaveText(['Ficha A','Ficha C','Ficha B']);
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('meuTreinoDataV2:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')));
+  expect(stored.routines.map(r=>r.id)).toEqual([921,923,922]);
+});
+
 test('primeira abertura sem sessão mostra página inicial de acesso em vez do aplicativo', async ({ page }) => {
   await page.evaluate(() => {
     localStorage.removeItem('meu-treino-auth-v1');
