@@ -121,7 +121,9 @@ test('reordenação das fichas usa arraste animado e preserva fichas arquivadas 
   const names=()=>cards.locator('.grow b').allTextContents();
   await expect.poll(names).toEqual(['Ficha A','Ficha B','Ficha C']);
   const grip=cards.nth(2).locator('.routineCardGrip');
-  const target=cards.nth(0);
+  await grip.scrollIntoViewIfNeeded();
+  const target=cards.nth(1);
+  await target.scrollIntoViewIfNeeded();
   const from=await grip.boundingBox(),to=await target.boundingBox();
   await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
   await page.mouse.down();
