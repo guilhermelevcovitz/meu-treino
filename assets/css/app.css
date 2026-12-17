@@ -1575,6 +1575,8 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
   will-change:transform;
 }
+/* .item:last-child remove a borda globalmente; preserve a moldura do último exercício. */
+.item.routineExerciseItem:last-child { border:1px solid var(--line); }
 .routineExerciseItem .row { min-height:58px; gap:9px; }
 .routineExerciseGrip {
   width:40px;
