@@ -1606,6 +1606,7 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 }
 .routineExerciseDragging {
   opacity:.28;
+  pointer-events:none;
   border:1px dashed var(--accent);
   background:var(--soft);
 }
