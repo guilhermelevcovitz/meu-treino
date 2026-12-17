@@ -252,17 +252,13 @@ function startRoutineExerciseDrag(event){
   const handle=event.currentTarget,item=handle.closest('.routineExerciseItem'),list=item?.parentElement;
   if(!item||!list)return;
   event.preventDefault();
-  try{handle.setPointerCapture(event.pointerId)}catch{}
-  const rect=item.getBoundingClientRect(),ghost=item.cloneNode(true),placeholder=document.createElement('div');
-  placeholder.className='routineExercisePlaceholder';
-  placeholder.style.height=rect.height+'px';
-  placeholder.style.width=rect.width+'px';
+  const rect=item.getBoundingClientRect(),ghost=item.cloneNode(true);
   ghost.classList.add('routineExerciseGhost');
   Object.assign(ghost.style,{width:rect.width+'px',left:rect.left+'px',top:rect.top+'px',height:rect.height+'px'});
   document.body.appendChild(ghost);
   item.classList.add('routineExerciseDragging');
-  item.replaceWith(placeholder);
-  routineExerciseDrag={item,ghost,placeholder,list,pointerId:event.pointerId,startY:event.clientY,lastY:event.clientY,moved:false,originalOrder:currentRoutine.exercises.map(ex=>ex.id)};
+  try{handle.setPointerCapture(event.pointerId)}catch{}
+  routineExerciseDrag={item,ghost,list,pointerId:event.pointerId,startY:event.clientY,lastY:event.clientY,moved:false,originalOrder:currentRoutine.exercises.map(ex=>ex.id)};
   const drag=routineExerciseDrag;
   const move=e=>{
     if(!routineExerciseDrag||e.pointerId!==drag.pointerId)return;
@@ -271,13 +267,13 @@ function startRoutineExerciseDrag(event){
     drag.lastY=e.clientY;
     drag.ghost.style.transform='translate3d(0,'+delta+'px,0) scale(1.025)';
     const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.routineExerciseItem');
-    if(target&&target.parentElement===drag.list){
+    if(target&&target!==drag.item&&target.parentElement===drag.list){
       const bounds=target.getBoundingClientRect(),before=e.clientY<bounds.top+bounds.height/2;
-      const shouldMove=before?drag.placeholder.nextElementSibling!==target:target.nextElementSibling!==drag.placeholder;
+      const shouldMove=before?drag.item.nextElementSibling!==target:target.nextElementSibling!==drag.item;
       if(shouldMove){
-        const positions=new Map([...drag.list.querySelectorAll('.routineExerciseItem')].map(node=>[node,node.getBoundingClientRect()]));
-        if(before)drag.list.insertBefore(drag.placeholder,target);
-        else drag.list.insertBefore(drag.placeholder,target.nextElementSibling);
+        const positions=new Map([...drag.list.querySelectorAll('.routineExerciseItem')].filter(node=>node!==drag.item).map(node=>[node,node.getBoundingClientRect()]));
+        if(before)drag.list.insertBefore(drag.item,target);
+        else drag.list.insertBefore(drag.item,target.nextElementSibling);
         animateRoutineExerciseReflow(drag.list,positions);
       }
     }
@@ -296,7 +292,6 @@ function startRoutineExerciseDrag(event){
   };
   const finish=e=>{
     if(e&&e.pointerId!==drag.pointerId)return;
-    drag.placeholder.replaceWith(drag.item);
     const finalIds=[...drag.list.querySelectorAll('.routineExerciseItem')].map(node=>Number(node.dataset.exerciseId));
     const changed=finalIds.some((id,index)=>id!==drag.originalOrder[index]);
     cleanup();
@@ -314,12 +309,8 @@ function startRoutineExerciseDrag(event){
   };
   const cancel=e=>{
     if(e&&e.pointerId!==drag.pointerId)return;
-    drag.list.appendChild(drag.placeholder);
-    drag.originalOrder.forEach(id=>{
-      const node=[...drag.list.querySelectorAll('.routineExerciseItem')].find(item=>Number(item.dataset.exerciseId)===Number(id));
-      if(node)drag.list.insertBefore(node,drag.placeholder);
-    });
-    drag.placeholder.replaceWith(drag.item);
+    const byId=new Map([...drag.list.querySelectorAll('.routineExerciseItem')].map(node=>[Number(node.dataset.exerciseId),node]));
+    drag.originalOrder.forEach(id=>{const node=byId.get(Number(id));if(node)drag.list.appendChild(node)});
     cleanup();
   };
   document.addEventListener('pointermove',move,{passive:true});
