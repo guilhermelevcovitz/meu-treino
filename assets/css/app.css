@@ -1562,3 +1562,70 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 .exerciseHistorySet strong {
   text-align:right;
 }
+
+
+/* Reordenação fluida dos exercícios na edição da ficha */
+#routineExercises { display:grid; gap:9px; }
+.routineExerciseItem {
+  position:relative;
+  min-width:0;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:var(--panel);
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+  will-change:transform;
+}
+.routineExerciseItem .row { min-height:58px; gap:9px; }
+.routineExerciseGrip {
+  width:40px;
+  min-width:40px;
+  min-height:48px;
+  display:grid;
+  place-items:center;
+  border-radius:10px;
+  color:var(--muted);
+  font-size:25px;
+  cursor:grab;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:none;
+}
+.routineExerciseGrip:active { cursor:grabbing; }
+.routineExerciseGrip:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.routineExerciseName { min-width:0; overflow-wrap:anywhere; }
+.routineExercisePosition {
+  min-width:25px;
+  height:25px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:var(--soft);
+  color:var(--accent);
+  font-size:12px;
+  font-weight:750;
+}
+.routineExerciseDragging {
+  opacity:.28;
+  border:1px dashed var(--accent);
+  background:var(--soft);
+}
+.routineExerciseGhost {
+  position:fixed;
+  z-index:10000;
+  pointer-events:none;
+  margin:0;
+  opacity:.97;
+  border:1px solid var(--accent);
+  border-radius:14px;
+  background:var(--panel);
+  box-shadow:0 16px 38px #0003,0 4px 12px #0002;
+  transform-origin:50% 50%;
+  transition:box-shadow .16s ease;
+}
+.routineExerciseGhost .routineExerciseGrip { color:var(--accent); }
+@media (prefers-reduced-motion:no-preference) {
+  .routineExerciseItem { transition:transform .22s cubic-bezier(.2,.75,.25,1),background .18s ease,border-color .18s ease,box-shadow .18s ease; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .routineExerciseItem,.routineExerciseGhost { transition:none!important; }
+}
