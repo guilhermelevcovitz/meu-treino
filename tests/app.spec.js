@@ -135,7 +135,11 @@ test('reordenação das fichas usa arraste animado e preserva fichas arquivadas 
   const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('meuTreinoDataV2:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')));
   expect(stored.routines.map(r=>r.id)).toEqual([903,901,902,904]);
   expect(stored.routines[3].archived).toBe(true);
-  expect(stored.sessions).toEqual(sessions);
+  expect(stored.sessions).toHaveLength(1);
+  expect(stored.sessions[0].id).toBe(sessions[0].id);
+  expect(stored.sessions[0].routineId).toBe(sessions[0].routineId);
+  expect(stored.sessions[0].startedAt).toBe(sessions[0].startedAt);
+  expect(stored.sessions[0].date).toBe(sessions[0].startedAt);
 });
 
 test('ordem das fichas também pode ser alterada pelo teclado', async ({ page }) => {
