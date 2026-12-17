@@ -186,8 +186,97 @@ window.addEventListener('popstate',event=>{
 });
 async function createRoutine(){const n=await appPrompt('Criar ficha',{label:'Nome da ficha',placeholder:'Ex.: Treino A'});if(!n?.trim())return;let r={id:Date.now(),name:n.trim(),exercises:[],archived:false};db.routines.push(r);saveDB();openRoutine(r.id)}
 function renderCatalogCount(){let el=document.getElementById('catalogCount');if(el)el.textContent=db.exercises.length}
-function renderRoutines(){let el=document.getElementById('routines'),active=db.routines.filter(r=>!r.archived),arch=db.routines.filter(r=>r.archived);if(!active.length){el.innerHTML='<div class="empty">Nenhuma ficha ativa. Toque em “Criar ficha”.</div>'}else{el.innerHTML=active.map(r=>`<div class="panel routineCard" data-routine-id="${r.id}"><div class="row"><span class="dragHandle" aria-label="Arrastar para reordenar" onpointerdown="startRoutineDrag(event,${r.id})">⠿</span><div class="grow"><b>${esc(r.name)}</b><div class="muted small">${r.exercises.length} exercício(s) · ${db.sessions.filter(s=>s.routineId===r.id).length} treino(s)</div></div><button onclick="openRoutine(${r.id})">Abrir</button></div><div class="row top routineActionsToggleRow"><button type="button" class="secondary routineActionsToggle" id="routineActionsToggle-${r.id}" aria-expanded="false" aria-controls="routineActions-${r.id}" onclick="toggleRoutineActions(${r.id})">Ações</button></div><div class="row top routineActions hidden" id="routineActions-${r.id}"><button class="secondary" onclick="duplicateRoutine(${r.id})">Duplicar</button><button class="secondary" onclick="archiveRoutine(${r.id})">Arquivar</button><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}let ae=document.getElementById('archivedRoutines');ae.innerHTML=arch.length?`<div class="panel"><b>Fichas arquivadas (${arch.length})</b>${arch.map(r=>`<div class="item"><div class="row"><span class="grow">${esc(r.name)}</span><button class="secondary" onclick="restoreRoutine(${r.id})">Restaurar</button></div><div class="row top routineActions"><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}</div>`:'';}
-function startRoutineDrag(ev,id){if(ev.button!==undefined&&ev.button!==0)return;ev.preventDefault();let source=ev.currentTarget.closest('.routineCard');source.classList.add('dragging');let targetId=id;let move=e=>{let target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.routineCard');if(target)targetId=Number(target.dataset.routineId)};let up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);source.classList.remove('dragging');if(targetId!==id){let active=db.routines.filter(r=>!r.archived),from=active.findIndex(r=>r.id===id),to=active.findIndex(r=>r.id===targetId);if(from>=0&&to>=0){let [item]=active.splice(from,1);active.splice(to,0,item);let archived=db.routines.filter(r=>r.archived);db.routines=[...active,...archived];saveDB();renderRoutines()}}};document.addEventListener('pointermove',move);document.addEventListener('pointerup',up,{once:true})}
+function renderRoutines(){let el=document.getElementById('routines'),active=db.routines.filter(r=>!r.archived),arch=db.routines.filter(r=>r.archived);if(!active.length){el.innerHTML='<div class="empty">Nenhuma ficha ativa. Toque em “Criar ficha”.</div>'}else{el.innerHTML=active.map(r=>`<div class="panel routineCard" data-routine-id="${r.id}"><div class="row"><span class="routineCardGrip" role="button" tabindex="0" aria-label="Reordenar ficha ${esc(r.name)}" title="Segure e arraste para mudar a ordem" onpointerdown="startRoutineDrag(event,${r.id})" onkeydown="moveRoutineByKeyboard(event,${r.id})"><span aria-hidden="true">⠿</span></span><div class="grow"><b>${esc(r.name)}</b><div class="muted small">${r.exercises.length} exercício(s) · ${db.sessions.filter(s=>s.routineId===r.id).length} treino(s)</div></div><button onclick="openRoutine(${r.id})">Abrir</button></div><div class="row top routineActionsToggleRow"><button type="button" class="secondary routineActionsToggle" id="routineActionsToggle-${r.id}" aria-expanded="false" aria-controls="routineActions-${r.id}" onclick="toggleRoutineActions(${r.id})">Ações</button></div><div class="row top routineActions hidden" id="routineActions-${r.id}"><button class="secondary" onclick="duplicateRoutine(${r.id})">Duplicar</button><button class="secondary" onclick="archiveRoutine(${r.id})">Arquivar</button><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}let ae=document.getElementById('archivedRoutines');ae.innerHTML=arch.length?`<div class="panel"><b>Fichas arquivadas (${arch.length})</b>${arch.map(r=>`<div class="item"><div class="row"><span class="grow">${esc(r.name)}</span><button class="secondary" onclick="restoreRoutine(${r.id})">Restaurar</button></div><div class="row top routineActions"><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}</div>`:'';}
+let routineCardDrag=null;
+function moveRoutineByKeyboard(event,id){
+  if(!['ArrowUp','ArrowDown'].includes(event.key))return;
+  event.preventDefault();
+  const active=db.routines.filter(r=>!r.archived),from=active.findIndex(r=>r.id===id);
+  const to=from+(event.key==='ArrowUp'?-1:1);
+  if(from<0||to<0||to>=active.length)return;
+  const [routine]=active.splice(from,1);
+  active.splice(to,0,routine);
+  db.routines=[...active,...db.routines.filter(r=>r.archived)];
+  saveDB();renderRoutines();
+  document.querySelector('#routines [data-routine-id="'+id+'"] .routineCardGrip')?.focus();
+}
+function animateRoutineCardReflow(list,before){
+  [...list.querySelectorAll('.routineCard')].forEach(node=>{
+    const previous=before.get(node);
+    if(!previous)return;
+    const next=node.getBoundingClientRect(),delta=previous.top-next.top;
+    if(Math.abs(delta)<1)return;
+    node.animate([{transform:'translateY('+delta+'px)'},{transform:'translateY(0)'}],{duration:230,easing:'cubic-bezier(.2,.75,.25,1)'});
+  });
+}
+function startRoutineDrag(event,id){
+  if(event.button!==undefined&&event.button!==0||routineCardDrag)return;
+  const handle=event.currentTarget,item=handle.closest('.routineCard'),list=document.getElementById('routines');
+  if(!item||!list||item.parentElement!==list)return;
+  event.preventDefault();
+  const rect=item.getBoundingClientRect(),ghost=item.cloneNode(true);
+  ghost.classList.add('routineCardGhost');
+  ghost.setAttribute('aria-hidden','true');
+  ghost.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+  Object.assign(ghost.style,{width:rect.width+'px',left:rect.left+'px',top:rect.top+'px',height:rect.height+'px'});
+  document.body.appendChild(ghost);
+  item.classList.add('routineCardDragging');
+  try{handle.setPointerCapture(event.pointerId)}catch{}
+  routineCardDrag={item,ghost,list,pointerId:event.pointerId,startY:event.clientY,moved:false,originalOrder:[...list.querySelectorAll('.routineCard')].map(node=>Number(node.dataset.routineId))};
+  const drag=routineCardDrag;
+  const move=e=>{
+    if(!routineCardDrag||e.pointerId!==drag.pointerId)return;
+    const delta=e.clientY-drag.startY;
+    if(Math.abs(delta)>4)drag.moved=true;
+    drag.ghost.style.transform='translate3d(0,'+delta+'px,0) scale(1.025)';
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.routineCard');
+    if(target&&target!==drag.item&&target.parentElement===drag.list){
+      const bounds=target.getBoundingClientRect(),before=e.clientY<bounds.top+bounds.height/2;
+      const shouldMove=before?drag.item.nextElementSibling!==target:target.nextElementSibling!==drag.item;
+      if(shouldMove){
+        const positions=new Map([...drag.list.querySelectorAll('.routineCard')].filter(node=>node!==drag.item).map(node=>[node,node.getBoundingClientRect()]));
+        if(before)drag.list.insertBefore(drag.item,target);
+        else drag.list.insertBefore(drag.item,target.nextElementSibling);
+        animateRoutineCardReflow(drag.list,positions);
+      }
+    }
+    const edge=72;
+    if(e.clientY<edge)window.scrollBy({top:-Math.max(5,(edge-e.clientY)*.22),behavior:'auto'});
+    else if(e.clientY>window.innerHeight-edge)window.scrollBy({top:Math.max(5,(e.clientY-(window.innerHeight-edge))*.22),behavior:'auto'});
+  };
+  const cleanup=()=>{
+    document.removeEventListener('pointermove',move);
+    document.removeEventListener('pointerup',finish);
+    document.removeEventListener('pointercancel',cancel);
+    try{if(handle.hasPointerCapture(drag.pointerId))handle.releasePointerCapture(drag.pointerId)}catch{}
+    drag.ghost.remove();
+    drag.item.classList.remove('routineCardDragging');
+    routineCardDrag=null;
+  };
+  const finish=e=>{
+    if(e&&e.pointerId!==drag.pointerId)return;
+    const finalIds=[...drag.list.querySelectorAll('.routineCard')].map(node=>Number(node.dataset.routineId));
+    const changed=finalIds.some((routineId,index)=>routineId!==drag.originalOrder[index]);
+    cleanup();
+    if(changed){
+      const byId=new Map(db.routines.filter(r=>!r.archived).map(r=>[Number(r.id),r]));
+      const active=finalIds.map(routineId=>byId.get(routineId)).filter(Boolean);
+      db.routines=[...active,...db.routines.filter(r=>r.archived)];
+      saveDB();renderRoutines();
+      toast('Ordem das fichas atualizada');
+    }
+    if(drag.moved&&navigator.vibrate)navigator.vibrate(12);
+  };
+  const cancel=e=>{
+    if(e&&e.pointerId!==drag.pointerId)return;
+    const byId=new Map([...drag.list.querySelectorAll('.routineCard')].map(node=>[Number(node.dataset.routineId),node]));
+    drag.originalOrder.forEach(routineId=>{const node=byId.get(routineId);if(node)drag.list.appendChild(node)});
+    cleanup();
+  };
+  document.addEventListener('pointermove',move,{passive:true});
+  document.addEventListener('pointerup',finish);
+  document.addEventListener('pointercancel',cancel);
+}
 function duplicateRoutine(id){let src=db.routines.find(r=>r.id===id);if(!src)return;let copy=JSON.parse(JSON.stringify(src));copy.id=Date.now();copy.name=src.name+' (cópia)';copy.archived=false;copy.exercises=copy.exercises.map((e,i)=>({...e,id:Date.now()+i+1}));db.routines.push(copy);saveDB();renderRoutines();toast('Ficha duplicada')}
 function toggleRoutineActions(id){const actions=document.getElementById('routineActions-'+id),toggle=document.getElementById('routineActionsToggle-'+id);if(!actions||!toggle)return;const expanded=!actions.classList.toggle('hidden');toggle.setAttribute('aria-expanded',String(expanded))}
 async function archiveRoutine(id){let r=db.routines.find(x=>x.id===id);if(!r||!await appConfirm('Arquivar ficha?',{message:'O histórico de treinos desta ficha será preservado.',confirmText:'Arquivar'}))return;r.archived=true;saveDB();renderRoutines()}
