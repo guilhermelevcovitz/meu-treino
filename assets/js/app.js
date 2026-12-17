@@ -217,15 +217,85 @@ function openDaySummary(date){
 }
 function openRoutine(id){currentRoutine=db.routines.find(r=>r.id===id);showPage('routine')}
 async function editRoutineName(){let n=await appPrompt('Renomear ficha',{label:'Nome da ficha',value:currentRoutine.name});if(n?.trim()){currentRoutine.name=n.trim();saveDB();renderRoutine()}}
+let routineExerciseDrag=null;
 function renderRoutine(){
   if(!currentRoutine)return;
   document.getElementById('routineTitle').textContent=currentRoutine.name;
   const exercises=document.getElementById('routineExercises');
   exercises.innerHTML=currentRoutine.exercises.length
-    ?currentRoutine.exercises.map((exercise,index)=>'<div class="item"><div class="row"><span class="grow"><b>'+esc(exercise.name)+'</b></span><button class="danger" onclick="removeRoutineExercise('+index+')">×</button></div></div>').join('')
+    ?currentRoutine.exercises.map((exercise,index)=>'<div class="item routineExerciseItem" data-exercise-id="'+esc(exercise.id)+'"><div class="row"><span class="routineExerciseGrip" role="button" tabindex="0" aria-label="Reordenar '+esc(exercise.name)+'" title="Segure e arraste para mudar a ordem" onpointerdown="startRoutineExerciseDrag(event)" onkeydown="moveRoutineExerciseByKeyboard(event,'+index+')"><span aria-hidden="true">⠿</span></span><span class="grow routineExerciseName"><b>'+esc(exercise.name)+'</b></span><span class="routineExercisePosition">'+(index+1)+'</span><button class="danger" aria-label="Remover '+esc(exercise.name)+'" onclick="removeRoutineExercise('+index+')">×</button></div></div>').join('')
     :'<div class="empty">Selecione exercícios do catálogo para montar esta ficha.</div>';
   renderRoutineCatalogOptions();
   renderRoutineHistory();
+}
+function moveRoutineExerciseByKeyboard(event,index){
+  if(!['ArrowUp','ArrowDown'].includes(event.key))return;
+  event.preventDefault();
+  const to=index+(event.key==='ArrowUp'?-1:1);
+  if(to<0||to>=currentRoutine.exercises.length)return;
+  const [exercise]=currentRoutine.exercises.splice(index,1);
+  currentRoutine.exercises.splice(to,0,exercise);
+  saveDB();renderRoutine();
+  document.querySelectorAll('.routineExerciseGrip')[to]?.focus();
+}
+function startRoutineExerciseDrag(event){
+  if(event.button!==undefined&&event.button!==0||!currentRoutine||routineExerciseDrag)return;
+  const handle=event.currentTarget,item=handle.closest('.routineExerciseItem');
+  if(!item)return;
+  event.preventDefault();
+  const rect=item.getBoundingClientRect(),ghost=item.cloneNode(true);
+  ghost.classList.add('routineExerciseGhost');
+  ghost.style.width=rect.width+'px';
+  ghost.style.left=rect.left+'px';
+  ghost.style.top=rect.top+'px';
+  ghost.style.height=rect.height+'px';
+  document.body.appendChild(ghost);
+  item.classList.add('routineExerciseDragging');
+  routineExerciseDrag={item,ghost,pointerId:event.pointerId,startY:event.clientY,lastY:event.clientY,moved:false,originalOrder:currentRoutine.exercises.map(ex=>ex.id)};
+  const drag=routineExerciseDrag;
+  const move=e=>{
+    if(!routineExerciseDrag||e.pointerId!==drag.pointerId)return;
+    const delta=e.clientY-drag.startY;
+    if(Math.abs(delta)>4)drag.moved=true;
+    drag.lastY=e.clientY;
+    drag.ghost.style.transform='translate3d(0,'+delta+'px,0) scale(1.025)';
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.routineExerciseItem');
+    if(target&&target!==drag.item){
+      const bounds=target.getBoundingClientRect(),before=e.clientY<bounds.top+bounds.height/2;
+      const list=target.parentElement;
+      if(before&&drag.item.nextElementSibling!==target)list.insertBefore(drag.item,target);
+      else if(!before&&target.nextElementSibling!==drag.item)list.insertBefore(drag.item,target.nextElementSibling);
+    }
+    const edge=72;
+    if(e.clientY<edge)window.scrollBy({top:-Math.max(5,(edge-e.clientY)*.22),behavior:'auto'});
+    else if(e.clientY>window.innerHeight-edge)window.scrollBy({top:Math.max(5,(e.clientY-(window.innerHeight-edge))*.22),behavior:'auto'});
+  };
+  const finish=e=>{
+    if(e&&e.pointerId!==drag.pointerId)return;
+    document.removeEventListener('pointermove',move);
+    document.removeEventListener('pointerup',finish);
+    document.removeEventListener('pointercancel',cancel);
+    const finalIds=[...document.querySelectorAll('#routineExercises .routineExerciseItem')].map(node=>Number(node.dataset.exerciseId));
+    const changed=finalIds.some((id,index)=>id!==drag.originalOrder[index]);
+    drag.ghost.remove();
+    drag.item.classList.remove('routineExerciseDragging');
+    routineExerciseDrag=null;
+    if(changed){
+      const byId=new Map(currentRoutine.exercises.map(ex=>[Number(ex.id),ex]));
+      currentRoutine.exercises=finalIds.map(id=>byId.get(id)).filter(Boolean);
+      saveDB();
+      [...document.querySelectorAll('#routineExercises .routineExerciseItem')].forEach((node,index)=>{
+        node.querySelector('.routineExercisePosition').textContent=index+1;
+        node.querySelector('.routineExerciseGrip').setAttribute('aria-label','Reordenar '+currentRoutine.exercises[index].name);
+      });
+      toast('Ordem dos exercícios atualizada');
+    }
+    if(drag.moved&&navigator.vibrate)navigator.vibrate(12);
+  };
+  const cancel=()=>{drag.item.parentElement.insertBefore(drag.item, [...drag.item.parentElement.children].find(node=>drag.originalOrder.indexOf(Number(node.dataset.exerciseId))>=0&&drag.originalOrder.indexOf(Number(node.dataset.exerciseId))>drag.originalOrder.indexOf(Number(drag.item.dataset.exerciseId)))||null);finish({pointerId:drag.pointerId})};
+  document.addEventListener('pointermove',move,{passive:true});
+  document.addEventListener('pointerup',finish);
+  document.addEventListener('pointercancel',cancel);
 }
 function renderRoutineHistory(){
   if(!currentRoutine)return;
