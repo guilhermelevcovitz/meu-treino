@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v70-organizacao-qas';
+const CACHE = 'meu-treino-v71-sincronizacao';
 const ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const ASSETS = [
   './assets/js/app.js',
   './assets/js/app.js?v=62',
   './assets/js/cloud-sync.js',
-  './assets/js/cloud-sync.js?v=8',
+  './assets/js/cloud-sync.js?v=9',
   './manifest.webmanifest',
   './manifest.webmanifest?v=50',
   './icon-192.png',

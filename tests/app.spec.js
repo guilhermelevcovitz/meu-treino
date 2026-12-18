@@ -24,6 +24,91 @@ async function preserveSavedWorkoutDraft(page) {
   await dialog.getByRole('button', { name: 'Manter rascunho' }).click();
 }
 
+async function installCloudMock(page, { userId, remotePayload = null, revision = 1 }) {
+  const remoteRow = remotePayload ? {
+    user_id: userId,
+    payload: remotePayload,
+    format_version: 1,
+    revision,
+    updated_at: '2026-12-17T00:00:00.000Z'
+  } : null;
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `
+      (() => {
+        const clone = value => JSON.parse(JSON.stringify(value));
+        const state = { row: ${JSON.stringify(remoteRow)}, updates: [], insertions: [] };
+        window.__cloudMock = state;
+        window.supabase = {
+          createClient() {
+            return {
+              auth: {
+                onAuthStateChange() {},
+                async getSession() {
+                  return { data: { session: { user: { id: ${JSON.stringify(userId)}, email: 'qa@meutreino.test' } } }, error: null };
+                },
+                async signOut() { return { error: null }; }
+              },
+              rpc() { return Promise.resolve({ data: null, error: null }); },
+              from() {
+                return {
+                  select() {
+                    const query = {
+                      eq() { return query; },
+                      async maybeSingle() { return { data: clone(state.row), error: null }; }
+                    };
+                    return query;
+                  },
+                  insert(values) {
+                    const query = {
+                      select() { return query; },
+                      async single() {
+                        state.insertions.push(clone(values));
+                        state.row = { ...clone(values), revision: 1, updated_at: '2026-12-17T00:00:00.000Z' };
+                        return { data: clone(state.row), error: null };
+                      }
+                    };
+                    return query;
+                  },
+                  update(values) {
+                    const query = {
+                      expectedRevision: null,
+                      eq(column, value) {
+                        if (column === 'revision') this.expectedRevision = value;
+                        return this;
+                      },
+                      select() { return this; },
+                      async maybeSingle() {
+                        state.updates.push(clone(values));
+                        if (!state.row || state.row.revision !== this.expectedRevision) return { data: null, error: null };
+                        state.row = { ...state.row, ...clone(values) };
+                        return { data: clone(state.row), error: null };
+                      }
+                    };
+                    return query;
+                  }
+                };
+              }
+            };
+          }
+        };
+      })();
+    `
+  }));
+}
+
+function cloudPayload(name, weight) {
+  return {
+    routines: [{ id: 2101, name, archived: false, exercises: [{ id: 2102, name: 'Supino' }] }],
+    sessions: [],
+    activities: [],
+    activityCatalog: [],
+    exercises: [{ id: 2102, name: 'Supino', notes: '' }],
+    weights: { '2026-12-17': weight }
+  };
+}
+
 test.beforeEach(async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -66,6 +151,10 @@ test.beforeEach(async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
   page.__pageErrors = pageErrors;
+});
+
+test.afterEach(async ({ page }) => {
+  expect(page.__pageErrors || []).toEqual([]);
 });
 
 
@@ -1905,4 +1994,111 @@ test('diálogo de senha usa campo mascarado', async ({ page }) => {
   await expect(input).toHaveAttribute('type', 'password');
   await expect(input).toHaveAttribute('autocomplete', 'new-password');
   await page.locator('#appDialogCancel').click();
+});
+
+test('conflito local x nuvem permite carregar a versão remota preservando cópia local', async ({ page }) => {
+  const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const local = cloudPayload('Ficha local', 80);
+  const remote = cloudPayload('Ficha da nuvem', 79);
+  await installCloudMock(page, { userId, remotePayload: remote, revision: 3 });
+  await page.evaluate(({ userId, local }) => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(local));
+    localStorage.removeItem('meuTreinoCloudMetaV1:' + userId);
+  }, { userId, local });
+  await page.reload();
+  await page.locator('#settingsBtn').click();
+  await expect(page.locator('#cloudConflictActions')).toBeVisible();
+  await page.getByRole('button', { name: 'Carregar versão da nuvem' }).click();
+  await confirmAppDialog(page);
+  await expect.poll(() => page.evaluate(() => db.routines[0].name)).toBe('Ficha da nuvem');
+  const safety = await page.evaluate(id => JSON.parse(localStorage.getItem('meuTreinoCloudSafetyBackupV1:' + id)), userId);
+  expect(safety.data.routines[0].name).toBe('Ficha local');
+  const state = await page.evaluate(() => window.__cloudMock);
+  expect(state.updates).toHaveLength(0);
+  expect(state.row.revision).toBe(3);
+});
+
+test('conflito local x nuvem permite substituir a versão remota com confirmação', async ({ page }) => {
+  const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const local = cloudPayload('Ficha local', 80);
+  const remote = cloudPayload('Ficha da nuvem', 79);
+  await installCloudMock(page, { userId, remotePayload: remote, revision: 3 });
+  await page.evaluate(({ userId, local }) => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(local));
+    localStorage.removeItem('meuTreinoCloudMetaV1:' + userId);
+  }, { userId, local });
+  await page.reload();
+  await page.locator('#settingsBtn').click();
+  await expect(page.locator('#cloudConflictActions')).toBeVisible();
+  await page.getByRole('button', { name: 'Substituir dados da nuvem pela versão deste aparelho' }).click();
+  await confirmAppDialog(page);
+  await expect.poll(() => page.evaluate(() => window.__cloudMock.row.revision)).toBe(4);
+  const state = await page.evaluate(() => window.__cloudMock);
+  expect(state.row.payload.routines[0].name).toBe('Ficha local');
+  await expect.poll(() => page.evaluate(id => localStorage.getItem('meuTreinoCloudPendingV1:' + id), userId)).toBeNull();
+});
+
+test('alteração offline fica pendente e sincroniza quando a conexão volta', async ({ page, context }) => {
+  const userId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const payload = cloudPayload('Ficha sincronizada', 80);
+  await installCloudMock(page, { userId, remotePayload: payload, revision: 2 });
+  await page.evaluate(({ userId, payload }) => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(payload));
+  }, { userId, payload });
+  await page.reload();
+  await page.waitForFunction(() => window.MeutreinoCloud?.status?.includes('Sincronização automática ativa'));
+  await context.setOffline(true);
+  await page.evaluate(() => {
+    db.weights['2026-12-17'] = 79.5;
+    saveDB();
+  });
+  await expect.poll(() => page.evaluate(id => localStorage.getItem('meuTreinoCloudPendingV1:' + id), userId)).toBe('1');
+  expect(await page.evaluate(() => window.__cloudMock.updates.length)).toBe(0);
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => page.evaluate(() => window.__cloudMock.row.revision)).toBe(3);
+  const state = await page.evaluate(() => window.__cloudMock);
+  expect(state.row.payload.weights['2026-12-17']).toBe(79.5);
+  await expect.poll(() => page.evaluate(id => localStorage.getItem('meuTreinoCloudPendingV1:' + id), userId)).toBeNull();
+});
+
+test('troca de conta no mesmo aparelho não mistura dados nem rascunho', async ({ page }) => {
+  const userA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const userB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const payloadA = cloudPayload('Ficha da conta A', 80);
+  const payloadB = cloudPayload('Ficha da conta B', 70);
+  await installCloudMock(page, { userId: userB, remotePayload: payloadB, revision: 1 });
+  await page.evaluate(({ userA, userB, payloadA }) => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userB } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userA);
+    localStorage.setItem('meuTreinoDataV2:' + userA, JSON.stringify(payloadA));
+    localStorage.setItem('meuTreinoWorkoutDraftV1:' + userA, JSON.stringify({ routineName: 'Rascunho A' }));
+    localStorage.setItem('meuTreinoWorkoutDraftV1', JSON.stringify({ routineName: 'Rascunho legado A' }));
+    localStorage.removeItem('meuTreinoDataV2:' + userB);
+    localStorage.removeItem('meuTreinoWorkoutDraftV1:' + userB);
+  }, { userA, userB, payloadA });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => db.routines[0]?.name)).toBe('Ficha da conta B');
+  const stored = await page.evaluate(({ userA, userB }) => ({
+    a: JSON.parse(localStorage.getItem('meuTreinoDataV2:' + userA)),
+    b: JSON.parse(localStorage.getItem('meuTreinoDataV2:' + userB)),
+    draftA: localStorage.getItem('meuTreinoWorkoutDraftV1:' + userA),
+    draftB: localStorage.getItem('meuTreinoWorkoutDraftV1:' + userB)
+  }), { userA, userB });
+  expect(stored.a.routines[0].name).toBe('Ficha da conta A');
+  expect(stored.b.routines[0].name).toBe('Ficha da conta B');
+  expect(stored.draftA).toContain('Rascunho A');
+  expect(stored.draftB).toBeNull();
+});
+
+test('configurações mostram a versão do app', async ({ page }) => {
+  await page.locator('#settingsBtn').click();
+  await expect(page.locator('#appVersion')).toBeVisible();
+  await expect(page.locator('#appVersion')).toHaveText(/Meu Treino · versão \d+\.\d+\.\d+ \(build \d+\)/);
 });
