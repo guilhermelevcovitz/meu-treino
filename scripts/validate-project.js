@@ -70,12 +70,12 @@ for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js
 }
 for (const asset of [
   './assets/css/app.css?v=67',
-  './assets/js/app.js?v=72',
+  './assets/js/app.js?v=73',
   './assets/js/ui.js?v=1',
   './assets/js/charts.js?v=1',
   './assets/js/activities.js?v=1',
   './assets/js/data-tools.js?v=1',
-  './assets/js/cloud-sync.js?v=9',
+  './assets/js/cloud-sync.js?v=10',
   './manifest.webmanifest?v=50',
   './assets/img/meu-treino-logo.svg?v=49'
 ]) {

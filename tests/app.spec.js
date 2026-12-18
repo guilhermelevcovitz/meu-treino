@@ -2238,3 +2238,13 @@ test('tocar num ponto do gráfico mostra o valor e tocar fora fecha', async ({ p
   await page.locator('#page-home h2.pageTitle').click();
   await expect(chart.locator('.chartTooltip')).toHaveCount(0);
 });
+
+test('configurações mostram privacidade, termos e exclusão de conta', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => showPage('settings'));
+  await page.locator('.privacyDetails summary').click();
+  await expect(page.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', './privacidade.html');
+  await expect(page.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', './termos.html');
+  await expect(page.getByRole('button', { name: 'Excluir minha conta e dados da nuvem' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Baixar todos os meus dados' })).toBeVisible();
+});

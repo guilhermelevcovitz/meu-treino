@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v81-modulos';
+const CACHE = 'meu-treino-v82-lgpd';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,7 @@ const ASSETS = [
   './assets/img/meu-treino-logo.svg',
   './assets/img/meu-treino-logo.svg?v=49',
   './assets/js/app.js',
-  './assets/js/app.js?v=72',
+  './assets/js/app.js?v=73',
   './assets/js/ui.js',
   './assets/js/ui.js?v=1',
   './assets/js/charts.js',
@@ -22,7 +22,9 @@ const ASSETS = [
   './assets/js/core.js?v=3',
   './assets/vendor/supabase-2.120.0.js',
   './assets/js/cloud-sync.js',
-  './assets/js/cloud-sync.js?v=9',
+  './assets/js/cloud-sync.js?v=10',
+  './privacidade.html',
+  './termos.html',
   './manifest.webmanifest',
   './manifest.webmanifest?v=50',
   './icon-192.png',
