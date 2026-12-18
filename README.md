@@ -21,9 +21,9 @@ Aplicativo web progressivo (PWA) para organizar fichas de academia, registrar tr
 
 O aplicativo mantém uma cópia local dos dados no navegador, usando `localStorage`. Essa cópia permite abrir o app e continuar registrando treinos mesmo sem conexão; alterações pendentes são sincronizadas quando a conexão volta.
 
-Na primeira abertura, o aplicativo solicita entrar ou criar uma conta. Enquanto a sessão estiver ativa, os dados são sincronizados automaticamente com o Supabase e podem ser acessados em outros dispositivos usando a mesma conta. Ao sair, o aplicativo retorna à tela de acesso. A nuvem mantém o estado atual dos dados, não um histórico completo de versões.
+Na primeira abertura, o aplicativo solicita entrar ou criar uma conta. Enquanto a sessão estiver ativa, os dados são sincronizados automaticamente com o Supabase e podem ser acessados em outros dispositivos usando a mesma conta. Ao sair, o aplicativo retorna à tela de acesso. A nuvem mantém o estado atual e um histórico das últimas 20 versões por usuário, com validação de formato no servidor.
 
-A sincronização não substitui uma cópia de segurança independente: uma exclusão ou alteração sincronizada também pode substituir os dados atuais na nuvem. Em **Configurações → Segurança dos dados (opcional)**, é possível baixar uma cópia JSON e restaurá-la posteriormente.
+A sincronização não substitui uma cópia de segurança independente: uma exclusão ou alteração sincronizada também pode substituir os dados atuais na nuvem. Em **Configurações → Seus dados**, é possível baixar uma cópia JSON e restaurá-la posteriormente.
 
 Quando o registro remoto não existe, o aplicativo preserva uma cópia local de segurança e tenta recuperar os dados locais na nuvem automaticamente.
 
@@ -40,7 +40,7 @@ O modo offline utiliza os arquivos armazenados pelo Service Worker. Uma conexão
 Requisitos: Node.js 22 ou superior e npm.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 

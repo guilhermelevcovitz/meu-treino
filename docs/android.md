@@ -11,4 +11,4 @@ Quando uma nova versão for publicada, feche completamente o aplicativo e abra-o
 
 ## Proteção dos dados
 
-Os registros são locais ao navegador/aplicativo e não são sincronizados com uma conta. Use a função **Exportar backup** dentro do app para salvar um arquivo JSON em outro local. Não limpe os dados do site nem desinstale o app antes de exportar o backup.
+Os registros ficam no aparelho e são sincronizados automaticamente com a sua conta no Supabase quando há internet, podendo ser acessados em outros dispositivos. Mesmo assim, baixe periodicamente uma cópia em **Configurações → Seus dados** e guarde o arquivo JSON em outro local.
