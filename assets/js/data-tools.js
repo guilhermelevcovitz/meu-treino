@@ -69,3 +69,10 @@ function importBackup(ev){
   reader.readAsText(file);
   ev.target.value='';
 }
+
+async function wipeLocalData(){
+  if(!await appConfirm('Apagar dados deste aparelho?',{message:'Fichas, treinos, peso, rascunho e histórico local serão apagados deste aparelho. Os dados da nuvem não são afetados e voltam ao entrar na conta.',confirmText:'Apagar deste aparelho',tone:'danger'}))return;
+  Object.keys(localStorage).filter(key=>key.startsWith('meuTreino')).forEach(key=>localStorage.removeItem(key));
+  toast('Dados locais apagados. Recarregando…');
+  setTimeout(()=>location.reload(),600);
+}

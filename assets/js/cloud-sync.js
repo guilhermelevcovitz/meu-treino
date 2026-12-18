@@ -681,6 +681,32 @@
     setStatus('', 'info');
   }
 
+
+  async function deleteAccount() {
+    if (!currentUser || !client) {
+      await appAlert('Entre na sua conta', 'Para excluir a conta e os dados da nuvem, entre primeiro com seu e-mail e senha.');
+      return;
+    }
+    const ok = await appConfirm('Excluir conta definitivamente?', {
+      message: 'Sua conta e todos os dados da nuvem serão apagados sem possibilidade de recuperação. Baixe uma cópia antes, se quiser guardar seu histórico.',
+      confirmText: 'Excluir minha conta',
+      tone: 'danger'
+    });
+    if (!ok) return;
+    const typed = await appPrompt('Confirme a exclusão', { label: 'Digite EXCLUIR para confirmar', confirmText: 'Excluir definitivamente' });
+    if (typed !== 'EXCLUIR') { toast('Exclusão cancelada'); return; }
+    const userId = currentUser.id;
+    const { error } = await client.rpc('delete_own_account');
+    if (error) {
+      await appAlert('Não foi possível excluir agora', 'A exclusão no servidor ainda não está ativa ou falhou: ' + friendlyError(error) + ' Nenhum dado foi apagado.');
+      return;
+    }
+    Object.keys(localStorage).filter(key => key.startsWith('meuTreino') && key.includes(userId)).forEach(key => localStorage.removeItem(key));
+    try { await client.auth.signOut(); } catch {}
+    clearActiveUserView();
+    await appAlert('Conta excluída', 'Sua conta e seus dados da nuvem foram apagados.');
+  }
+
   async function retryConnection() {
     if (!client) return;
     const { data, error } = await client.auth.getSession();
@@ -776,6 +802,7 @@
     signUp,
     signIn,
     signOut,
+    deleteAccount,
     resetPassword,
     resolveUseRemote,
     resolveUseLocal,
@@ -808,6 +835,7 @@
   window.cloudSignUp = signUp;
   window.cloudSignIn = signIn;
   window.cloudSignOut = signOut;
+  window.cloudDeleteAccount = deleteAccount;
   window.cloudResetPassword = resetPassword;
   window.cloudSyncNow = async () => {
     if (!currentUser) return setStatus('Entre na sua conta antes de sincronizar.', 'warning');
