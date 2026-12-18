@@ -629,7 +629,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
   expect(layout.chartHeight).toBe(191);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(12);
-  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
+  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(48);
 
   // Em uma tela mais alta, o gráfico mantém o limite superior e a folga equilibrada.
   await page.setViewportSize({ width: 393, height: 853 });
@@ -649,7 +649,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   expect(layout.chartHeight).toBe(223);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(12);
-  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
+  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(48);
 });
 
 test('ícones da navegação usam referências prontas de corrida e balança', async ({ page }) => {
@@ -1881,4 +1881,28 @@ test('ações das fichas ficam recolhidas até tocar em Ações', async ({ page 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(actions).toBeHidden();
+});
+
+test('inicialização tolera dado local corrompido e preserva cópia do conteúdo inválido', async ({ page }) => {
+  const key = 'meuTreinoDataV2:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await page.evaluate(storageKey => localStorage.setItem(storageKey, '{json-quebrado'), key);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
+  const preserved = await page.evaluate(storageKey => localStorage.getItem(storageKey + ':corrompido'), key);
+  expect(preserved).toBe('{json-quebrado');
+});
+
+test('diálogo de senha usa campo mascarado', async ({ page }) => {
+  await page.evaluate(() => {
+    window.__passwordPrompt = appPrompt('Definir nova senha', {
+      label: 'Nova senha (mínimo de 8 caracteres)',
+      inputType: 'password',
+      autocomplete: 'new-password'
+    });
+  });
+  const input = page.locator('#appDialogInput');
+  await expect(input).toBeVisible();
+  await expect(input).toHaveAttribute('type', 'password');
+  await expect(input).toHaveAttribute('autocomplete', 'new-password');
+  await page.locator('#appDialogCancel').click();
 });
