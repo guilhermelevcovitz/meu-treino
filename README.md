@@ -66,15 +66,26 @@ Os testes E2E usam Playwright e executam em Chromium, com projetos para desktop 
 ```text
 .
 ├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   ├── dependabot.yml
+│   ├── pull_request_template.md
 │   └── workflows/
-│       └── e2e.yml
+│       ├── e2e.yml
+│       └── supabase-keepalive.yml
 ├── assets/
 │   ├── css/
 │   │   └── app.css
+│   ├── img/
 │   └── js/
-│       └── app.js
+│       ├── app.js
+│       └── cloud-sync.js
 ├── docs/
-│   └── android.md
+│   ├── android.md
+│   ├── audits/
+│   ├── environments.md
+│   └── supabase-auth-database.md
+├── supabase/
+│   └── migrations/
 ├── scripts/
 │   ├── serve.js
 │   └── validate-project.js
@@ -97,11 +108,20 @@ O workflow de CI valida a estrutura e a sintaxe e executa os testes E2E no próp
 
 ## Tecnologias
 
-- HTML, CSS e JavaScript.
+- HTML, CSS e JavaScript (sem framework e sem etapa de build).
 - Progressive Web App (PWA), Web App Manifest e Service Worker.
-- Armazenamento local do navegador (`localStorage`).
+- Armazenamento local do navegador (`localStorage`), separado por conta.
+- Supabase Auth e PostgreSQL (JSONB por usuário, com RLS) para conta e sincronização.
 - Node.js e Playwright para validação e testes automatizados.
 
 ## Licença
 
 Este repositório não contém um arquivo de licença. A publicação pública do código, por si só, não define permissões de reutilização.
+
+## Desenvolvimento e ambientes
+
+O fluxo de trabalho (branch, PR, CI e regras de proteção de dados) está em
+[CONTRIBUTING.md](CONTRIBUTING.md). A estratégia de ambientes — local, QAS e
+produção, sem conta de teste no ambiente oficial — está em
+[docs/environments.md](docs/environments.md). Auditorias de código e de testes
+ficam em [docs/audits/](docs/audits/).
