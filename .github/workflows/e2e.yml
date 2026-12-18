@@ -37,6 +37,9 @@ jobs:
       - name: Validar arquivos e sintaxe
         run: npm run check
 
+      - name: Testes unitários
+        run: npm run test:unit
+
       - name: Executar testes E2E
         run: npm run test:e2e
         env:
