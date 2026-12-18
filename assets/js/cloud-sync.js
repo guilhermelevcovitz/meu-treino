@@ -620,7 +620,9 @@
     const password = await appPrompt('Definir nova senha', {
       label: 'Nova senha (mínimo de 8 caracteres)',
       placeholder: 'Nova senha',
-      value: ''
+      value: '',
+      inputType: 'password',
+      autocomplete: 'new-password'
     });
     if (password === null) return;
     if (password.length < 8) {
