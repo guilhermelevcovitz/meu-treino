@@ -1,4 +1,5 @@
 /* Persistência local, migração e modelo de dados */
+const {normalizeActivityCatalog,normalizeImportedBackup,exerciseKey}=window.MeuTreinoCore;
 const KEY='meuTreinoDataV2',THEME='meuTreinoTheme',DRAFT_KEY='meuTreinoWorkoutDraftV1';
 function getCachedCloudUserId(){try{const session=JSON.parse(localStorage.getItem('meu-treino-auth-v1')||'null');const id=session?.user?.id;return typeof id==='string'&&id.length>=20?id:null}catch{return null}}
 const CACHED_ACCOUNT_ID=getCachedCloudUserId();
@@ -15,26 +16,8 @@ db.sessions=Array.isArray(db.sessions)?db.sessions:[];
 db.weights=db.weights&&typeof db.weights==='object'&&!Array.isArray(db.weights)?db.weights:{};
 db.activities=Array.isArray(db.activities)?db.activities:[];
 db.exercises=Array.isArray(db.exercises)?db.exercises:[];
-const DEFAULT_ACTIVITY_CATALOG=['Corrida','Caminhada','Bicicleta','Natação','Elíptico','Escada','Remo','Tênis','Beach tennis','Futebol'];
-function normalizeActivityCatalog(catalog,activityRecords=[]){
-  const result=[],seen=new Set();
-  const add=entry=>{
-    const name=String(typeof entry==='string'?entry:entry?.name||'').trim();
-    if(!name)return;
-    const key=name.toLocaleLowerCase('pt-BR');
-    if(seen.has(key))return;
-    seen.add(key);
-    const source=entry&&typeof entry==='object'?entry:{};
-    result.push({id:Number.isSafeInteger(Number(source.id))&&Number(source.id)>0?Number(source.id):Date.now()+result.length,name,createdAt:source.createdAt||new Date().toISOString()});
-  };
-  if(Array.isArray(catalog))catalog.forEach(add);
-  else DEFAULT_ACTIVITY_CATALOG.forEach(add);
-  (Array.isArray(activityRecords)?activityRecords:[]).forEach(item=>add(item?.type));
-  return result;
-}
 db.activityCatalog=normalizeActivityCatalog(db.activityCatalog,db.activities);
 let legacyExerciseIds={};
-const exerciseKey=name=>String(name||'').trim().toLocaleLowerCase('pt-BR');
 const catalogByName=new Map(db.exercises.map(e=>[exerciseKey(e.name),e]));
 db.routines.forEach(r=>{r.exercises=r.exercises||[];r.exercises.forEach(e=>{if(!e.id)e.id=Date.now()+Math.floor(Math.random()*100000);if(!e.notes)e.notes='';let key=exerciseKey(e.name),global=catalogByName.get(key);if(!global){global={id:e.id,name:String(e.name||'').trim(),notes:e.notes||'',createdAt:new Date().toISOString()};db.exercises.push(global);catalogByName.set(key,global)}else if(!global.notes&&e.notes){global.notes=e.notes}legacyExerciseIds[e.id]=global.id;e.id=global.id;delete e.notes;delete e.favorite})});
 db.exercises.forEach(e=>{if(!e.id)e.id=Date.now()+Math.floor(Math.random()*100000);e.name=String(e.name||'').trim()});
@@ -1095,67 +1078,6 @@ function deleteHistorySnapshot(id){
 }
 
 function exportBackup(){let payload={app:'Meu Treino',version:3,exportedAt:new Date().toISOString(),data:db};let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='meu-treino-backup-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Cópia de segurança baixada')}
-function normalizeImportedBackup(data){
-  if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.routines)||!Array.isArray(data.sessions))throw new Error('Formato de backup inválido');
-  let nextId=Date.now();
-  const makeId=()=>nextId++;
-  // IDs e números vindos de backup/nuvem são interpolados em handlers e
-  // atributos: só inteiros seguros e números finitos atravessam a fronteira.
-  const safeId=value=>{const n=Number(value);return Number.isSafeInteger(n)&&n>0?n:makeId();};
-  const safeNumber=(value,fallback=null)=>{const n=Number(value);return Number.isFinite(n)?n:fallback;};
-  const imported={
-    ...data,
-    routines:data.routines.map(r=>{
-      if(!r||typeof r!=='object'||Array.isArray(r))throw new Error('Ficha inválida no backup');
-      return {...r,id:safeId(r.id),name:String(r.name||''),exercises:Array.isArray(r.exercises)?r.exercises:[]};
-    }),
-    sessions:data.sessions.map(s=>{
-      if(!s||typeof s!=='object'||Array.isArray(s))throw new Error('Treino inválido no backup');
-      return {...s,id:safeId(s.id),routineId:s.routineId==null?s.routineId:safeId(s.routineId),exercises:Array.isArray(s.exercises)?s.exercises:[]};
-    }),
-    activities:(Array.isArray(data.activities)?data.activities:[]).filter(a=>a&&typeof a==='object'&&!Array.isArray(a)).map(a=>({...a,id:safeId(a.id),type:String(a.type||''),date:String(a.date||''),duration:safeNumber(a.duration,0),distance:safeNumber(a.distance),calories:safeNumber(a.calories)})),
-    activityCatalog:normalizeActivityCatalog(data.activityCatalog,Array.isArray(data.activities)?data.activities:[]),
-    exercises:Array.isArray(data.exercises)?data.exercises:[],
-    weights:Object.fromEntries(Object.entries(data.weights&&typeof data.weights==='object'&&!Array.isArray(data.weights)?data.weights:{}).filter(([date,value])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Number(value))).map(([date,value])=>[date,Number(value)]))
-  };
-  const catalog=new Map();
-  const ensureCatalogExercise=entry=>{
-    if(!entry||typeof entry!=='object'||Array.isArray(entry)||!String(entry.name||'').trim())throw new Error('Exercício inválido no backup');
-    const name=String(entry.name).trim(),key=exerciseKey(name);
-    let global=catalog.get(key);
-    if(!global){
-      global={id:safeId(entry.id),name,notes:String(entry.notes||''),createdAt:entry.createdAt||new Date().toISOString()};
-      catalog.set(key,global);
-      imported.exercises.push(global);
-    }else if(!global.notes&&entry.notes){
-      global.notes=String(entry.notes);
-    }
-    return global;
-  };
-  imported.exercises=imported.exercises.filter(e=>e&&typeof e==='object'&&!Array.isArray(e)&&String(e.name||'').trim());
-  const originalExercises=imported.exercises;
-  imported.exercises=[];
-  originalExercises.forEach(ensureCatalogExercise);
-  imported.routines.forEach(r=>{
-    r.exercises=r.exercises.map(entry=>{
-      const global=ensureCatalogExercise(entry),item={...entry,id:global.id,name:global.name};
-      delete item.notes;
-      delete item.favorite;
-      return item;
-    });
-  });
-  imported.sessions.forEach(s=>{
-    const routine=imported.routines.find(r=>r.id===s.routineId)||imported.routines.find(r=>r.name===s.routineName);
-    s.exercises=s.exercises.map(entry=>{
-      const global=ensureCatalogExercise(entry),item={...entry,exerciseId:global.id,name:global.name,sets:(Array.isArray(entry.sets)?entry.sets:[]).map(set=>({weight:safeNumber(set?.weight,0),reps:safeNumber(set?.reps,0)}))};
-      return item;
-    });
-    if(!s.routineId&&routine)s.routineId=routine.id;
-    if(!s.startedAt)s.startedAt=s.date||new Date(Number(s.id)||Date.now()).toISOString();
-    s.date=s.startedAt;
-  });
-  return imported;
-}
 function importBackup(ev){
   let file=ev.target.files?.[0];
   if(!file)return;

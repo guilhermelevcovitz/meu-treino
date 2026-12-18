@@ -78,5 +78,103 @@
     return indexes;
   }
 
-  return { parseDecimalInput, formatDecimalInput, esc, localDate, dateLabel, stampLabel, sessionVolume, chartLabelIndexes };
+
+  const DEFAULT_ACTIVITY_CATALOG = ['Corrida','Caminhada','Bicicleta','Natação','Elíptico','Escada','Remo','Tênis','Beach tennis','Futebol'];
+
+  function exerciseKey(name) {
+    return String(name || '').trim().toLocaleLowerCase('pt-BR');
+  }
+
+  function normalizeActivityCatalog(catalog, activityRecords = [], now = Date.now()) {
+    const result = [], seen = new Set();
+    const add = entry => {
+      const name = String(typeof entry === 'string' ? entry : entry?.name || '').trim();
+      if (!name) return;
+      const key = name.toLocaleLowerCase('pt-BR');
+      if (seen.has(key)) return;
+      seen.add(key);
+      const source = entry && typeof entry === 'object' ? entry : {};
+      result.push({
+        id: Number.isSafeInteger(Number(source.id)) && Number(source.id) > 0 ? Number(source.id) : now + result.length,
+        name,
+        createdAt: source.createdAt || new Date(now).toISOString()
+      });
+    };
+    if (Array.isArray(catalog)) catalog.forEach(add);
+    else DEFAULT_ACTIVITY_CATALOG.forEach(add);
+    (Array.isArray(activityRecords) ? activityRecords : []).forEach(item => add(item?.type));
+    return result;
+  }
+
+  // Fronteira de confiança de backup/nuvem: IDs só inteiros seguros, números
+  // só finitos, chaves de peso só datas AAAA-MM-DD. Lança em formato inválido.
+  function normalizeImportedBackup(data, now = Date.now()) {
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.routines) || !Array.isArray(data.sessions)) {
+      throw new Error('Formato de backup inválido');
+    }
+    let nextId = now;
+    const makeId = () => nextId++;
+    const safeId = value => { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : makeId(); };
+    const safeNumber = (value, fallback = null) => { const n = Number(value); return Number.isFinite(n) ? n : fallback; };
+    const imported = {
+      ...data,
+      routines: data.routines.map(r => {
+        if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('Ficha inválida no backup');
+        return { ...r, id: safeId(r.id), name: String(r.name || ''), exercises: Array.isArray(r.exercises) ? r.exercises : [] };
+      }),
+      sessions: data.sessions.map(s => {
+        if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error('Treino inválido no backup');
+        return { ...s, id: safeId(s.id), routineId: s.routineId == null ? s.routineId : safeId(s.routineId), exercises: Array.isArray(s.exercises) ? s.exercises : [] };
+      }),
+      activities: (Array.isArray(data.activities) ? data.activities : [])
+        .filter(a => a && typeof a === 'object' && !Array.isArray(a))
+        .map(a => ({ ...a, id: safeId(a.id), type: String(a.type || ''), date: String(a.date || ''), duration: safeNumber(a.duration, 0), distance: safeNumber(a.distance), calories: safeNumber(a.calories) })),
+      activityCatalog: normalizeActivityCatalog(data.activityCatalog, Array.isArray(data.activities) ? data.activities : [], now),
+      exercises: Array.isArray(data.exercises) ? data.exercises : [],
+      weights: Object.fromEntries(
+        Object.entries(data.weights && typeof data.weights === 'object' && !Array.isArray(data.weights) ? data.weights : {})
+          .filter(([date, value]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Number(value)))
+          .map(([date, value]) => [date, Number(value)])
+      )
+    };
+    const catalog = new Map();
+    const ensureCatalogExercise = entry => {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !String(entry.name || '').trim()) throw new Error('Exercício inválido no backup');
+      const name = String(entry.name).trim(), key = exerciseKey(name);
+      let global = catalog.get(key);
+      if (!global) {
+        global = { id: safeId(entry.id), name, notes: String(entry.notes || ''), createdAt: entry.createdAt || new Date(now).toISOString() };
+        catalog.set(key, global);
+        imported.exercises.push(global);
+      } else if (!global.notes && entry.notes) {
+        global.notes = String(entry.notes);
+      }
+      return global;
+    };
+    imported.exercises = imported.exercises.filter(e => e && typeof e === 'object' && !Array.isArray(e) && String(e.name || '').trim());
+    const originalExercises = imported.exercises;
+    imported.exercises = [];
+    originalExercises.forEach(ensureCatalogExercise);
+    imported.routines.forEach(r => {
+      r.exercises = r.exercises.map(entry => {
+        const global = ensureCatalogExercise(entry), item = { ...entry, id: global.id, name: global.name };
+        delete item.notes;
+        delete item.favorite;
+        return item;
+      });
+    });
+    imported.sessions.forEach(s => {
+      const routine = imported.routines.find(r => r.id === s.routineId) || imported.routines.find(r => r.name === s.routineName);
+      s.exercises = s.exercises.map(entry => {
+        const global = ensureCatalogExercise(entry);
+        return { ...entry, exerciseId: global.id, name: global.name, sets: (Array.isArray(entry.sets) ? entry.sets : []).map(set => ({ weight: safeNumber(set?.weight, 0), reps: safeNumber(set?.reps, 0) })) };
+      });
+      if (!s.routineId && routine) s.routineId = routine.id;
+      if (!s.startedAt) s.startedAt = s.date || new Date(Number(s.id) || now).toISOString();
+      s.date = s.startedAt;
+    });
+    return imported;
+  }
+
+  return { parseDecimalInput, formatDecimalInput, esc, localDate, dateLabel, stampLabel, sessionVolume, chartLabelIndexes, exerciseKey, normalizeActivityCatalog, normalizeImportedBackup, DEFAULT_ACTIVITY_CATALOG };
 });
