@@ -59,5 +59,24 @@
     }, 0);
   }
 
-  return { parseDecimalInput, formatDecimalInput, esc, localDate, dateLabel, stampLabel, sessionVolume };
+  // Rótulos do eixo X: primeiro e último sempre; no meio, intervalos redondos
+  // (1, 2, 3, 5, 7, 14, 30... dias) ancorados no último dia, escolhidos para
+  // manter um espaçamento mínimo em pixels entre rótulos vizinhos.
+  function chartLabelIndexes(dayCount, pxPerDay, minSpacing = 54) {
+    if (!Number.isFinite(dayCount) || dayCount <= 1) return [0];
+    const steps = [1, 2, 3, 5, 7, 14, 21, 30, 60, 90, 180, 365];
+    const step = steps.find(candidate => candidate * pxPerDay >= minSpacing) || steps[steps.length - 1];
+    const last = dayCount - 1;
+    const indexes = [];
+    for (let index = last; index > 0; index -= step) indexes.push(index);
+    indexes.push(0);
+    indexes.sort((a, b) => a - b);
+    // Se o segundo rótulo ficar colado no primeiro, ele sai (o primeiro fica).
+    if (indexes.length > 2 && (indexes[1] - indexes[0]) * pxPerDay < minSpacing * 0.75) {
+      indexes.splice(1, 1);
+    }
+    return indexes;
+  }
+
+  return { parseDecimalInput, formatDecimalInput, esc, localDate, dateLabel, stampLabel, sessionVolume, chartLabelIndexes };
 });

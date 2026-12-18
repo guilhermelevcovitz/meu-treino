@@ -697,8 +697,8 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBeGreaterThanOrEqual(70);
-  expect(layout.chartHeight).toBeLessThanOrEqual(94);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(40);
+  expect(layout.chartHeight).toBeLessThanOrEqual(64);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
 
   // Em uma WebView Android, a área útil pode ser menor que a altura física da tela.
@@ -717,8 +717,8 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBeGreaterThanOrEqual(131);
-  expect(layout.chartHeight).toBeLessThanOrEqual(155);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(94);
+  expect(layout.chartHeight).toBeLessThanOrEqual(118);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(72);
 
@@ -737,8 +737,8 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBeGreaterThanOrEqual(163);
-  expect(layout.chartHeight).toBeLessThanOrEqual(187);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(136);
+  expect(layout.chartHeight).toBeLessThanOrEqual(160);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(72);
@@ -2190,13 +2190,16 @@ test('gráfico de peso mostra o rótulo do último dia e scrollbar só ao rolar'
   await page.evaluate(() => {
     const today = localDate();
     const yesterday = localDate(new Date(Date.now() - 86400000));
-    db.weights = { [yesterday]: 71.6, [today]: 71.1 };
+    const twoDaysAgo = localDate(new Date(Date.now() - 172800000));
+    db.weights = { [twoDaysAgo]: 71.9, [yesterday]: 71.6, [today]: 71.1 };
     saveDB(); drawChart('dashboardWeightChart');
   });
   const chart = page.locator('#dashboardWeightChart');
   const labels = await chart.locator('svg text').allTextContents();
   const todayLabel = await page.evaluate(() => { const d = localDate(); return d.slice(8) + '/' + d.slice(5, 7); });
   expect(labels).toContain(todayLabel);
+  const yesterdayLabel = await page.evaluate(() => { const d = localDate(new Date(Date.now() - 86400000)); return d.slice(8) + '/' + d.slice(5, 7); });
+  expect(labels).toContain(yesterdayLabel);
   await expect(chart).not.toHaveClass(/is-scrolling/);
   expect(await chart.evaluate(el => getComputedStyle(el).scrollbarWidth)).toBe('none');
   await chart.evaluate(el => { el.scrollLeft = 1; el.dispatchEvent(new Event('scroll', { bubbles: true })); });
@@ -2204,6 +2207,8 @@ test('gráfico de peso mostra o rótulo do último dia e scrollbar só ao rolar'
 });
 
 test('menu usa o padrão visual das outras páginas sem rolagem no estado padrão', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 740 });
+  await page.reload();
   const homeTitle = await page.locator('#page-home h2.pageTitle').boundingBox();
   await page.locator('#tab-exercises').click();
   const exercisesTitle = await page.locator('#page-exercises h2.pageTitle').boundingBox();
