@@ -1495,6 +1495,7 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 }
 .backupDetails summary,.historyDetails summary,.privacyDetails summary {
   cursor:pointer;
+  padding-left:4px;
   color:var(--text);
   font-weight:750;
   list-style-position:inside;
@@ -1682,3 +1683,5 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 }
 
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;box-shadow:0 0 0 3px var(--soft)}
+
+.backupDetails summary::marker{font-size:13px}
