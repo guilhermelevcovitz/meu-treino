@@ -45,3 +45,23 @@ test('sessionVolume soma peso x repetições ignorando inválidos', () => {
   assert.equal(core.sessionVolume(null), 0);
   assert.equal(core.sessionVolume({}), 0);
 });
+
+test('chartLabelIndexes mostra todos os dias quando há espaço', () => {
+  assert.deepEqual(core.chartLabelIndexes(3, 138), [0, 1, 2]);
+  assert.deepEqual(core.chartLabelIndexes(1, 100), [0]);
+});
+
+test('chartLabelIndexes usa intervalos redondos ancorados no último dia', () => {
+  const indexes = core.chartLabelIndexes(90, 9);
+  assert.equal(indexes[0], 0);
+  assert.equal(indexes[indexes.length - 1], 89);
+  // 7 dias * 9px = 63px de espaçamento, ancorado no último dia.
+  assert.deepEqual(indexes.slice(1), [5, 12, 19, 26, 33, 40, 47, 54, 61, 68, 75, 82, 89]);
+});
+
+test('chartLabelIndexes remove rótulo colado no primeiro', () => {
+  const indexes = core.chartLabelIndexes(92, 9);
+  assert.equal(indexes[0], 0);
+  assert.ok((indexes[1] - indexes[0]) * 9 >= 40);
+  assert.equal(indexes[indexes.length - 1], 91);
+});

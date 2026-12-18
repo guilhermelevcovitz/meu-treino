@@ -1284,7 +1284,7 @@ function drawChart(containerId='weightChart'){
   min=Math.max(0,min-padding);
   max+=padding;
   const widthAvailable=box.clientWidth||360;
-  const L=42,R=12,T=18,B=34,H=containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(72,Math.min(175,82+(window.innerHeight-740)*.96))):148):230;
+  const L=42,R=12,T=18,B=34,H=containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(44,Math.min(155,52+(window.innerHeight-740)*.85))):148):230;
   const dayStep=Math.max(8,Math.min(20,(widthAvailable-L-R)/30));
   const W=Math.max(widthAvailable,L+(days.length-1)*dayStep+R);
   const x=index=>days.length===1?(W+L-R)/2:L+index*(W-L-R)/Math.max(1,days.length-1);
@@ -1299,11 +1299,8 @@ function drawChart(containerId='weightChart'){
   }).join('');
   const ticks=[min,(min+max)/2,max];
   const grid=ticks.map(value=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
-  let labelIndexes=days.map((day,index)=>index).filter(index=>index%7===0);
-  const lastIndex=days.length-1;
-  // O último dia sempre aparece; rótulos semanais próximos demais saem para não sobrepor.
-  labelIndexes=labelIndexes.filter(index=>index===0||lastIndex-index>=3);
-  if(!labelIndexes.includes(lastIndex))labelIndexes.push(lastIndex);
+  const pxPerDay=days.length>1?(W-L-R)/(days.length-1):0;
+  const labelIndexes=MeuTreinoCore.chartLabelIndexes(days.length,pxPerDay);
   const labels=labelIndexes.map(index=>'<text x="'+x(index)+'" y="'+(H-9)+'" text-anchor="middle" fill="var(--muted)" font-size="10">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>').join('');
   box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg>';
   box.scrollLeft=box.scrollWidth;
