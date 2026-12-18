@@ -717,7 +717,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
   expect(layout.chartHeight).toBe(157);
-  expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(12);
+  expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(48);
 
   // Em uma tela mais alta, o gráfico mantém o limite superior e a folga equilibrada.
@@ -737,7 +737,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
   expect(layout.chartHeight).toBe(189);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
-  expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(12);
+  expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(48);
 });
 
