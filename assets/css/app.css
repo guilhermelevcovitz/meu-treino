@@ -1685,3 +1685,11 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;box-shadow:0 0 0 3px var(--soft)}
 
 .backupDetails summary::marker{font-size:13px}
+
+.pickerField{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.sheetOverlay{position:fixed;inset:0;z-index:20;background:rgba(10,14,20,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--panel);color:var(--text);width:100%;max-width:560px;max-height:82dvh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px rgba(0,0,0,.25)}
+.sheetHandle{width:40px;height:4px;border-radius:99px;background:var(--line);margin:2px auto 10px}
+.sheetList{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheetItem{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:15px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.sheetItem:active{background:var(--bg)}
