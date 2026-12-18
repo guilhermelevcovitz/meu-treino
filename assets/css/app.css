@@ -410,8 +410,11 @@ label {
   overflow-y:hidden;
   overscroll-behavior-x:contain;
   -webkit-overflow-scrolling:touch;
-  scrollbar-width:thin;
+  scrollbar-width:none;
 }
+.chartWrap::-webkit-scrollbar,.exercisePlotScroll::-webkit-scrollbar{display:none}
+.chartWrap.is-scrolling,.exercisePlotScroll.is-scrolling{scrollbar-width:thin}
+.chartWrap.is-scrolling::-webkit-scrollbar,.exercisePlotScroll.is-scrolling::-webkit-scrollbar{display:block;height:6px}
 
 #dashboardWeightChart svg {
   height:auto;
@@ -456,7 +459,7 @@ label {
   overflow-y:hidden;
   overscroll-behavior-x:contain;
   -webkit-overflow-scrolling:touch;
-  scrollbar-width:thin;
+  scrollbar-width:none;
 }
 
 .exercisePlotScroll svg {
@@ -1488,13 +1491,13 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 .backupDetails {
   padding:14px;
 }
-.backupDetails summary {
+.backupDetails summary,.historyDetails summary {
   cursor:pointer;
   color:var(--text);
   font-weight:750;
   list-style-position:inside;
 }
-.backupDetails[open] summary {
+.backupDetails[open] summary,.historyDetails[open] summary {
   margin-bottom:6px;
 }
 .backupActions button {
@@ -1509,28 +1512,6 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 
 
 
-@media(max-width:600px) {
-  #page-home h2.pageTitle {
-    margin-bottom:8px;
-  }
-  #page-home .homeActivityCalendar,
-  #page-home .dashboardWeightPanel {
-    margin:7px 0;
-    padding:10px;
-  }
-  #page-home .homeActivityCalendar .dayWeekdays {
-    margin-top:5px;
-  }
-  #page-home .homeActivityCalendar .dayCell {
-    height:24px;
-  }
-  #page-home .quickActions {
-    margin-top:4px;
-  }
-  #page-home .quickAction {
-    min-height:68px;
-  }
-}
 
 
 /* Histórico do exercício acessível durante o treino */
