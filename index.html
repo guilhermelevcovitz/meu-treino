@@ -105,15 +105,15 @@
 </div>
 <details class="panel backupDetails" id="dataDetails">
   <summary>Seus dados</summary>
-  <div class="muted small top"><b>Cópia de segurança</b><br>Baixe uma cópia independente para guardar ou restaure uma cópia anterior. A sincronização com a nuvem não substitui este arquivo.</div>
+  <div class="muted small top"><b>Cópia de segurança</b><br>Baixe ou restaure uma cópia dos seus dados.</div>
   <div class="row top backupActions">
     <button type="button" class="secondary grow" onclick="exportBackup()">Baixar cópia de segurança</button>
     <button type="button" class="secondary grow" onclick="document.getElementById('backupFile').click()">Restaurar cópia</button>
     <input id="backupFile" type="file" accept="application/json,.json" class="hidden" onchange="importBackup(event)">
   </div>
-  <div class="muted small top"><b>Versões anteriores</b><br>Antes de excluir ou restaurar um backup, o app guarda uma cópia neste aparelho. As últimas 10 versões ficam aqui para recuperação.</div>
+  <div class="muted small top"><b>Versões anteriores</b><br>Últimas 10 cópias automáticas neste aparelho, para desfazer exclusões.</div>
   <div id="historyList" class="top"></div>
-  <div class="muted small top"><b>Privacidade</b><br>Seus dados são usados só para operar o app. Você pode apagar os dados deste aparelho ou excluir sua conta definitivamente.</div>
+  <div class="muted small top"><b>Privacidade</b><br>Seus dados são usados só para operar o app.</div>
   <div class="row top backupActions">
     <a class="secondary grow" href="./privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>
     <a class="secondary grow" href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
@@ -122,7 +122,7 @@
   <button type="button" class="danger full top" onclick="cloudDeleteAccount()">Excluir minha conta e dados da nuvem</button>
   <div class="muted small top">Suporte: <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">github.com/guilhermelevcovitz/meu-treino/issues</a></div>
 </details>
-<div class="muted small top" id="appVersion">Meu Treino · versão 1.5.2 (build 84)</div>
+<div class="muted small top" id="appVersion">Meu Treino · versão 1.5.3 (build 85)</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div></div>
