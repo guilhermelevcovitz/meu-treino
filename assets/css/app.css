@@ -1490,16 +1490,16 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   color:var(--muted);
   font-size:13px;
 }
-.backupDetails {
+.backupDetails,.historyDetails,.privacyDetails {
   padding:14px;
 }
-.backupDetails summary,.historyDetails summary {
+.backupDetails summary,.historyDetails summary,.privacyDetails summary {
   cursor:pointer;
   color:var(--text);
   font-weight:750;
   list-style-position:inside;
 }
-.backupDetails[open] summary,.historyDetails[open] summary {
+.backupDetails[open] summary,.historyDetails[open] summary,.privacyDetails[open] summary {
   margin-bottom:6px;
 }
 .backupActions button {
@@ -1660,4 +1660,23 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   white-space:nowrap;
   pointer-events:none;
   box-shadow:0 4px 14px rgba(0,0,0,.18);
+}
+
+.backupDetails a.secondary {
+  background:var(--soft);
+  color:var(--text);
+  border-radius:10px;
+  padding:11px 13px;
+  font-weight:650;
+  text-align:center;
+  text-decoration:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  font-size:13px;
+}
+.backupDetails button.danger.full {
+  background:var(--soft);
+  padding:11px 13px;
 }

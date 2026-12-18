@@ -3,8 +3,12 @@
 (() => {
   'use strict';
 
-  const SUPABASE_URL = 'https://vqeyhoectwpkycmnkxix.supabase.co';
-  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_GFWnt7sA9Vw3r02KT5b0Og_MUVW8HYt';
+  // Produção é o padrão. QAS só em ambiente local com ?env=qas explícito:
+  // nunca há override em produção.
+  const IS_LOCAL = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const USE_QAS = IS_LOCAL && new URLSearchParams(window.location.search).get('env') === 'qas';
+  const SUPABASE_URL = USE_QAS ? 'https://thigngjkmpyulfaujguk.supabase.co' : 'https://vqeyhoectwpkycmnkxix.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = USE_QAS ? 'sb_publishable_2QMPLW6hhT50uCnWt7OAPw_TRgZd5Gf' : 'sb_publishable_GFWnt7sA9Vw3r02KT5b0Og_MUVW8HYt';
   const TABLE = 'user_training_data';
   const DATA_KEY = 'meuTreinoDataV2';
   const DRAFT_KEY = 'meuTreinoWorkoutDraftV1';
