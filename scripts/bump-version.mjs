@@ -20,7 +20,7 @@ const assets = ['assets/css/app.css','assets/js/app.js','assets/js/ui.js','asset
   'assets/js/activities.js','assets/js/data-tools.js','assets/js/core.js','assets/js/cloud-sync.js'];
 for (const file of ['index.html', 'sw.js', 'scripts/validate-project.js']) {
   let s = readFileSync(file, 'utf8');
-  s = s.replace(/versão \d+\.\d+\.\d+ \(build \d+\)/, `versão ${version} (build ${build})`);
+  s = s.replace(/Versão \d+\.\d+\.\d+/, `Versão ${version}`);
   s = s.replace(/meu-treino-v\d+-[a-z-]+/, `meu-treino-v${build}-release`);
   for (const asset of assets) s = bumpAsset(s, asset);
   writeFileSync(file, s);
