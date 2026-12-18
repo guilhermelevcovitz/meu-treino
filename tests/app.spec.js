@@ -50,7 +50,7 @@ async function installCloudMock(page, { userId, remotePayload = null, revision =
                 },
                 async signOut() { return { error: null }; }
               },
-              rpc() { return Promise.resolve({ data: null, error: null }); },
+              rpc(name) { (state.rpcCalls = state.rpcCalls || []).push(name); return Promise.resolve({ data: null, error: null }); },
               from() {
                 return {
                   select() {
@@ -2247,4 +2247,30 @@ test('configurações mostram privacidade, termos e exclusão de conta', async (
   await expect(page.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', './termos.html');
   await expect(page.getByRole('button', { name: 'Excluir minha conta e dados da nuvem' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Baixar cópia de segurança' })).toBeVisible();
+});
+
+test('exclusão de conta chama o RPC e limpa a conta; wipe apaga dados locais', async ({ page }) => {
+  const userId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const payload = cloudPayload('Ficha excluir', 80);
+  await installCloudMock(page, { userId, remotePayload: payload, revision: 1 });
+  await page.goto('/');
+  await page.evaluate(({ userId, payload }) => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(payload));
+  }, { userId, payload });
+  await page.reload();
+  await page.locator('#settingsBtn').click();
+  await page.locator('#dataDetails summary').click();
+  await page.getByRole('button', { name: 'Excluir minha conta e dados da nuvem' }).click();
+  await confirmAppDialog(page);
+  await submitAppPrompt(page, 'EXCLUIR');
+  await expect(page.locator('#appDialog')).toContainText('Conta excluída');
+  const rpcCalls = await page.evaluate(() => window.__cloudMock.rpcCalls || []);
+  expect(rpcCalls).toContain('delete_own_account');
+  await page.locator('#appDialogConfirm').click();
+  await page.evaluate(() => { localStorage.setItem('meuTreinoDataV2', '{"routines":[]}'); showPage('settings'); document.getElementById('dataDetails').open = true; });
+  await page.getByRole('button', { name: 'Apagar dados deste aparelho' }).click();
+  await confirmAppDialog(page);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('meuTreinoDataV2'))).toBeNull();
 });

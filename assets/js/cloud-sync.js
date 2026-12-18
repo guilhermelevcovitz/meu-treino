@@ -2,6 +2,7 @@
    A cópia local continua sendo a fonte responsiva; gravações remotas usam revision otimista. */
 (() => {
   'use strict';
+  const safeSetItem=(k,v)=>{try{return window.safeSetItem?window.safeSetItem(k,v):(localStorage.setItem(k,v),true)}catch{return false}};
 
   // Produção é o padrão. QAS só em ambiente local com ?env=qas explícito:
   // nunca há override em produção.
@@ -177,13 +178,13 @@
     if (typeof currentRoutine !== 'undefined') currentRoutine = null;
     if (typeof workout !== 'undefined') workout = null;
     db = normalized;
-    localStorage.setItem(dataKey(), JSON.stringify(db));
+    safeSetItem(dataKey(), JSON.stringify(db));
     renderRestoredData();
   }
 
   function storeMeta(payload, revision) {
     if (!currentUser) return;
-    localStorage.setItem(metaKey(currentUser.id), JSON.stringify({
+    safeSetItem(metaKey(currentUser.id), JSON.stringify({
       revision: Number(revision),
       payload: clone(payload),
       syncedAt: new Date().toISOString()
@@ -199,7 +200,7 @@
       exportedAt: new Date().toISOString(),
       data: clone(payload)
     };
-    localStorage.setItem(SAFETY_BACKUP_PREFIX + currentUser.id, JSON.stringify(backup));
+    safeSetItem(SAFETY_BACKUP_PREFIX + currentUser.id, JSON.stringify(backup));
   }
 
   async function fetchRemoteRow() {
@@ -274,7 +275,7 @@
     setStatus('Sincronização automática ativa. ' + summary(db), 'success');
 
     if (remote.needsNormalization) {
-      localStorage.setItem(pendingKey(currentUser.id), '1');
+      safeSetItem(pendingKey(currentUser.id), '1');
       setStatus('Atualizando o formato das datas na nuvem…', 'info');
       await syncNow();
     }
@@ -284,7 +285,7 @@
     conflictRemote = remote || null;
     cloudReady = false;
     currentRevision = Number(remote?.revision ?? currentRevision ?? 0) || null;
-    localStorage.setItem(pendingKey(currentUser.id), '1');
+    safeSetItem(pendingKey(currentUser.id), '1');
     if (!remote) {
       setStatus((message || 'O registro remoto não foi encontrado.') + ' Seus dados locais foram mantidos. Verifique a conexão e tente novamente para reiniciar a conferência.', 'warning');
       return;
@@ -305,7 +306,7 @@
 
     // Throttle local evita chamadas redundantes; a função SQL aplica o mesmo limite
     // no servidor para cobrir múltiplos dispositivos e abas simultâneas.
-    localStorage.setItem(storageKey, String(now));
+    safeSetItem(storageKey, String(now));
     try {
       const { error } = await client.rpc('record_user_activity');
       if (error) throw error;
@@ -340,19 +341,19 @@
     if (localPayload) {
       localPayload = normalizePayload(localPayload);
       db = localPayload;
-      localStorage.setItem(key, JSON.stringify(db));
+      safeSetItem(key, JSON.stringify(db));
     } else {
       db = emptyData();
-      localStorage.setItem(key, JSON.stringify(db));
+      safeSetItem(key, JSON.stringify(db));
     }
 
     const legacyDraft = localStorage.getItem(DRAFT_KEY);
     const accountDraftKey = scopedDraftKey(user.id);
     if (!localStorage.getItem(accountDraftKey) && legacyDraft && canAdoptLegacy) {
-      localStorage.setItem(accountDraftKey, legacyDraft);
+      safeSetItem(accountDraftKey, legacyDraft);
     }
     if (legacyDraft && canAdoptLegacy) localStorage.removeItem(DRAFT_KEY);
-    localStorage.setItem(LAST_USER_KEY, user.id);
+    safeSetItem(LAST_USER_KEY, user.id);
     renderRestoredData();
     setStatus('Conta autenticada. Conferindo os dados salvos na nuvem…', 'info');
 
@@ -395,7 +396,7 @@
           if (remoteMatchesLastSync) {
             cloudReady = true;
             conflictRemote = null;
-            localStorage.setItem(pendingKey(user.id), '1');
+            safeSetItem(pendingKey(user.id), '1');
             setStatus('Há alterações locais aguardando envio. Verificando revisão remota…', 'info');
             await syncNow();
             return;
@@ -493,7 +494,7 @@
 
   function queueSave() {
     if (!currentUser) return;
-    localStorage.setItem(pendingKey(currentUser.id), '1');
+    safeSetItem(pendingKey(currentUser.id), '1');
     if (!cloudReady) {
       if (!conflictRemote) setStatus('Alterações salvas neste aparelho. Aguardando conexão com a nuvem.', 'warning');
       return;
@@ -531,7 +532,7 @@
     currentRevision = Number(remote.revision);
     conflictRemote = null;
     cloudReady = true;
-    localStorage.setItem(pendingKey(currentUser.id), '1');
+    safeSetItem(pendingKey(currentUser.id), '1');
     setStatus('Enviando a versão local após sua confirmação…', 'info');
     await syncNow();
   }
@@ -657,7 +658,7 @@
       cancelText: 'Continuar conectado'
     });
     if (!ok) return;
-    localStorage.setItem(scopedDataKey(currentUser.id), JSON.stringify(db));
+    safeSetItem(scopedDataKey(currentUser.id), JSON.stringify(db));
     try {
       const { error } = await client.auth.signOut();
       if (error) throw error;
@@ -677,7 +678,7 @@
     if (typeof currentRoutine !== 'undefined') currentRoutine = null;
     if (typeof workout !== 'undefined') workout = null;
     if (typeof resetWorkoutDraftResumePrompt === 'function') resetWorkoutDraftResumePrompt();
-    localStorage.setItem(DATA_KEY, JSON.stringify(db));
+    safeSetItem(DATA_KEY, JSON.stringify(db));
     localStorage.removeItem(DRAFT_KEY);
     renderRestoredData();
     signUpMode = false;
@@ -744,12 +745,12 @@
     const localPayload = readJson(scopedDataKey(user.id));
     if (localPayload) {
       db = normalizePayload(localPayload);
-      localStorage.setItem(scopedDataKey(user.id), JSON.stringify(db));
-      localStorage.setItem(LAST_USER_KEY, user.id);
+      safeSetItem(scopedDataKey(user.id), JSON.stringify(db));
+      safeSetItem(LAST_USER_KEY, user.id);
     } else if (hasRecords(db)) {
       db = normalizePayload(db);
-      localStorage.setItem(scopedDataKey(user.id), JSON.stringify(db));
-      localStorage.setItem(LAST_USER_KEY, user.id);
+      safeSetItem(scopedDataKey(user.id), JSON.stringify(db));
+      safeSetItem(LAST_USER_KEY, user.id);
     }
     renderRestoredData();
     if (typeof showPage === 'function') showPage('home');

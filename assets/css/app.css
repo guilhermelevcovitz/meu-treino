@@ -596,7 +596,7 @@ label {
   display:flex;
   align-items:center;
   justify-content:center;
-  font-size:10px;
+  font-size:11px;
   color:var(--muted);
 }
 
@@ -1242,7 +1242,7 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 
 /* Ajustes de densidade e toque em telas móveis */
 @media(max-width:600px) {
-  .dayWeekdays { margin-top:7px; font-size:10px; }
+  .dayWeekdays { margin-top:7px; font-size:11px; }
   .dayGrid { margin-top:4px; gap:4px; }
   .dayCell { height:26px; }
   .workoutTopActions {
@@ -1680,3 +1680,5 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   background:var(--soft);
   padding:11px 13px;
 }
+
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;box-shadow:0 0 0 3px var(--soft)}

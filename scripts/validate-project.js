@@ -65,17 +65,17 @@ if (manifest) {
   if (!manifest.start_url || !manifest.scope) fail('Manifesto sem start_url ou scope.');
 }
 
-for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js', './assets/js/cloud-sync.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './assets/img/meu-treino-logo.svg']) {
+for (const asset of ['./index.html', './icon-192.png', './icon-512.png']) {
   if (!serviceWorker.includes(`'${asset}'`)) fail(`Arquivo não incluído no cache offline: ${asset}`);
 }
 for (const asset of [
-  './assets/css/app.css?v=68',
-  './assets/js/app.js?v=73',
+  './assets/css/app.css?v=69',
+  './assets/js/app.js?v=74',
   './assets/js/ui.js?v=1',
   './assets/js/charts.js?v=1',
   './assets/js/activities.js?v=1',
   './assets/js/data-tools.js?v=1',
-  './assets/js/cloud-sync.js?v=11',
+  './assets/js/cloud-sync.js?v=12',
   './manifest.webmanifest?v=50',
   './assets/img/meu-treino-logo.svg?v=49'
 ]) {

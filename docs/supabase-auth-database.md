@@ -3,8 +3,7 @@
 ## Estado do projeto
 
 - Repositório: `guilhermelevcovitz/meu-treino`.
-- Branch de desenvolvimento: `feature/supabase-auth-database`.
-- A branch `main` não deve ser alterada nem mesclada sem autorização explícita.
+- Publicado a partir da branch `main` via GitHub Pages.
 - Projeto Supabase: `Meu Treino`, região `sa-east-1` (São Paulo), ref `vqeyhoectwpkycmnkxix`.
 - URL: `https://vqeyhoectwpkycmnkxix.supabase.co`.
 - Banco: PostgreSQL 17.
