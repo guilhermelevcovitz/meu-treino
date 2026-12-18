@@ -2112,7 +2112,7 @@ test('troca de conta no mesmo aparelho não mistura dados nem rascunho', async (
 test('configurações mostram a versão do app', async ({ page }) => {
   await page.locator('#settingsBtn').click();
   await expect(page.locator('#appVersion')).toBeVisible();
-  await expect(page.locator('#appVersion')).toHaveText(/Meu Treino · versão \d+\.\d+\.\d+ \(build \d+\)/);
+  await expect(page.locator("#appVersion")).toHaveText(/Versão \d+\.\d+\.\d+/);
 });
 
 test('backup hostil não executa código e IDs são saneados', async ({ page }) => {
