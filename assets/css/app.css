@@ -406,6 +406,7 @@ label {
 }
 
 .chartWrap {
+  position:relative;
   overflow-x:auto;
   overflow-y:hidden;
   overscroll-behavior-x:contain;
@@ -453,6 +454,7 @@ label {
 }
 
 .exercisePlotScroll {
+  position:relative;
   min-width:0;
   max-width:100%;
   overflow-x:auto;
@@ -1643,3 +1645,19 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   .routineExerciseItem,.routineExerciseGhost { transition:none!important; }
 }
 
+
+.chartHit { cursor:pointer; }
+.chartPoint.selected { stroke:var(--text); stroke-width:2; }
+.chartTooltip {
+  position:absolute;
+  z-index:5;
+  padding:5px 9px;
+  border-radius:8px;
+  background:var(--text);
+  color:var(--bg);
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+  pointer-events:none;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);
+}

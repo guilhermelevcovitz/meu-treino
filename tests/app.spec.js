@@ -2223,3 +2223,18 @@ test('menu usa o padrão visual das outras páginas sem rolagem no estado padrã
     expect(fits.actionsBottom).toBeLessThanOrEqual(fits.tabsTop);
   }
 });
+
+test('tocar num ponto do gráfico mostra o valor e tocar fora fecha', async ({ page }) => {
+  await page.evaluate(() => {
+    const today = localDate();
+    const yesterday = localDate(new Date(Date.now() - 86400000));
+    db.weights = { [yesterday]: 71.6, [today]: 71.1 };
+    saveDB(); drawChart('dashboardWeightChart');
+  });
+  const chart = page.locator('#dashboardWeightChart');
+  await chart.locator('.chartHit').last().click({ force: true });
+  await expect(chart.locator('.chartTooltip')).toBeVisible();
+  await expect(chart.locator('.chartTooltip')).toContainText('71,1 kg');
+  await page.locator('#page-home h2.pageTitle').click();
+  await expect(chart.locator('.chartTooltip')).toHaveCount(0);
+});

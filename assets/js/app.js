@@ -533,7 +533,7 @@ function drawExerciseChart(){
   }).join('');
   const dots=series.map((key,index)=>rows.map((row,i)=>{
     const value=key==='avg'?row.avg:row.vals[key];
-    return value==null?'':'<circle cx="'+x(i)+'" cy="'+y(value)+'" r="4" fill="'+colors[index]+'"><title>'+row.date+': '+formatDecimalInput(value.toFixed(1))+' kg</title></circle>';
+    return value==null?'':'<circle class="chartPoint" data-tooltip="'+row.date+' · '+formatDecimalInput(value.toFixed(1))+' kg" cx="'+x(i)+'" cy="'+y(value)+'" r="4" fill="'+colors[index]+'"></circle><circle class="chartHit" data-tooltip="'+row.date+' · '+formatDecimalInput(value.toFixed(1))+' kg" cx="'+x(i)+'" cy="'+y(value)+'" r="16" fill="transparent"></circle>';
   }).join('')).join('');
   const tickValues=[min,(min+max)/2,max];
   const yAxis=tickValues.map(value=>'<line x1="40" x2="47" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--muted)"/><text x="37" y="'+(y(value)+4)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
@@ -1297,7 +1297,8 @@ function drawChart(containerId='weightChart',forcedH){
     if(item.value===null)return '';
     const fill=item.recorded?'var(--accent)':'var(--panel)';
     const description=item.recorded?formatDecimalInput(item.value)+' kg':'sem registro; repete o peso anterior de '+formatDecimalInput(item.value)+' kg';
-    return '<circle data-date="'+item.date+'" data-recorded="'+String(item.recorded)+'" cx="'+x(index)+'" cy="'+y(item.value)+'" r="'+(item.recorded?2.8:2.5)+'" fill="'+fill+'" stroke="var(--accent)" stroke-width="1.1"><title>'+dateLabel(item.date)+': '+description+'</title></circle>';
+    const tooltip=item.date.slice(8)+'/'+item.date.slice(5,7)+' · '+formatDecimalInput(item.value)+' kg'+(item.recorded?'':' (sem registro)');
+    return '<circle class="chartPoint" data-date="'+item.date+'" data-recorded="'+String(item.recorded)+'" data-tooltip="'+tooltip+'" cx="'+x(index)+'" cy="'+y(item.value)+'" r="'+(item.recorded?2.8:2.5)+'" fill="'+fill+'" stroke="var(--accent)" stroke-width="1.1"></circle><circle class="chartHit" data-tooltip="'+tooltip+'" cx="'+x(index)+'" cy="'+y(item.value)+'" r="16" fill="transparent"></circle>';
   }).join('');
   const ticks=H<90?[min,max]:[min,(min+max)/2,max];
   const grid=ticks.map(value=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
@@ -1317,7 +1318,45 @@ function drawChart(containerId='weightChart',forcedH){
       if(Math.abs(target-H)>8)drawChart(containerId,target);
     }
   }
-}window.addEventListener('pagehide',persistWorkoutDraft);
+}function hideChartTooltip(container){
+  container?.querySelector('.chartTooltip')?.remove();
+  container?.querySelectorAll('.chartPoint.selected').forEach(point=>point.classList.remove('selected'));
+}
+function showChartTooltip(hit){
+  const container=hit.closest('.chartWrap,.exercisePlotScroll');
+  if(!container)return;
+  hideChartTooltip(container);
+  const tooltip=document.createElement('div');
+  tooltip.className='chartTooltip';
+  tooltip.textContent=hit.dataset.tooltip;
+  const cx=Number(hit.getAttribute('cx')),cy=Number(hit.getAttribute('cy'));
+  tooltip.style.left=cx+'px';
+  tooltip.style.top=(cy<56?cy+18:cy-14)+'px';
+  tooltip.style.transform=cy<56?'translate(-50%,0)':'translate(-50%,-100%)';
+  container.appendChild(tooltip);
+  const point=hit.previousElementSibling;
+  if(point?.classList.contains('chartPoint'))point.classList.add('selected');
+  // Mantém o rótulo dentro da área visível do gráfico.
+  const tipRect=tooltip.getBoundingClientRect(),boxRect=container.getBoundingClientRect();
+  if(tipRect.left<boxRect.left+4)tooltip.style.left=(cx+boxRect.left+4-tipRect.left)+'px';
+  if(tipRect.right>boxRect.right-4)tooltip.style.left=(cx-(tipRect.right-boxRect.right+4))+'px';
+}
+document.addEventListener('pointerover',event=>{
+  if(event.pointerType!=='mouse')return;
+  const hit=event.target.closest?.('.chartHit');
+  if(hit)showChartTooltip(hit);
+});
+document.addEventListener('pointerout',event=>{
+  if(event.pointerType!=='mouse')return;
+  const hit=event.target.closest?.('.chartHit');
+  if(hit)hideChartTooltip(hit.closest('.chartWrap,.exercisePlotScroll'));
+});
+document.addEventListener('click',event=>{
+  const hit=event.target.closest?.('.chartHit');
+  if(hit){showChartTooltip(hit);return}
+  document.querySelectorAll('.chartWrap,.exercisePlotScroll').forEach(hideChartTooltip);
+});
+window.addEventListener('pagehide',persistWorkoutDraft);
 document.addEventListener('scroll',event=>{
   const el=event.target;
   if(!(el instanceof Element)||!el.matches('.chartWrap,.exercisePlotScroll'))return;
