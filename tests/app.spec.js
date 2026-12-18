@@ -451,7 +451,7 @@ test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) =>
 
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
   await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
-  await page.locator('#exerciseCatalogSelect').selectOption({ label: 'Exercício Playwright' });
+  await page.locator('#exerciseCatalogSearch').fill('Exercício Playwright');
   await page.getByRole('button', { name: /Adicionar à ficha/ }).click();
   await expect(page.locator('#routineExercises')).toContainText('Exercício Playwright');
 

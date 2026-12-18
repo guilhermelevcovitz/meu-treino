@@ -18,7 +18,6 @@
   <div class="loginIntro">
     <img class="loginLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="88" height="88">
     <h2>Meu Treino</h2>
-    <p>Entre para acessar suas fichas, treinos e evolução.</p>
   </div>
   <div class="panel loginPanel">
     <b>Entrar ou criar uma conta</b>
@@ -122,7 +121,7 @@
   <button type="button" class="danger full top" onclick="cloudDeleteAccount()">Excluir minha conta e dados da nuvem</button>
   <div class="muted small top">Suporte: <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">github.com/guilhermelevcovitz/meu-treino/issues</a></div>
 </details>
-<div class="muted small top" id="appVersion">Versão 1.5.4</div>
+<div class="muted small top" id="appVersion">Versão 1.5.5</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div></div>
@@ -150,8 +149,7 @@
 </section>
 <section id="page-routine" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div><button class="ghost" onclick="editRoutineName()">Renomear</button></div>
-<h2 id="routineTitle" class="pageTitle top">Ficha</h2><div class="panel"><div class="muted small">Exercícios desta ficha</div><div id="routineExercises"></div><div class="top"><label for="exerciseCatalogSearch">Buscar no catálogo</label><input id="exerciseCatalogSearch" placeholder="Digite o nome do exercício" oninput="renderRoutineCatalogOptions()"><select id="exerciseCatalogSelect" class="top" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)"></select><button class="full top" onclick="addRoutineExercise()">＋ Adicionar à ficha</button><button class="secondary full top" onclick="showPage('catalog')">Gerenciar catálogo</button></div></div>
-<button class="full" onclick="beginWorkout()">▶ Iniciar treino</button>
+<h2 id="routineTitle" class="pageTitle top">Ficha</h2><button class="full top" onclick="beginWorkout()">▶ Iniciar treino</button><div class="panel top"><div class="muted small">Exercícios desta ficha</div><div id="routineExercises"></div><div class="top"><label for="exerciseCatalogSearch">Adicionar exercício</label><input id="exerciseCatalogSearch" list="exerciseCatalogOptions" placeholder="Busque ou selecione no catálogo" autocomplete="off"><datalist id="exerciseCatalogOptions"></datalist><button class="full top" onclick="addRoutineExercise()">＋ Adicionar à ficha</button><button class="secondary full top" onclick="showPage('catalog')">Gerenciar catálogo</button></div></div>
 <div class="panel top"><div class="row"><b class="grow">Histórico desta ficha</b><span class="pill" id="routineSessionCount">0 treinos</span></div><div class="historyFilters top" id="routineHistoryFilters">
   <div class="historyDateFields">
     <div><label for="routineHistoryStart">De</label><input id="routineHistoryStart" type="date" onchange="renderRoutineHistory()"></div>
@@ -268,5 +266,5 @@
 <script src="./assets/js/charts.js?v=1" defer></script>
 <script src="./assets/js/activities.js?v=1" defer></script>
 <script src="./assets/js/data-tools.js?v=1" defer></script>
-<script src="./assets/js/app.js?v=74" defer></script>
+<script src="./assets/js/app.js?v=75" defer></script>
 <script src="./assets/js/cloud-sync.js?v=12" defer></script></body></html>
