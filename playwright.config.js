@@ -11,7 +11,10 @@ module.exports = defineConfig({
     baseURL: process.env.BASE_URL || 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure'
+    video: 'retain-on-failure',
+    // Rotas de mock do SDK precisam interceptar o script; o precache do
+    // service worker contornaria o mock. O teste offline reabilita o SW.
+    serviceWorkers: 'block'
   },
   projects: [
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },

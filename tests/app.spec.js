@@ -32,7 +32,7 @@ async function installCloudMock(page, { userId, remotePayload = null, revision =
     revision,
     updated_at: '2026-12-17T00:00:00.000Z'
   } : null;
-  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `
@@ -147,7 +147,7 @@ test.beforeEach(async ({ page }) => {
     }));
     sessionStorage.setItem('__meuTreinoTestSessionSeeded', '1');
   });
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.abort());
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
   page.__pageErrors = pageErrors;
@@ -1296,7 +1296,7 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
     updated_at: '2026-12-11T00:00:00.000Z'
   };
 
-  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `
@@ -1397,7 +1397,7 @@ test('recupera dados locais na nuvem automaticamente sem confirmação de primei
     weights: { '2026-12-10': 75 }
   };
 
-  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `
@@ -1479,7 +1479,7 @@ test('recupera dados locais na nuvem automaticamente sem confirmação de primei
 });
 
 test('cadastro permite visualizar senhas e exige confirmação idêntica antes de enviar', async ({ page }) => {
-  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `
@@ -1702,14 +1702,22 @@ test('histórico da ficha tem filtro por período e área de rolagem fixa', asyn
   await expect(page.locator('#routineSessionCount')).toHaveText('43 treinos');
 });
 
-test('abre no dispositivo sem internet com sessão persistida e mantém os dados locais acessíveis', async ({ page }) => {
+test.describe('PWA offline com service worker', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('abre no dispositivo sem internet com sessão persistida e mantém os dados locais acessíveis', async ({ page }) => {
   const userId = '5b3c5ed1-7e5d-4b7a-8d0b-0b0a01234567';
   await page.evaluate(({ userId }) => {
     const payload = {
       routines: [{ id: 9501, name: 'Treino acessível offline', archived: false, exercises: [{ id: 9502, name: 'Agachamento' }] }],
       sessions: [], activities: [], activityCatalog: [], exercises: [{ id: 9502, name: 'Agachamento', notes: '' }], weights: {}
     };
-    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId, email: 'offline@meutreino.test' } }));
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const token = 'e30.' + btoa(JSON.stringify({ sub: userId, exp })).replace(/=/g, '') + '.assinatura-de-teste';
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({
+      access_token: token, refresh_token: 'refresh-de-teste', token_type: 'bearer',
+      expires_in: 3600, expires_at: exp,
+      user: { id: userId, email: 'offline@meutreino.test', aud: 'authenticated', role: 'authenticated' }
+    }));
     localStorage.setItem('meuTreinoCloudLastUserV1', userId);
     localStorage.setItem('meuTreinoDataV2:'+userId, JSON.stringify(payload));
   }, { userId });
@@ -1728,10 +1736,11 @@ test('abre no dispositivo sem internet com sessão persistida e mantém os dados
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.locator('#routines')).toContainText('Treino acessível offline');
   await expect(page.locator('#page-login')).toBeHidden();
+  });
 });
 
-test('preserva os dados locais da conta autenticada quando o SDK remoto está indisponível', async ({ page }) => {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+test('preserva os dados locais da conta autenticada quando o SDK local está indisponível', async ({ page }) => {
+  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.abort());
   const userId = '9afcb8ed-3b1d-4a5f-9c80-12f0dc6aa001';
   await page.evaluate(({ userId }) => {
     const scoped = {
@@ -1771,7 +1780,7 @@ test('sair da conta retorna à página inicial e preserva os dados da conta', as
     exercises: [],
     weights: {}
   };
-  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', route => route.fulfill({
+  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `
@@ -2101,4 +2110,44 @@ test('configurações mostram a versão do app', async ({ page }) => {
   await page.locator('#settingsBtn').click();
   await expect(page.locator('#appVersion')).toBeVisible();
   await expect(page.locator('#appVersion')).toHaveText(/Meu Treino · versão \d+\.\d+\.\d+ \(build \d+\)/);
+});
+
+test('backup hostil não executa código e IDs são saneados', async ({ page }) => {
+  const hostile = {
+    routines: [{ id: "1);window.__xss=1;//", name: 'Ficha hostil', exercises: [{ id: "2);window.__xss=2;//", name: 'Supino' }] }],
+    sessions: [{ id: "3);window.__xss=3;//", routineId: "1);window.__xss=1;//", routineName: 'Ficha hostil', startedAt: '2026-12-17T10:00:00.000Z', exercises: [{ exerciseId: "2);window.__xss=2;//", name: 'Supino', sets: [{ weight: '20);window.__xss=4;//', reps: 10 }] }] }],
+    activities: [{ id: "5);window.__xss=5;//", type: 'Corrida', date: '2026-12-17', duration: '30);window.__xss=6;//', distance: null, calories: null }],
+    activityCatalog: [{ id: "7);window.__xss=7;//", name: 'Corrida' }],
+    exercises: [{ id: "2);window.__xss=2;//", name: 'Supino', notes: '' }],
+    weights: { '2026-12-17': 80, "2026-12-16');window.__xss=8;//": 79 }
+  };
+  const result = await page.evaluate(data => {
+    const normalized = normalizeImportedBackup(JSON.parse(JSON.stringify(data)));
+    return {
+      routineId: normalized.routines[0].id,
+      exerciseId: normalized.exercises[0].id,
+      sessionId: normalized.sessions[0].id,
+      activityId: normalized.activities[0].id,
+      catalogId: normalized.activityCatalog[0].id,
+      weight: normalized.sessions[0].exercises[0].sets[0].weight,
+      duration: normalized.activities[0].duration,
+      weightKeys: Object.keys(normalized.weights)
+    };
+  }, hostile);
+  for (const id of [result.routineId, result.exerciseId, result.sessionId, result.activityId, result.catalogId]) {
+    expect(Number.isSafeInteger(id)).toBe(true);
+  }
+  expect(result.weight).toBe(0);
+  expect(result.duration).toBe(0);
+  expect(result.weightKeys).toEqual(['2026-12-17']);
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+});
+
+test('CSP presente e SDK servido localmente sem CDN', async ({ page }) => {
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("object-src 'none'");
+  const scripts = await page.locator('script[src]').evaluateAll(nodes => nodes.map(node => node.getAttribute('src')));
+  expect(scripts.some(src => src.includes('assets/vendor/supabase-2.120.0.js'))).toBe(true);
+  expect(scripts.every(src => !src.startsWith('http'))).toBe(true);
 });
