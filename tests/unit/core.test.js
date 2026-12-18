@@ -1,0 +1,47 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const core = require('../../assets/js/core.js');
+
+test('parseDecimalInput aceita vírgula, ponto e vazio', () => {
+  assert.equal(core.parseDecimalInput('80,5'), 80.5);
+  assert.equal(core.parseDecimalInput('80.5'), 80.5);
+  assert.equal(core.parseDecimalInput(' 20 '), 20);
+  assert.equal(core.parseDecimalInput(''), null);
+  assert.ok(Number.isNaN(core.parseDecimalInput('abc')));
+  assert.ok(Number.isNaN(core.parseDecimalInput('1.2.3')));
+  assert.ok(Number.isNaN(core.parseDecimalInput('-5')));
+});
+
+test('formatDecimalInput formata em pt-BR sem agrupar', () => {
+  assert.equal(core.formatDecimalInput(80.5), '80,5');
+  assert.equal(core.formatDecimalInput('1020.25'), '1020,25');
+  assert.equal(core.formatDecimalInput(''), '');
+  assert.equal(core.formatDecimalInput(null), '');
+  assert.equal(core.formatDecimalInput('abc'), '');
+});
+
+test('esc neutraliza HTML e aspas', () => {
+  assert.equal(core.esc('<script>alert("x")</script>'), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
+  assert.equal(core.esc("a & b 'c'"), 'a &amp; b &#39;c&#39;');
+});
+
+test('localDate usa a data local com zeros', () => {
+  assert.equal(core.localDate(new Date(2026, 0, 5)), '2026-01-05');
+  assert.equal(core.localDate(new Date(2026, 11, 17)), '2026-12-17');
+});
+
+test('dateLabel e stampLabel em pt-BR', () => {
+  assert.match(core.dateLabel('2026-12-17'), /17\/12\/2026/);
+  assert.match(core.stampLabel('2026-12-17T21:30:00'), /17\/12\/2026 às 21:30/);
+});
+
+test('sessionVolume soma peso x repetições ignorando inválidos', () => {
+  const session = { exercises: [
+    { sets: [{ weight: 20, reps: 10 }, { weight: 22.5, reps: 8 }] },
+    { sets: [{ weight: 'x', reps: 10 }] },
+    {}
+  ] };
+  assert.equal(core.sessionVolume(session), 380);
+  assert.equal(core.sessionVolume(null), 0);
+  assert.equal(core.sessionVolume({}), 0);
+});
