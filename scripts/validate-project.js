@@ -14,6 +14,10 @@ for (const file of [
   'sw.js',
   'assets/css/app.css',
   'assets/js/app.js',
+  'assets/js/ui.js',
+  'assets/js/charts.js',
+  'assets/js/activities.js',
+  'assets/js/data-tools.js',
   'assets/js/cloud-sync.js',
   'icon-192.png',
   'icon-512.png',
@@ -23,7 +27,11 @@ for (const file of [
   if (!fs.existsSync(path.join(root, file))) fail(`Arquivo obrigatório ausente: ${file}`);
 }
 
-for (const file of ['index.html', 'sw.js', 'assets/css/app.css', 'assets/js/app.js', 'assets/js/core.js', 'assets/js/cloud-sync.js']) {
+for (const file of ['index.html', 'sw.js', 'assets/css/app.css', 'assets/js/app.js',
+  'assets/js/ui.js',
+  'assets/js/charts.js',
+  'assets/js/activities.js',
+  'assets/js/data-tools.js', 'assets/js/core.js', 'assets/js/cloud-sync.js', 'assets/js/ui.js', 'assets/js/charts.js', 'assets/js/activities.js', 'assets/js/data-tools.js']) {
   if (/^(<{7}|={7}|>{7})/m.test(read(file))) fail(`Marcador de conflito de merge em ${file}.`);
 }
 
@@ -62,7 +70,11 @@ for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js
 }
 for (const asset of [
   './assets/css/app.css?v=67',
-  './assets/js/app.js?v=71',
+  './assets/js/app.js?v=72',
+  './assets/js/ui.js?v=1',
+  './assets/js/charts.js?v=1',
+  './assets/js/activities.js?v=1',
+  './assets/js/data-tools.js?v=1',
   './assets/js/cloud-sync.js?v=9',
   './manifest.webmanifest?v=50',
   './assets/img/meu-treino-logo.svg?v=49'
