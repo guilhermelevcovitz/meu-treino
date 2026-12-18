@@ -697,8 +697,8 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBeGreaterThanOrEqual(84);
-  expect(layout.chartHeight).toBeLessThanOrEqual(108);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(70);
+  expect(layout.chartHeight).toBeLessThanOrEqual(94);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
 
   // Em uma WebView Android, a área útil pode ser menor que a altura física da tela.
@@ -717,8 +717,8 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBeGreaterThanOrEqual(145);
-  expect(layout.chartHeight).toBeLessThanOrEqual(169);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(131);
+  expect(layout.chartHeight).toBeLessThanOrEqual(155);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(72);
 
@@ -737,8 +737,8 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBeGreaterThanOrEqual(177);
-  expect(layout.chartHeight).toBeLessThanOrEqual(201);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(163);
+  expect(layout.chartHeight).toBeLessThanOrEqual(187);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(72);

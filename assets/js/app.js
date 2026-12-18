@@ -1284,7 +1284,7 @@ function drawChart(containerId='weightChart'){
   min=Math.max(0,min-padding);
   max+=padding;
   const widthAvailable=box.clientWidth||360;
-  const L=42,R=12,T=18,B=34,H=containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(84,Math.min(189,96+(window.innerHeight-740)*.96))):148):230;
+  const L=42,R=12,T=18,B=34,H=containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(72,Math.min(175,82+(window.innerHeight-740)*.96))):148):230;
   const dayStep=Math.max(8,Math.min(20,(widthAvailable-L-R)/30));
   const W=Math.max(widthAvailable,L+(days.length-1)*dayStep+R);
   const x=index=>days.length===1?(W+L-R)/2:L+index*(W-L-R)/Math.max(1,days.length-1);
