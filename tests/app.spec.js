@@ -697,7 +697,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBe(130);
+  expect(layout.chartHeight).toBe(96);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
 
   // Em uma WebView Android, a área útil pode ser menor que a altura física da tela.
@@ -716,7 +716,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBe(191);
+  expect(layout.chartHeight).toBe(157);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(12);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(48);
 
@@ -735,7 +735,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBe(223);
+  expect(layout.chartHeight).toBe(189);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(12);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(48);
@@ -2171,4 +2171,47 @@ test('exclusão gera versão no histórico e restauração recupera os dados', a
   await confirmAppDialog(page);
   await expect.poll(() => page.evaluate(() => db.sessions.length)).toBe(1);
   await expect(page.locator('#historyList')).toContainText('Antes de restaurar versão do histórico');
+});
+
+test('abrir Peso volta a data para hoje mantendo o botão Hoje', async ({ page }) => {
+  await page.locator('#tab-weight').click();
+  await expect(page.getByRole('button', { name: 'Hoje' })).toBeVisible();
+  await page.locator('#weightDate').fill('2026-01-05');
+  await page.locator('#tab-home').click();
+  await page.locator('#tab-weight').click();
+  const today = await page.evaluate(() => localDate());
+  await expect(page.locator('#weightDate')).toHaveValue(today);
+});
+
+test('gráfico de peso mostra o rótulo do último dia e scrollbar só ao rolar', async ({ page }) => {
+  await page.evaluate(() => {
+    const today = localDate();
+    const yesterday = localDate(new Date(Date.now() - 86400000));
+    db.weights = { [yesterday]: 71.6, [today]: 71.1 };
+    saveDB(); drawChart('dashboardWeightChart');
+  });
+  const chart = page.locator('#dashboardWeightChart');
+  const labels = await chart.locator('svg text').allTextContents();
+  const todayLabel = await page.evaluate(() => { const d = localDate(); return d.slice(8) + '/' + d.slice(5, 7); });
+  expect(labels).toContain(todayLabel);
+  await expect(chart).not.toHaveClass(/is-scrolling/);
+  expect(await chart.evaluate(el => getComputedStyle(el).scrollbarWidth)).toBe('none');
+  await chart.evaluate(el => { el.scrollLeft = 1; el.dispatchEvent(new Event('scroll', { bubbles: true })); });
+  await expect(chart).toHaveClass(/is-scrolling/);
+});
+
+test('menu usa o padrão visual das outras páginas sem rolagem no estado padrão', async ({ page }) => {
+  const homeTitle = await page.locator('#page-home h2.pageTitle').boundingBox();
+  await page.locator('#tab-exercises').click();
+  const exercisesTitle = await page.locator('#page-exercises h2.pageTitle').boundingBox();
+  expect(Math.abs(homeTitle.height - exercisesTitle.height)).toBeLessThanOrEqual(1);
+  await page.locator('#tab-home').click();
+  const fits = await page.evaluate(() => {
+    const actions = document.querySelector('.quickActions').getBoundingClientRect();
+    const tabs = document.querySelector('.tabs').getBoundingClientRect();
+    return { actionsBottom: actions.bottom, tabsTop: tabs.top, scrollHeight: document.documentElement.scrollHeight, innerHeight: window.innerHeight };
+  });
+  if (fits.innerHeight && await page.evaluate(() => window.innerWidth) <= 600) {
+    expect(fits.actionsBottom).toBeLessThanOrEqual(fits.tabsTop);
+  }
 });
