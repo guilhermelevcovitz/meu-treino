@@ -697,8 +697,8 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBeGreaterThanOrEqual(40);
-  expect(layout.chartHeight).toBeLessThanOrEqual(64);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(52);
+  expect(layout.chartHeight).toBeLessThanOrEqual(190);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
 
   // Em uma WebView Android, a área útil pode ser menor que a altura física da tela.
@@ -717,10 +717,10 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBeGreaterThanOrEqual(94);
-  expect(layout.chartHeight).toBeLessThanOrEqual(118);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(52);
+  expect(layout.chartHeight).toBeLessThanOrEqual(190);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
-  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(72);
+  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
 
   // Em uma tela mais alta, o gráfico mantém o limite superior e a folga equilibrada.
   await page.setViewportSize({ width: 393, height: 853 });
@@ -737,11 +737,11 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBeGreaterThanOrEqual(136);
-  expect(layout.chartHeight).toBeLessThanOrEqual(160);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(52);
+  expect(layout.chartHeight).toBeLessThanOrEqual(190);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
-  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(72);
+  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
 });
 
 test('ícones da navegação usam referências prontas de corrida e balança', async ({ page }) => {

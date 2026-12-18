@@ -23,6 +23,10 @@ for (const file of [
   if (!fs.existsSync(path.join(root, file))) fail(`Arquivo obrigatório ausente: ${file}`);
 }
 
+for (const file of ['index.html', 'sw.js', 'assets/css/app.css', 'assets/js/app.js', 'assets/js/core.js', 'assets/js/cloud-sync.js']) {
+  if (/^(<{7}|={7}|>{7})/m.test(read(file))) fail(`Marcador de conflito de merge em ${file}.`);
+}
+
 const html = read('index.html');
 const serviceWorker = read('sw.js');
 let manifest;
@@ -58,7 +62,7 @@ for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js
 }
 for (const asset of [
   './assets/css/app.css?v=66',
-  './assets/js/app.js?v=68',
+  './assets/js/app.js?v=69',
   './assets/js/cloud-sync.js?v=9',
   './manifest.webmanifest?v=50',
   './assets/img/meu-treino-logo.svg?v=49'

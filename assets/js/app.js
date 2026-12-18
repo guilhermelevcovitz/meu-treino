@@ -1245,7 +1245,7 @@ function editWeight(date){
   loadWeightDate();
   window.scrollTo({top:0,behavior:'smooth'});
 }
-function drawChart(containerId='weightChart'){
+function drawChart(containerId='weightChart',forcedH){
   const box=document.getElementById(containerId);
   if(!box)return;
   const today=localDate();
@@ -1284,7 +1284,9 @@ function drawChart(containerId='weightChart'){
   min=Math.max(0,min-padding);
   max+=padding;
   const widthAvailable=box.clientWidth||360;
-  const L=42,R=12,T=18,B=34,H=containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(44,Math.min(155,52+(window.innerHeight-740)*.85))):148):230;
+  const viewportH=Math.max(window.innerHeight,window.visualViewport?window.visualViewport.height:0);
+  const H=forcedH||(containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(52,Math.min(150,52+(viewportH-740)*.75))):148):230);
+  const L=42,R=12,T=H<90?10:18,B=H<90?24:34;
   const dayStep=Math.max(8,Math.min(20,(widthAvailable-L-R)/30));
   const W=Math.max(widthAvailable,L+(days.length-1)*dayStep+R);
   const x=index=>days.length===1?(W+L-R)/2:L+index*(W-L-R)/Math.max(1,days.length-1);
@@ -1297,13 +1299,24 @@ function drawChart(containerId='weightChart'){
     const description=item.recorded?formatDecimalInput(item.value)+' kg':'sem registro; repete o peso anterior de '+formatDecimalInput(item.value)+' kg';
     return '<circle data-date="'+item.date+'" data-recorded="'+String(item.recorded)+'" cx="'+x(index)+'" cy="'+y(item.value)+'" r="'+(item.recorded?2.8:2.5)+'" fill="'+fill+'" stroke="var(--accent)" stroke-width="1.1"><title>'+dateLabel(item.date)+': '+description+'</title></circle>';
   }).join('');
-  const ticks=[min,(min+max)/2,max];
+  const ticks=H<90?[min,max]:[min,(min+max)/2,max];
   const grid=ticks.map(value=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
   const pxPerDay=days.length>1?(W-L-R)/(days.length-1):0;
   const labelIndexes=MeuTreinoCore.chartLabelIndexes(days.length,pxPerDay);
   const labels=labelIndexes.map(index=>'<text x="'+x(index)+'" y="'+(H-9)+'" text-anchor="middle" fill="var(--muted)" font-size="10">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>').join('');
   box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg>';
   box.scrollLeft=box.scrollWidth;
+  // Ajuste fino: o gráfico absorve o espaço livre para as ações rápidas
+  // terminarem perto da navegação, sem sobra grande nem rolagem.
+  if(containerId==='dashboardWeightChart'&&window.innerWidth<=600&&!forcedH){
+    const actions=document.querySelector('.quickActions');
+    const tabs=document.querySelector('.tabs');
+    if(actions&&tabs){
+      const gap=tabs.getBoundingClientRect().top-actions.getBoundingClientRect().bottom;
+      const target=Math.round(Math.max(52,Math.min(190,H+gap-16)));
+      if(Math.abs(target-H)>8)drawChart(containerId,target);
+    }
+  }
 }window.addEventListener('pagehide',persistWorkoutDraft);
 document.addEventListener('scroll',event=>{
   const el=event.target;
