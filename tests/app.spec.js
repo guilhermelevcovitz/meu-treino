@@ -1855,7 +1855,7 @@ test('backup fica em Configurações e não aparece mais na tela Exercícios', a
   await page.locator('#settingsBtn').click();
   await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible();
   await expect(page.locator('#page-settings #backupFile')).toHaveCount(1);
-  await expect(page.locator('#page-settings')).toContainText('Backup');
+  await expect(page.locator('#page-settings')).toContainText('Seus dados');
   await expect(page.locator('#page-settings')).not.toContainText('Segurança dos dados');
   await expect(page.locator('#backupReminder')).toHaveCount(0);
   await expect(page.locator('.backupDetails')).toHaveCount(1);
@@ -2168,7 +2168,7 @@ test('exclusão gera versão no histórico e restauração recupera os dados', a
   await confirmAppDialog(page);
   await expect.poll(() => page.evaluate(() => db.sessions.length)).toBe(0);
   await page.locator('#settingsBtn').click();
-  await page.locator('#historyDetails summary').click();
+  await page.locator('#dataDetails summary').click();
   await expect(page.locator('#historyList')).toContainText('Antes de excluir um treino do histórico');
   await page.locator('#historyList').getByRole('button', { name: 'Restaurar' }).first().click();
   await confirmAppDialog(page);
@@ -2242,9 +2242,9 @@ test('tocar num ponto do gráfico mostra o valor e tocar fora fecha', async ({ p
 test('configurações mostram privacidade, termos e exclusão de conta', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => showPage('settings'));
-  await page.locator('.privacyDetails summary').click();
+  await page.locator('#dataDetails summary').click();
   await expect(page.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', './privacidade.html');
   await expect(page.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', './termos.html');
   await expect(page.getByRole('button', { name: 'Excluir minha conta e dados da nuvem' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Baixar todos os meus dados' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Baixar cópia de segurança' })).toBeVisible();
 });

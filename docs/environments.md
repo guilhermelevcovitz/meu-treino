@@ -16,23 +16,17 @@ um dia houver falha de RLS. Testes acontecem em ambientes isolados.
   com dados fictícios. Não faça login com a conta real no ambiente local de
   desenvolvimento compartilhado.
 
-## QAS (próximo passo, requer o proprietário)
+## QAS (ativo desde 18/12/2026)
 
-Objetivo: validar Auth, RLS, migrations e sincronização de verdade, sem risco
-para produção.
-
-1. O proprietário cria um projeto Supabase separado (ex.: `meu-treino-qas`),
-   na mesma região de produção. Criar conta/projeto em nome de outra pessoa
-   não é feito pelo agente.
-2. Aplicar as migrations de `supabase/migrations/` no projeto QAS, na ordem.
-3. Criar duas contas descartáveis no QAS para provar isolamento entre usuários.
-4. Apontar uma cópia do frontend para o QAS. Hoje a URL e a chave publishable
-   estão fixas em `assets/js/cloud-sync.js`; a externalização dessa
-   configuração (arquivo de configuração por ambiente, sem override em tempo
-   de execução em produção) é pré-requisito e deve entrar em PR própria.
-5. Rodar no QAS: cadastro, confirmação de e-mail, login, recuperação de
-   senha, sincronização entre dois navegadores, conflito, troca de conta e
-   tentativa de acesso cruzado entre as duas contas.
+- Projeto Supabase separado `meu-treino-qas` (ref `thigngjkmpyulfaujguk`,
+  sa-east-1), com o mesmo schema de produção: tabelas, RLS, histórico no
+  servidor, validação de payload e exclusão de conta.
+- Confirmação de e-mail desligada só no QAS, para contas descartáveis.
+- O frontend aponta para o QAS apenas em ambiente local com `?env=qas`
+  explícito (`http://127.0.0.1:4173/?env=qas`); em produção não há override.
+- Validação real: `node scripts/test-qas.mjs` cria duas contas descartáveis e
+  prova isolamento RLS entre usuários, histórico de versões, recusa de payload
+  inválido e exclusão de conta. Rodado com sucesso em 18/12/2026.
 
 ## Produção
 

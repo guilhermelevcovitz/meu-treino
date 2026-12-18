@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=49" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=67"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=68"></head>
 <body class="auth-pending">
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
@@ -103,33 +103,26 @@
   </div>
   <div class="muted small top">Seus dados são salvos neste aparelho e sincronizados automaticamente quando há conexão com a internet. O treino em andamento permanece neste aparelho.</div>
 </div>
-<details class="panel backupDetails">
-  <summary>Backup</summary>
-  <div class="muted small top">Baixe uma cópia independente para guardar ou restaure uma cópia anterior. A sincronização com a nuvem não substitui este arquivo.</div>
+<details class="panel backupDetails" id="dataDetails">
+  <summary>Seus dados</summary>
+  <div class="muted small top"><b>Cópia de segurança</b><br>Baixe uma cópia independente para guardar ou restaure uma cópia anterior. A sincronização com a nuvem não substitui este arquivo.</div>
   <div class="row top backupActions">
     <button type="button" class="secondary grow" onclick="exportBackup()">Baixar cópia de segurança</button>
     <button type="button" class="secondary grow" onclick="document.getElementById('backupFile').click()">Restaurar cópia</button>
     <input id="backupFile" type="file" accept="application/json,.json" class="hidden" onchange="importBackup(event)">
   </div>
-</details>
-<details class="panel historyDetails" id="historyDetails">
-  <summary>Histórico e lixeira</summary>
-  <div class="muted small top">Antes de excluir ou restaurar um backup, o app guarda uma cópia dos dados neste aparelho. As últimas 10 versões ficam aqui para recuperação.</div>
+  <div class="muted small top"><b>Versões anteriores</b><br>Antes de excluir ou restaurar um backup, o app guarda uma cópia neste aparelho. As últimas 10 versões ficam aqui para recuperação.</div>
   <div id="historyList" class="top"></div>
-</details>
-<details class="panel privacyDetails">
-  <summary>Privacidade e seus dados</summary>
-  <div class="muted small top">Seus dados são usados só para operar o app. Você pode baixar uma cópia completa, apagar os dados deste aparelho ou excluir sua conta definitivamente.</div>
+  <div class="muted small top"><b>Privacidade</b><br>Seus dados são usados só para operar o app. Você pode apagar os dados deste aparelho ou excluir sua conta definitivamente.</div>
   <div class="row top backupActions">
-    <a class="secondary grow" href="./privacidade.html" target="_blank" rel="noopener" style="text-align:center;padding:10px;border-radius:10px;text-decoration:none">Política de Privacidade</a>
-    <a class="secondary grow" href="./termos.html" target="_blank" rel="noopener" style="text-align:center;padding:10px;border-radius:10px;text-decoration:none">Termos de Uso</a>
+    <a class="secondary grow" href="./privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>
+    <a class="secondary grow" href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
   </div>
-  <button type="button" class="secondary full top" onclick="exportBackup()">Baixar todos os meus dados</button>
   <button type="button" class="secondary full top" onclick="wipeLocalData()">Apagar dados deste aparelho</button>
   <button type="button" class="danger full top" onclick="cloudDeleteAccount()">Excluir minha conta e dados da nuvem</button>
   <div class="muted small top">Suporte: <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">github.com/guilhermelevcovitz/meu-treino/issues</a></div>
 </details>
-<div class="muted small top" id="appVersion">Meu Treino · versão 1.5.0 (build 82)</div>
+<div class="muted small top" id="appVersion">Meu Treino · versão 1.5.1 (build 83)</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div></div>
@@ -276,4 +269,4 @@
 <script src="./assets/js/activities.js?v=1" defer></script>
 <script src="./assets/js/data-tools.js?v=1" defer></script>
 <script src="./assets/js/app.js?v=73" defer></script>
-<script src="./assets/js/cloud-sync.js?v=10" defer></script></body></html>
+<script src="./assets/js/cloud-sync.js?v=11" defer></script></body></html>
