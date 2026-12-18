@@ -1,0 +1,38 @@
+name: APK Android (teste)
+
+on:
+  push:
+    branches: [feat/app-android-capacitor]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Instalar dependências e sincronizar www
+        run: |
+          npm ci
+          node scripts/sync-www.mjs
+          npx cap sync android
+      - name: Gerar ícones Android
+        run: |
+          pip install pillow -q
+          python3 scripts/gerar-icones-android.py
+      - name: Compilar APK de teste
+        working-directory: android
+        run: |
+          gradle wrapper --gradle-version 9.8.2
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: meu-treino-apk-teste
+          path: android/app/build/outputs/apk/debug/app-debug.apk
