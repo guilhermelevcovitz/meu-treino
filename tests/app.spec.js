@@ -2151,3 +2151,24 @@ test('CSP presente e SDK servido localmente sem CDN', async ({ page }) => {
   expect(scripts.some(src => src.includes('assets/vendor/supabase-2.120.0.js'))).toBe(true);
   expect(scripts.every(src => !src.startsWith('http'))).toBe(true);
 });
+
+test('exclusão gera versão no histórico e restauração recupera os dados', async ({ page }) => {
+  await page.evaluate(() => {
+    db = normalizeImportedBackup({
+      routines: [{ id: 3101, name: 'Ficha histórica', exercises: [{ id: 3102, name: 'Supino' }] }],
+      sessions: [{ id: 3103, routineId: 3101, routineName: 'Ficha histórica', startedAt: '2026-12-17T10:00:00.000Z', exercises: [{ exerciseId: 3102, name: 'Supino', sets: [{ weight: 20, reps: 10 }] }] }],
+      activities: [], activityCatalog: [], exercises: [{ id: 3102, name: 'Supino', notes: '' }], weights: {}
+    });
+    saveDB(); renderRoutines();
+  });
+  await page.evaluate(() => { void deleteSession(3103); });
+  await confirmAppDialog(page);
+  await expect.poll(() => page.evaluate(() => db.sessions.length)).toBe(0);
+  await page.locator('#settingsBtn').click();
+  await page.locator('#historyDetails summary').click();
+  await expect(page.locator('#historyList')).toContainText('Antes de excluir um treino do histórico');
+  await page.locator('#historyList').getByRole('button', { name: 'Restaurar' }).first().click();
+  await confirmAppDialog(page);
+  await expect.poll(() => page.evaluate(() => db.sessions.length)).toBe(1);
+  await expect(page.locator('#historyList')).toContainText('Antes de restaurar versão do histórico');
+});
