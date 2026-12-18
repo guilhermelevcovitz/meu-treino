@@ -29,7 +29,7 @@ jobs:
           node-version: 22
 
       - name: Instalar dependências
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Instalar Chromium para Playwright
         run: npx playwright install --with-deps chromium
