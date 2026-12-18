@@ -26,7 +26,7 @@ let currentRoutine=null,workout=null;
 let quotaWarned=false;
 function pruneLocalHistory(){try{Object.keys(localStorage).filter(k=>k.startsWith('meuTreinoHistoryV1')).forEach(k=>{try{const list=JSON.parse(localStorage.getItem(k)||'[]');if(Array.isArray(list)&&list.length>3)localStorage.setItem(k,JSON.stringify(list.slice(0,3)))}catch{}})}catch{}}
 function safeSetItem(key,value){try{localStorage.setItem(key,value);return true}catch{pruneLocalHistory();try{localStorage.setItem(key,value);return true}catch{if(!quotaWarned){quotaWarned=true;try{toast('Espaço local cheio: baixe uma cópia em Configurações → Seus dados.')}catch{}}return false}}}
-function saveDB(){const serialized=JSON.stringify(db),hasActiveCachedAccount=CACHED_ACCOUNT_ID&&localStorage.getItem(CLOUD_LAST_USER_KEY)===CACHED_ACCOUNT_ID,storageKey=window.MeutreinoCloud?.dataKey?.()||(hasActiveCachedAccount?KEY+':'+CACHED_ACCOUNT_ID:KEY);if(safeSetItem(storageKey,serialized)&&storageKey!==KEY&&localStorage.getItem(KEY)===serialized)localStorage.removeItem(KEY);window.MeutreinoCloud?.queueSave?.()}
+function saveDB(){const serialized=JSON.stringify(db),hasActiveCachedAccount=CACHED_ACCOUNT_ID&&localStorage.getItem(CLOUD_LAST_USER_KEY)===CACHED_ACCOUNT_ID,storageKey=window.MeutreinoCloud?.dataKey?.()||(hasActiveCachedAccount?KEY+':'+CACHED_ACCOUNT_ID:KEY);safeSetItem(storageKey,serialized);window.MeutreinoCloud?.queueSave?.()}
 const {parseDecimalInput,formatDecimalInput,esc,localDate,dateLabel,stampLabel}=window.MeuTreinoCore;
 function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(CACHED_ACCOUNT_ID?DRAFT_KEY+':'+CACHED_ACCOUNT_ID:DRAFT_KEY)}
 /* Navegação e fichas de treino */
