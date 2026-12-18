@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v88-release';
+const CACHE = 'meu-treino-v89-release';
 const ASSETS = [
   './',
   './index.html',

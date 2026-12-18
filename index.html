@@ -121,7 +121,7 @@
   <button type="button" class="danger full top" onclick="cloudDeleteAccount()">Excluir minha conta e dados da nuvem</button>
   <div class="muted small top">Suporte: <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">github.com/guilhermelevcovitz/meu-treino/issues</a></div>
 </details>
-<div class="muted small top" id="appVersion">Versão 1.5.6</div>
+<div class="muted small top" id="appVersion">Versão 1.5.7</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div></div>
@@ -149,7 +149,7 @@
 </section>
 <section id="page-routine" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div><button class="ghost" onclick="editRoutineName()">Renomear</button></div>
-<h2 id="routineTitle" class="pageTitle top">Ficha</h2><button class="full top" onclick="beginWorkout()">▶ Iniciar treino</button><div class="panel top"><div class="muted small">Exercícios desta ficha</div><div id="routineExercises"></div><div class="top"><label>Adicionar exercício</label><button type="button" class="pickerField" id="exercisePickerField" onclick="openExercisePicker()"><span id="exercisePickerLabel" class="muted">Selecione um exercício</span><span aria-hidden="true">▾</span></button><button class="full top" onclick="addRoutineExercise()">＋ Adicionar à ficha</button><button class="secondary full top" onclick="showPage('catalog')">Gerenciar catálogo</button></div></div>
+<h2 id="routineTitle" class="pageTitle top">Ficha</h2><button class="full top" onclick="beginWorkout()">▶ Iniciar treino</button><div class="panel top"><div class="muted small" style="margin-bottom:10px">Exercícios desta ficha</div><div id="routineExercises"></div><div class="top"><label>Adicionar exercício</label><button type="button" class="pickerField" id="exercisePickerField" onclick="openExercisePicker()"><span id="exercisePickerLabel" class="muted">Selecione um exercício</span><span aria-hidden="true">▾</span></button><button class="full top" onclick="addRoutineExercise()">＋ Adicionar à ficha</button><button class="secondary full top" onclick="showPage('catalog')">Gerenciar catálogo</button></div></div>
 <div class="panel top"><div class="row"><b class="grow">Histórico desta ficha</b><span class="pill" id="routineSessionCount">0 treinos</span></div><div class="historyFilters top" id="routineHistoryFilters">
   <div class="historyDateFields">
     <div><label for="routineHistoryStart">De</label><input id="routineHistoryStart" type="date" onchange="renderRoutineHistory()"></div>
