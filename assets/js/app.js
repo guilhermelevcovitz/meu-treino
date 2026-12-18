@@ -7,8 +7,12 @@ const CACHED_ACCOUNT_CAN_ADOPT_LEGACY=!localStorage.getItem(CLOUD_LAST_USER_KEY)
 const INITIAL_DATA_KEY=CACHED_ACCOUNT_ID?KEY+':'+CACHED_ACCOUNT_ID:KEY;
 const INITIAL_LEGACY_KEY=CACHED_ACCOUNT_ID&&CACHED_ACCOUNT_CAN_ADOPT_LEGACY?KEY:null;
 
-let db=JSON.parse(localStorage.getItem(INITIAL_DATA_KEY)||(INITIAL_LEGACY_KEY?localStorage.getItem(INITIAL_LEGACY_KEY):null)||'null');
-if(!db){let old=JSON.parse(localStorage.getItem('meuTreinoDataV1')||'null');db={routines:old?.routines||[],sessions:old?.sessions||[],activities:[],weights:{}}}
+function parseStoredData(raw,storageKey){if(!raw)return null;try{const parsed=JSON.parse(raw);return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:null}catch{try{localStorage.setItem(storageKey+':corrompido',raw)}catch{}return null}}
+let db=parseStoredData(localStorage.getItem(INITIAL_DATA_KEY),INITIAL_DATA_KEY)||(INITIAL_LEGACY_KEY?parseStoredData(localStorage.getItem(INITIAL_LEGACY_KEY),INITIAL_LEGACY_KEY):null);
+if(!db){let old=parseStoredData(localStorage.getItem('meuTreinoDataV1'),'meuTreinoDataV1');db={routines:Array.isArray(old?.routines)?old.routines:[],sessions:Array.isArray(old?.sessions)?old.sessions:[],activities:[],weights:{}}}
+db.routines=Array.isArray(db.routines)?db.routines:[];
+db.sessions=Array.isArray(db.sessions)?db.sessions:[];
+db.weights=db.weights&&typeof db.weights==='object'&&!Array.isArray(db.weights)?db.weights:{};
 db.activities=Array.isArray(db.activities)?db.activities:[];
 db.exercises=Array.isArray(db.exercises)?db.exercises:[];
 const DEFAULT_ACTIVITY_CATALOG=['Corrida','Caminhada','Bicicleta','Natação','Elíptico','Escada','Remo','Tênis','Beach tennis','Futebol'];
@@ -83,9 +87,9 @@ function openNextAppDialog(){
     field=options.multiline?document.createElement('textarea'):document.createElement('input');
     field.id='appDialogInput';
     field.className='appDialogControl';
-    if(!options.multiline)field.type='text';
+    if(!options.multiline)field.type=options.inputType==='password'?'password':'text';
     else field.rows=5;
-    field.autocomplete='off';
+    field.autocomplete=options.autocomplete||'off';
     field.value=String(options.value??'');
     field.setAttribute('aria-label',label.textContent);
     if(options.placeholder)field.placeholder=options.placeholder;

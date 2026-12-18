@@ -17,7 +17,8 @@ for (const file of [
   'assets/js/cloud-sync.js',
   'icon-192.png',
   'icon-512.png',
-  'README.md'
+  'README.md',
+  'package-lock.json'
 ]) {
   if (!fs.existsSync(path.join(root, file))) fail(`Arquivo obrigatório ausente: ${file}`);
 }
@@ -56,10 +57,10 @@ for (const asset of ['./index.html', './assets/css/app.css', './assets/js/app.js
   if (!serviceWorker.includes(`'${asset}'`)) fail(`Arquivo não incluído no cache offline: ${asset}`);
 }
 for (const asset of [
-  './assets/css/app.css?v=63',
-  './assets/js/app.js?v=61',
-  './assets/js/cloud-sync.js?v=7',
-  './manifest.webmanifest?v=49',
+  './assets/css/app.css?v=64',
+  './assets/js/app.js?v=62',
+  './assets/js/cloud-sync.js?v=8',
+  './manifest.webmanifest?v=50',
   './assets/img/meu-treino-logo.svg?v=49'
 ]) {
   if (!html.includes(asset)) fail(`Versão de recurso ausente no index.html: ${asset}`);

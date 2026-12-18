@@ -1,0 +1,21 @@
+name: Funcionalidade
+description: Nova capacidade ou melhoria do app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qual problema isso resolve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta
+    validations:
+      required: true
+  - type: textarea
+    id: dados
+    attributes:
+      label: Impacto em dados/sincronização
+      description: Altera formato salvo, backup ou nuvem? Como migra dados existentes?
