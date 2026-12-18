@@ -1578,7 +1578,7 @@ test('gráfico de peso desenha um ponto por dia, repete os dias sem registro e c
   const dashboardPath = await dashboard.locator('svg path').getAttribute('d');
   expect(dashboardPath).toMatch(/^M/);
   expect((dashboardPath.match(/L/g)||[]).length).toBe(52);
-  const points = await dashboard.locator('svg circle').evaluateAll(nodes => nodes.map(node => ({
+  const points = await dashboard.locator('svg circle.chartPoint').evaluateAll(nodes => nodes.map(node => ({
     date: node.getAttribute('data-date'),
     recorded: node.getAttribute('data-recorded'),
     fill: node.getAttribute('fill'),
@@ -1606,7 +1606,7 @@ test('gráfico de peso desenha um ponto por dia, repete os dias sem registro e c
   await page.getByRole('button', { name: /Peso/ }).click();
   const weightPage = page.locator('#weightChart');
   await expect(weightPage.locator('svg path')).toHaveCount(1);
-  await expect(weightPage.locator('svg circle')).toHaveCount(53);
+  await expect(weightPage.locator('svg circle.chartPoint')).toHaveCount(53);
   const pageColors = await weightPage.evaluate(box => ({
     line: getComputedStyle(box.querySelector('path')).stroke,
     marker: getComputedStyle(box.querySelector('svg circle[data-recorded="true"]')).fill
@@ -1632,7 +1632,7 @@ test('peso pode ser salvo offline na data atual, mas não em data futura', async
   await page.locator('#weightValue').fill('70,4');
   await page.getByRole('button', { name: 'Salvar peso' }).click();
   await expect(page.locator('#weightList')).toContainText('70,4 kg');
-  await expect(page.locator('#weightChart svg circle')).toHaveCount(1);
+  await expect(page.locator('#weightChart svg circle.chartPoint')).toHaveCount(1);
 
   await dateInput.evaluate((input, futureDate) => { input.value = futureDate; }, dates.tomorrow);
   await page.locator('#weightValue').fill('70,2');
