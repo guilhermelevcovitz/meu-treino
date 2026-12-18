@@ -1,19 +1,19 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v69-routine-card-drag';
+const CACHE = 'meu-treino-v70-organizacao-qas';
 const ASSETS = [
   './',
   './index.html',
   './assets/css/app.css',
-  './assets/css/app.css?v=63',
+  './assets/css/app.css?v=64',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg',
   './assets/img/meu-treino-logo.svg?v=49',
   './assets/js/app.js',
-  './assets/js/app.js?v=61',
+  './assets/js/app.js?v=62',
   './assets/js/cloud-sync.js',
-  './assets/js/cloud-sync.js?v=7',
+  './assets/js/cloud-sync.js?v=8',
   './manifest.webmanifest',
-  './manifest.webmanifest?v=49',
+  './manifest.webmanifest?v=50',
   './icon-192.png',
   './icon-512.png'
 ];

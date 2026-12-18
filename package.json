@@ -1,5 +1,5 @@
 {
-  "name": "meu-treino-e2e",
+  "name": "meu-treino",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -10,5 +10,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
