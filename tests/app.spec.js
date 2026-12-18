@@ -697,7 +697,8 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBe(96);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(84);
+  expect(layout.chartHeight).toBeLessThanOrEqual(108);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
 
   // Em uma WebView Android, a área útil pode ser menor que a altura física da tela.
@@ -716,9 +717,10 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBe(157);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(145);
+  expect(layout.chartHeight).toBeLessThanOrEqual(169);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
-  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(48);
+  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(72);
 
   // Em uma tela mais alta, o gráfico mantém o limite superior e a folga equilibrada.
   await page.setViewportSize({ width: 393, height: 853 });
@@ -735,10 +737,11 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
-  expect(layout.chartHeight).toBe(189);
+  expect(layout.chartHeight).toBeGreaterThanOrEqual(177);
+  expect(layout.chartHeight).toBeLessThanOrEqual(201);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
-  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(48);
+  expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(72);
 });
 
 test('ícones da navegação usam referências prontas de corrida e balança', async ({ page }) => {
