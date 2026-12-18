@@ -38,3 +38,20 @@ jobs:
             --data '{}')"
           printf '%s\n' "$response"
           printf '%s' "$response" | jq -e '.status == "ok" and (.checked_at | type == "string") and (.run_count | type == "number" and . >= 1)'
+      - name: Record and validate daily heartbeat (QAS)
+        shell: bash
+        env:
+          SUPABASE_URL: https://thigngjkmpyulfaujguk.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_2QMPLW6hhT50uCnWt7OAPw_TRgZd5Gf
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error \
+            --retry 2 --retry-delay 5 --retry-all-errors --max-time 30 \
+            --request POST \
+            --url "${SUPABASE_URL}/rest/v1/rpc/keep_alive" \
+            --header "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            --header "Content-Type: application/json" \
+            --header "Accept: application/json" \
+            --data '{}')"
+          printf '%s\n' "$response"
+          printf '%s' "$response" | jq -e '.status == "ok" and (.checked_at | type == "string") and (.run_count | type == "number" and . >= 1)'
