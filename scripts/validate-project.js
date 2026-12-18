@@ -69,8 +69,8 @@ for (const asset of ['./index.html', './icon-192.png', './icon-512.png']) {
   if (!serviceWorker.includes(`'${asset}'`)) fail(`Arquivo não incluído no cache offline: ${asset}`);
 }
 for (const asset of [
-  './assets/css/app.css?v=70',
-  './assets/js/app.js?v=75',
+  './assets/css/app.css?v=71',
+  './assets/js/app.js?v=76',
   './assets/js/ui.js?v=1',
   './assets/js/charts.js?v=1',
   './assets/js/activities.js?v=1',
