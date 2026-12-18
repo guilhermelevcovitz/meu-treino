@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v80-normalizacao';
+const CACHE = 'meu-treino-v81-modulos';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,15 @@ const ASSETS = [
   './assets/img/meu-treino-logo.svg',
   './assets/img/meu-treino-logo.svg?v=49',
   './assets/js/app.js',
-  './assets/js/app.js?v=71',
+  './assets/js/app.js?v=72',
+  './assets/js/ui.js',
+  './assets/js/ui.js?v=1',
+  './assets/js/charts.js',
+  './assets/js/charts.js?v=1',
+  './assets/js/activities.js',
+  './assets/js/activities.js?v=1',
+  './assets/js/data-tools.js',
+  './assets/js/data-tools.js?v=1',
   './assets/js/core.js',
   './assets/js/core.js?v=3',
   './assets/vendor/supabase-2.120.0.js',
