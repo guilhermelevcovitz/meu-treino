@@ -41,13 +41,8 @@ db.exercises.forEach(e=>{if(!e.id)e.id=Date.now()+Math.floor(Math.random()*10000
 db.sessions.forEach(s=>{s.exercises.forEach(e=>{let r=db.routines.find(r=>r.id===s.routineId)||db.routines.find(r=>r.name===s.routineName);let match=r?.exercises.find(x=>exerciseKey(x.name)===exerciseKey(e.name));if(e.exerciseId&&legacyExerciseIds[e.exerciseId])e.exerciseId=legacyExerciseIds[e.exerciseId];if(match)e.exerciseId=match.id;else if(!e.exerciseId){let global=catalogByName.get(exerciseKey(e.name));if(global)e.exerciseId=global.id}});if(!s.routineId){let r=db.routines.find(x=>x.name===s.routineName);if(r)s.routineId=r.id}if(!s.startedAt)s.startedAt=s.date||new Date(Number(s.id)||Date.now()).toISOString();s.date=s.startedAt});
 let currentRoutine=null,workout=null;
 function saveDB(){const serialized=JSON.stringify(db),hasActiveCachedAccount=CACHED_ACCOUNT_ID&&localStorage.getItem(CLOUD_LAST_USER_KEY)===CACHED_ACCOUNT_ID,storageKey=window.MeutreinoCloud?.dataKey?.()||(hasActiveCachedAccount?KEY+':'+CACHED_ACCOUNT_ID:KEY);localStorage.setItem(storageKey,serialized);window.MeutreinoCloud?.queueSave?.()}
+const {parseDecimalInput,formatDecimalInput,esc,localDate,dateLabel,stampLabel}=window.MeuTreinoCore;
 function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(CACHED_ACCOUNT_ID?DRAFT_KEY+':'+CACHED_ACCOUNT_ID:DRAFT_KEY)}
-function parseDecimalInput(value){const raw=String(value??'').trim();if(!raw)return null;const normalized=raw.replace(',','.');if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized))return NaN;const number=Number(normalized);return Number.isFinite(number)?number:NaN}
-function formatDecimalInput(value){if(value===null||value===undefined||String(value).trim()==='')return '';const number=Number(String(value).trim().replace(',','.'));return Number.isFinite(number)?number.toLocaleString('pt-BR',{useGrouping:false,maximumFractionDigits:4}):''}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function localDate(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function dateLabel(iso){let d=new Date(iso+'T12:00:00');return d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})}
-function stampLabel(iso){let d=new Date(iso);return d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
 function toast(t){let e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),1800)}
 /* Diálogos internos para manter entradas e confirmações no visual do app */
 const appDialogQueue=[];
