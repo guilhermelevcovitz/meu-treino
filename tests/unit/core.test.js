@@ -65,3 +65,30 @@ test('chartLabelIndexes remove rótulo colado no primeiro', () => {
   assert.ok((indexes[1] - indexes[0]) * 9 >= 40);
   assert.equal(indexes[indexes.length - 1], 91);
 });
+
+test('normalizeActivityCatalog deduplica e usa o padrão', () => {
+  const catalog = core.normalizeActivityCatalog([{ id: 5, name: 'Corrida' }, 'corrida', ''], [{ type: 'Padel' }], 1000);
+  assert.deepEqual(catalog.map(item => item.name), ['Corrida', 'Padel']);
+  assert.equal(catalog[0].id, 5);
+  assert.equal(core.normalizeActivityCatalog(null, [], 1000).length, core.DEFAULT_ACTIVITY_CATALOG.length);
+});
+
+test('normalizeImportedBackup saneia IDs e números hostis', () => {
+  const imported = core.normalizeImportedBackup({
+    routines: [{ id: '1);alert(1)//', name: 'A', exercises: [{ id: 'x', name: 'Supino', notes: 'n' }] }],
+    sessions: [{ id: -3, routineName: 'A', exercises: [{ name: 'supino', sets: [{ weight: '80', reps: 'x' }] }] }],
+    activities: [{ id: 'y', type: 'Corrida', duration: '30', distance: 'z' }],
+    weights: { '2026-12-18': '71.1', '18/12/2026': 70, '2026-12-17': 'abc' }
+  }, 1000000);
+  assert.ok(Number.isSafeInteger(imported.routines[0].id));
+  assert.equal(imported.sessions[0].routineId, imported.routines[0].id);
+  assert.equal(imported.sessions[0].exercises[0].sets[0].weight, 80);
+  assert.equal(imported.sessions[0].exercises[0].sets[0].reps, 0);
+  assert.deepEqual(imported.weights, { '2026-12-18': 71.1 });
+  assert.equal(imported.exercises.length, 1);
+});
+
+test('normalizeImportedBackup rejeita formato inválido', () => {
+  assert.throws(() => core.normalizeImportedBackup(null));
+  assert.throws(() => core.normalizeImportedBackup({ routines: [], sessions: [null] }));
+});
