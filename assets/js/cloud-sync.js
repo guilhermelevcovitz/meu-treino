@@ -44,10 +44,13 @@
       return fallback;
     }
   };
-  const canonical = value => {
-    if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  const canonical = (value, key = '') => {
+    if (Array.isArray(value)) return '[' + value.map(item => canonical(item, key)).join(',') + ']';
     if (value && typeof value === 'object') {
-      return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
+      // createdAt de catálogos é gerado pela normalização quando ausente;
+      // não pode transformar dados idênticos em conflito de sincronização.
+      const keys = Object.keys(value).filter(name => !(name === 'createdAt' && (key === 'exercises' || key === 'activityCatalog')));
+      return '{' + keys.sort().map(name => JSON.stringify(name) + ':' + canonical(value[name], name)).join(',') + '}';
     }
     return JSON.stringify(value);
   };
@@ -367,19 +370,20 @@
         }
 
         currentRevision = Number(remote.revision);
+        const normalizedRemote = normalizePayload(remote.payload);
         if (!localPayload || !hasRecords(localPayload)) {
           await loadRemoteIntoDevice(remote, localPayload);
           return;
         }
 
-        if (sameData(localPayload, remote.payload)) {
+        if (sameData(localPayload, normalizedRemote)) {
           await loadRemoteIntoDevice(remote);
           return;
         }
 
         if (meta && meta.payload) {
           const localMatchesLastSync = sameData(localPayload, meta.payload);
-          const remoteMatchesLastSync = sameData(remote.payload, meta.payload);
+          const remoteMatchesLastSync = sameData(normalizedRemote, meta.payload);
           if (localMatchesLastSync) {
             await loadRemoteIntoDevice(remote, localPayload);
             return;
