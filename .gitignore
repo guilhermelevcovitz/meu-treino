@@ -5,3 +5,18 @@ coverage/
 .DS_Store
 Thumbs.db
 *.log
+
+# App Android (Capacitor)
+www/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+*.keystore
+*.jks
+
+android/**/*.png
+android/gradle/wrapper/gradle-wrapper.jar
