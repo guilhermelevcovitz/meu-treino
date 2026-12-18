@@ -70,7 +70,7 @@ for (const asset of ['./index.html', './icon-192.png', './icon-512.png']) {
 }
 for (const asset of [
   './assets/css/app.css?v=70',
-  './assets/js/app.js?v=74',
+  './assets/js/app.js?v=75',
   './assets/js/ui.js?v=1',
   './assets/js/charts.js?v=1',
   './assets/js/activities.js?v=1',
