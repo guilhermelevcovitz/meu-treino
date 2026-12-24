@@ -72,7 +72,7 @@ for (const asset of [
   './assets/css/app.css?v=77',
   './assets/js/app.js?v=77',
   './assets/js/ui.js?v=1',
-  './assets/js/charts.js?v=75',
+  './assets/js/charts.js?v=76',
   './assets/js/activities.js?v=2',
   './assets/js/data-tools.js?v=1',
   './assets/js/cloud-sync.js?v=12',
