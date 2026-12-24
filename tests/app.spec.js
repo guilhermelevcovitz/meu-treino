@@ -598,13 +598,14 @@ test('aba Peso: gráfico cabe sem rolagem e histórico tem rolagem própria', as
     return {
       chartBottom: chart.bottom, legendBottom: legend.bottom, tabsTop: tabs.top,
       listClient: list.clientHeight, listScroll: list.scrollHeight,
-      overflowY: getComputedStyle(list).overflowY
+      overflowY: getComputedStyle(list).overflowY, overscroll: getComputedStyle(list).overscrollBehaviorY
     };
   });
   if ((page.viewportSize()?.width || 9999) <= 600) {
     expect(layout.legendBottom).toBeLessThanOrEqual(layout.tabsTop + 1);
   }
   expect(layout.overflowY).toBe('auto');
+  expect(layout.overscroll).toBe('auto');
   expect(layout.listScroll).toBeGreaterThan(layout.listClient);
   expect(layout.listClient).toBeLessThanOrEqual(421);
 });
