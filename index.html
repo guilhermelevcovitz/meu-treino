@@ -105,13 +105,9 @@
 <details class="panel backupDetails" id="dataDetails">
   <summary>Seus dados</summary>
   <div class="muted small top">Tudo fica salvo na sua conta automaticamente. Você não precisa fazer nada.</div>
-  <button type="button" class="secondary full top dataAction" onclick="exportBackup()"><span>Salvar uma cópia dos meus dados</span><span class="dataHint">Baixa um arquivo com tudo, para guardar fora do app</span></button>
-  <button type="button" class="secondary full top dataAction" onclick="document.getElementById('backupFile').click()"><span>Usar uma cópia que eu já salvei</span><span class="dataHint">Substitui os dados atuais pelos do arquivo escolhido</span></button>
+  <button type="button" class="secondary full top dataAction" onclick="exportBackup()">Baixar uma cópia dos meus dados</button>
   <input id="backupFile" type="file" accept="application/json,.json" class="hidden" onchange="importBackup(event)">
-  <details class="dataRecover">
-    <summary class="secondary full top dataAction"><span>Recuperar algo que eu apaguei</span><span class="dataHint">Cópias automáticas guardadas neste aparelho</span></summary>
-    <div id="historyList" class="top"></div>
-  </details>
+  <div id="historyList" class="hidden"></div>
   <div class="dataLinks top">
     <a href="./privacidade.html" target="_blank" rel="noopener">Privacidade</a>
     <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
