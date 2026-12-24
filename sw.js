@@ -3,7 +3,7 @@ const CACHE = 'meu-treino-v95-release';
 const ASSETS = [
   './',
   './index.html',
-  './assets/css/app.css?v=81',
+  './assets/css/app.css?v=82',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg?v=49',
   './assets/js/app.js?v=78',

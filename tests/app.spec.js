@@ -2310,7 +2310,7 @@ test('configurações mostram privacidade, termos e exclusão de conta', async (
   await expect(page.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', './privacidade.html');
   await expect(page.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', './termos.html');
   await expect(page.getByRole('button', { name: 'Excluir minha conta', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Baixar meus dados' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Salvar uma cópia dos meus dados/ })).toBeVisible();
 });
 
 test('exclusão de conta chama o RPC e limpa a conta', async ({ page }) => {
