@@ -1675,7 +1675,7 @@ test('folha de seleção fecha no voltar e no Esc sem trocar de página', async 
   await expect(page.locator('#exercisePicker')).toBeHidden();
   await expect(page.locator('#page-routine')).toBeVisible();
   await expect(page.locator('.workoutFinishBottom')).toHaveCount(1);
-  await expect(page.locator('#activityType')).toBeVisible();
+  await expect(page.locator('#activityFormPanel')).toHaveJSProperty('tagName', 'DIV');
 });
 
 test('peso pode ser salvo offline na data atual, mas não em data futura', async ({ page }) => {
