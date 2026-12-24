@@ -469,6 +469,7 @@ test('registra uma atividade e um peso, mantendo os dados após recarregar', asy
   await page.locator('#activityCatalogName').fill('Corrida');
   await page.locator('#addActivityCatalogButton').click();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
+  await page.locator('#activityFormPanel summary').click();
   await page.locator('#activityType').selectOption({ label: 'Corrida' });
   await page.locator('#activityDuration').fill('35');
   await page.locator('#activityDistance').fill('5');
@@ -825,6 +826,7 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   await expect(page.locator('#activityCatalogList')).toContainText('Escalada indoor');
 
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
+  await page.locator('#activityFormPanel summary').click();
   await page.locator('#activityType').selectOption({ label: 'Escalada indoor' });
   await page.locator('#activityDuration').fill('50');
   await page.locator('#activityDistance').fill('2');
@@ -1277,7 +1279,7 @@ test('atalho do treino em andamento aparece no topo da capa e em Exercícios', a
   });
   expect(order).toBeTruthy();
 
-  await shortcut.getByRole('button', { name: 'Entrar no treinamento em andamento' }).click();
+  await shortcut.getByRole('button', { name: 'Continuar treino' }).click();
   await expect(page.locator('#page-workout')).toBeVisible();
   await expect(page.locator('#workoutTitle')).toHaveText('Ficha recuperável');
   await expect(page.locator('#workoutExercises input[placeholder="kg"]').first()).toHaveValue('20');
@@ -1945,14 +1947,14 @@ test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', asyn
   const shortcut = page.locator('#activeWorkoutShortcut');
   await expect(shortcut).toBeVisible();
   await expect(shortcut).toContainText('Ficha em andamento');
-  await shortcut.getByRole('button', { name: 'Entrar no treinamento em andamento' }).click();
+  await shortcut.getByRole('button', { name: 'Continuar treino' }).click();
   await expect(page.locator('#page-workout')).toBeVisible();
   await expect(page.locator('#workoutTitle')).toHaveText('Ficha em andamento');
   await expect(page.locator('#workoutExercises input[placeholder="kg"]').first()).toHaveValue('20,5');
 
   await page.locator('#tab-home').click();
   await expect(shortcut).toBeVisible();
-  await shortcut.getByRole('button', { name: 'Entrar no treinamento em andamento' }).click();
+  await shortcut.getByRole('button', { name: 'Continuar treino' }).click();
   await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).first().click();
   await page.locator('#tab-home').click();
   await expect(shortcut).toBeHidden();
