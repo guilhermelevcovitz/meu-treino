@@ -142,7 +142,7 @@ function drawChart(containerId='weightChart',forcedH){
     const tabs=document.querySelector('.tabs');
     if(actions&&tabs){
       const gap=tabs.getBoundingClientRect().top-actions.getBoundingClientRect().bottom;
-      const banner=document.querySelector('#activeWorkoutShortcut');const minH=banner&&!banner.classList.contains('hidden')?96:52;const target=Math.round(Math.max(minH,Math.min(190,H+gap-16)));
+      const banner=document.querySelector('#activeWorkoutShortcut');const minH=banner&&!banner.classList.contains('hidden')?96:44;const target=Math.round(Math.max(minH,Math.min(190,H+gap-16)));
       if(Math.abs(target-H)>8||gap<16&&target!==H)drawChart(containerId,target);
     }
   }
