@@ -143,7 +143,7 @@ function drawChart(containerId='weightChart',forcedH){
     if(actions&&tabs){
       const gap=tabs.getBoundingClientRect().top-actions.getBoundingClientRect().bottom;
       const banner=document.querySelector('#activeWorkoutShortcut');const minH=banner&&!banner.classList.contains('hidden')?96:52;const target=Math.round(Math.max(minH,Math.min(190,H+gap-16)));
-      if(Math.abs(target-H)>8)drawChart(containerId,target);
+      if(Math.abs(target-H)>8||gap<16&&target!==H)drawChart(containerId,target);
     }
   }
 }function hideChartTooltip(container){
