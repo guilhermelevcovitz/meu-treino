@@ -1245,7 +1245,7 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 @media(max-width:600px) {
   .dayWeekdays { margin-top:7px; font-size:11px; }
   .dayGrid { margin-top:4px; gap:4px; }
-  .dayCell { height:26px; }
+  .dayCell { height:34px; }
   .workoutTopActions {
     display:grid;
     grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);
@@ -1697,3 +1697,20 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .sheetItem:active{background:var(--bg)}
 
 #weightList{max-height:420px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:auto;padding-right:4px;scrollbar-width:thin}
+
+/* Auditoria UX 24/12: eixo fixo, alvos de toque e folha adaptável */
+#weightChart,#dashboardWeightChart{overflow:hidden}
+.weightChartLayout{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start}
+.weightYAxis{display:block;width:42px;min-width:42px}
+.weightPlotScroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;position:relative}
+.weightPlotScroll::-webkit-scrollbar{display:none}
+.routineExerciseItem .danger{min-width:44px;min-height:44px}
+.item .danger,.item .secondary{min-height:44px}
+.historyFilterActions button{min-height:44px}
+.workoutFinishBottom{margin-bottom:8px}
+.sheet{height:auto;max-height:min(82dvh,640px)}
+.sheetList{max-height:min(52dvh,460px)}
+#activityFormPanel summary{cursor:pointer;list-style:none}
+#activityFormPanel summary::-webkit-details-marker{display:none}
+#activityFormPanel summary::after{content:'▾';float:right;color:var(--muted)}
+#activityFormPanel[open ] summary::after{content:'▴'}

@@ -32,6 +32,7 @@ function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(C
 /* Navegação e fichas de treino */
 let currentPage='login';
 function showPage(p,fromPopState=false){
+  document.getElementById('exercisePicker')?.classList.add('hidden');
   const target=document.getElementById('page-'+p);
   if(!target)return;
   const changed=p!==currentPage;
@@ -73,6 +74,8 @@ function showPage(p,fromPopState=false){
 }
 history.replaceState({meuTreinoPage:'login'},'',location.href);
 window.addEventListener('popstate',event=>{
+  const picker=document.getElementById('exercisePicker');
+  if(picker&&!picker.classList.contains('hidden')){picker.classList.add('hidden');return}
   const previous=event.state&&event.state.meuTreinoPage;
   const authenticated=Boolean(window.MeutreinoCloud?.user);
   if(!authenticated){
@@ -208,6 +211,8 @@ let routineExerciseDrag=null;
 function renderRoutine(){
   if(!currentRoutine)return;
   document.getElementById('routineTitle').textContent=currentRoutine.name;
+  const startBtn=document.getElementById('routineStartBtn');
+  if(startBtn){const active=workout||readSavedWorkoutDraft()?.draft?.workout;startBtn.textContent=active&&String(active.routineId)===String(currentRoutine.id)?'▶ Continuar treino':'▶ Iniciar treino'}
   const exercises=document.getElementById('routineExercises');
   exercises.innerHTML=currentRoutine.exercises.length
     ?currentRoutine.exercises.map((exercise,index)=>'<div class="item routineExerciseItem" data-exercise-id="'+esc(exercise.id)+'"><div class="row"><span class="routineExerciseGrip" role="button" tabindex="0" aria-label="Reordenar '+esc(exercise.name)+'" title="Segure e arraste para mudar a ordem" onpointerdown="startRoutineExerciseDrag(event)" onkeydown="moveRoutineExerciseByKeyboard(event,'+index+')"><span aria-hidden="true">⠿</span></span><span class="grow routineExerciseName"><b>'+esc(exercise.name)+'</b></span><span class="routineExercisePosition">'+(index+1)+'</span><button class="danger" aria-label="Remover '+esc(exercise.name)+'" onclick="removeRoutineExercise('+index+')">×</button></div></div>').join('')
@@ -381,8 +386,9 @@ function renderAnalysisExerciseOptions(){
 }
 async function deleteSession(id){if(!await appConfirm('Excluir treino do histórico?',{message:'Esta ação não pode ser desfeita.',confirmText:'Excluir',tone:'danger'}))return;recordHistorySnapshot('Antes de excluir um treino do histórico');db.sessions=db.sessions.filter(s=>s.id!==id);saveDB();renderRoutine();renderRoutines();toast('Treino excluído')}
 let selectedCatalogExerciseId=null;
-function openExercisePicker(){document.getElementById('exercisePicker').classList.remove('hidden');let q=document.getElementById('exercisePickerSearch');q.value='';renderExercisePickerList();setTimeout(()=>q.focus(),60)}
-function closeExercisePicker(){document.getElementById('exercisePicker').classList.add('hidden')}
+function openExercisePicker(){const picker=document.getElementById('exercisePicker');if(picker.classList.contains('hidden'))history.pushState({meuTreinoPage:currentPage,meuTreinoSheet:true},'',location.href);picker.classList.remove('hidden');let q=document.getElementById('exercisePickerSearch');q.value='';renderExercisePickerList();setTimeout(()=>q.focus(),60)}
+function closeExercisePicker(){const picker=document.getElementById('exercisePicker');if(picker.classList.contains('hidden'))return;if(history.state?.meuTreinoSheet){history.back();return}picker.classList.add('hidden')}
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeExercisePicker()});
 function renderExercisePickerList(){let list=document.getElementById('exercisePickerList');if(!list||!currentRoutine)return;let q=exerciseKey(document.getElementById('exercisePickerSearch')?.value||''),used=new Set(currentRoutine.exercises.map(e=>e.id)),items=db.exercises.filter(e=>!used.has(e.id)&&exerciseKey(e.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));list.innerHTML=items.length?items.map(e=>`<button type="button" class="sheetItem" onclick="selectCatalogExercise(${e.id})"><span>${esc(e.name)}</span>${e.id===selectedCatalogExerciseId?'<span aria-hidden="true">✓</span>':''}</button>`).join(''):'<p class="muted">Nenhum exercício encontrado.</p>'}
 function selectCatalogExercise(id){let source=db.exercises.find(e=>e.id===id);if(!source)return;selectedCatalogExerciseId=id;let label=document.getElementById('exercisePickerLabel');label.textContent=source.name;label.classList.remove('muted');closeExercisePicker()}
 function addRoutineExercise(){let source=db.exercises.find(e=>e.id===selectedCatalogExerciseId);if(!source){toast('Selecione um exercício do catálogo');openExercisePicker();return}if(currentRoutine.exercises.some(e=>e.id===source.id)){toast('Esse exercício já está nesta ficha');return}currentRoutine.exercises.push({id:source.id,name:source.name});selectedCatalogExerciseId=null;let label=document.getElementById('exercisePickerLabel');label.textContent='Selecione um exercício';label.classList.add('muted');saveDB();renderRoutine();toast('Exercício adicionado à ficha')}
@@ -491,7 +497,7 @@ document.getElementById('workoutPickerDialog').addEventListener('close',()=>{
 });
 function quickRegisterActivity(){
   showPage('exercises');
-  document.getElementById('activityFormPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+  const activityPanel=document.getElementById('activityFormPanel');if(activityPanel){activityPanel.open=true;activityPanel.scrollIntoView({behavior:'smooth',block:'start'})}
 }
 function quickRegisterWeight(){
   showPage('weight');
@@ -556,6 +562,7 @@ function beginWorkout(routineToStart=null){
     }
   }
   if(workout){
+    if(String(workout.routineId)===String(targetRoutine.id)){resumeActiveWorkout();return}
     openReplaceWorkoutDialog(targetRoutine);
     return;
   }
