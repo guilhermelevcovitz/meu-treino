@@ -2234,6 +2234,7 @@ test('exclusão gera versão no histórico e restauração recupera os dados', a
   await expect.poll(() => page.evaluate(() => db.sessions.length)).toBe(0);
   await page.locator('#settingsBtn').click();
   await page.locator('#dataDetails > summary').click();
+  await page.locator('.dataRecover > summary').click();
   await expect(page.locator('#historyList')).toContainText('Antes de excluir um treino do histórico');
   await page.locator('#historyList').getByRole('button', { name: 'Restaurar' }).first().click();
   await confirmAppDialog(page);
