@@ -1245,7 +1245,7 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 @media(max-width:600px) {
   .dayWeekdays { margin-top:7px; font-size:11px; }
   .dayGrid { margin-top:4px; gap:4px; }
-  .dayCell { height:34px; }
+  .dayCell { height:30px; }
   .workoutTopActions {
     display:grid;
     grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);
