@@ -1306,7 +1306,7 @@ test('configurações oferecem conta e sincronização sem afetar backup ou dado
   await expect(cloudPanel).not.toContainText('Verificar novamente');
   await expect(cloudPanel).toContainText('Sair da conta');
   await expect(page.locator('#backupFile')).toHaveCount(1);
-  await expect(page.locator('.backupDetails')).toBeVisible();
+  await expect(page.locator('#page-settings .dataLinks')).toBeVisible();
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.routines[0].id).toBe(501);
@@ -1898,7 +1898,7 @@ test('sair da conta retorna à página inicial e preserva os dados da conta', as
   await page.reload();
   await expect(page.locator('#page-home')).toBeVisible();
   await page.locator('#settingsBtn').click();
-  await page.locator('#cloudSignedIn').getByRole('button', { name: 'Sair da conta' }).click();
+  await page.locator('#cloudAccountPanel').getByRole('button', { name: 'Sair da conta' }).click();
   await confirmAppDialog(page);
 
   await expect(page.locator('#page-login')).toBeVisible();
@@ -1918,10 +1918,10 @@ test('backup fica em Configurações e não aparece mais na tela Exercícios', a
   await page.locator('#settingsBtn').click();
   await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible();
   await expect(page.locator('#page-settings #backupFile')).toHaveCount(1);
-  await expect(page.locator('#page-settings')).toContainText('Seus dados');
+  await expect(page.locator('#page-settings')).toContainText('Baixar uma cópia dos meus dados');
   await expect(page.locator('#page-settings')).not.toContainText('Segurança dos dados');
   await expect(page.locator('#backupReminder')).toHaveCount(0);
-  await expect(page.locator('.backupDetails')).toHaveCount(1);
+  await expect(page.locator('#page-settings .dataLinks')).toHaveCount(1);
 });
 
 test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', async ({ page }) => {
@@ -2303,7 +2303,6 @@ test('tocar num ponto do gráfico mostra o valor e tocar fora fecha', async ({ p
 test('configurações mostram privacidade, termos e exclusão de conta', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => showPage('settings'));
-  await page.locator('#dataDetails > summary').click();
   await expect(page.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', './privacidade.html');
   await expect(page.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', './termos.html');
   await expect(page.getByRole('button', { name: 'Excluir minha conta', exact: true })).toBeVisible();
@@ -2322,7 +2321,6 @@ test('exclusão de conta chama o RPC e limpa a conta', async ({ page }) => {
   }, { userId, payload });
   await page.reload();
   await page.locator('#settingsBtn').click();
-  await page.locator('#dataDetails > summary').click();
   await page.getByRole('button', { name: 'Excluir minha conta', exact: true }).click();
   await confirmAppDialog(page);
   await submitAppPrompt(page, 'EXCLUIR');
