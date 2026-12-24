@@ -417,7 +417,7 @@ label {
 .chartWrap.is-scrolling,.exercisePlotScroll.is-scrolling{scrollbar-width:thin}
 .chartWrap.is-scrolling::-webkit-scrollbar,.exercisePlotScroll.is-scrolling::-webkit-scrollbar{display:block;height:6px}
 
-#dashboardWeightChart svg {
+#dashboardWeightChart svg,#weightChart svg {
   height:auto;
 }
 
@@ -1693,3 +1693,5 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .sheetList{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sheetItem{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:15px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .sheetItem:active{background:var(--bg)}
+
+#weightList{max-height:420px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}
