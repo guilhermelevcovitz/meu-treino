@@ -2233,7 +2233,8 @@ test('exclusão gera versão no histórico e restauração recupera os dados', a
   await confirmAppDialog(page);
   await expect.poll(() => page.evaluate(() => db.sessions.length)).toBe(0);
   await page.locator('#settingsBtn').click();
-  await page.locator('#dataDetails summary').click();
+  await page.locator('#dataDetails > summary').click();
+  await page.locator('.dataRecover > summary').click();
   await expect(page.locator('#historyList')).toContainText('Antes de excluir um treino do histórico');
   await page.locator('#historyList').getByRole('button', { name: 'Restaurar' }).first().click();
   await confirmAppDialog(page);
@@ -2307,14 +2308,14 @@ test('tocar num ponto do gráfico mostra o valor e tocar fora fecha', async ({ p
 test('configurações mostram privacidade, termos e exclusão de conta', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => showPage('settings'));
-  await page.locator('#dataDetails summary').click();
-  await expect(page.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', './privacidade.html');
+  await page.locator('#dataDetails > summary').click();
+  await expect(page.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', './privacidade.html');
   await expect(page.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', './termos.html');
-  await expect(page.getByRole('button', { name: 'Excluir minha conta e dados da nuvem' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Baixar cópia de segurança' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Excluir minha conta', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Baixar meus dados' })).toBeVisible();
 });
 
-test('exclusão de conta chama o RPC e limpa a conta; wipe apaga dados locais', async ({ page }) => {
+test('exclusão de conta chama o RPC e limpa a conta', async ({ page }) => {
   const userId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   const payload = cloudPayload('Ficha excluir', 80);
   await installCloudMock(page, { userId, remotePayload: payload, revision: 1 });
@@ -2326,16 +2327,13 @@ test('exclusão de conta chama o RPC e limpa a conta; wipe apaga dados locais', 
   }, { userId, payload });
   await page.reload();
   await page.locator('#settingsBtn').click();
-  await page.locator('#dataDetails summary').click();
-  await page.getByRole('button', { name: 'Excluir minha conta e dados da nuvem' }).click();
+  await page.locator('#dataDetails > summary').click();
+  await page.getByRole('button', { name: 'Excluir minha conta', exact: true }).click();
   await confirmAppDialog(page);
   await submitAppPrompt(page, 'EXCLUIR');
   await expect(page.locator('#appDialog')).toContainText('Conta excluída');
   const rpcCalls = await page.evaluate(() => window.__cloudMock.rpcCalls || []);
   expect(rpcCalls).toContain('delete_own_account');
   await page.locator('#appDialogConfirm').click();
-  await page.evaluate(() => { localStorage.setItem('meuTreinoDataV2', '{"routines":[]}'); showPage('settings'); document.getElementById('dataDetails').open = true; });
-  await page.getByRole('button', { name: 'Apagar dados deste aparelho' }).click();
-  await confirmAppDialog(page);
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('meuTreinoDataV2'))).toBeNull();
+  await expect(page.getByRole('button', { name: 'Apagar dados deste aparelho' })).toHaveCount(0);
 });
