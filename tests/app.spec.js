@@ -1306,7 +1306,7 @@ test('configurações oferecem conta e sincronização sem afetar backup ou dado
   await expect(cloudPanel).not.toContainText('Verificar novamente');
   await expect(cloudPanel).toContainText('Sair da conta');
   await expect(page.locator('#backupFile')).toHaveCount(1);
-  await expect(page.locator('.backupDetails')).toBeVisible();
+  await expect(page.locator('#page-settings .dataLinks')).toBeVisible();
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.routines[0].id).toBe(501);
@@ -1921,7 +1921,7 @@ test('backup fica em Configurações e não aparece mais na tela Exercícios', a
   await expect(page.locator('#page-settings')).toContainText('Baixar uma cópia dos meus dados');
   await expect(page.locator('#page-settings')).not.toContainText('Segurança dos dados');
   await expect(page.locator('#backupReminder')).toHaveCount(0);
-  await expect(page.locator('.backupDetails')).toHaveCount(1);
+  await expect(page.locator('#page-settings .dataLinks')).toHaveCount(1);
 });
 
 test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', async ({ page }) => {
