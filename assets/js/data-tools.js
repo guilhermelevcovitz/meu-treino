@@ -20,7 +20,7 @@ function renderHistory(){
   if(!box)return;
   const list=readHistory();
   box.innerHTML=list.length?list.map(item=>'<div class="item"><div class="row"><div class="grow"><b>'+esc(item.reason)+'</b><div class="muted small">'+esc(new Date(item.at).toLocaleString('pt-BR'))+'</div></div><button type="button" class="secondary" onclick="restoreHistorySnapshot('+Number(item.id)+')">Restaurar</button><button type="button" class="danger" onclick="deleteHistorySnapshot('+Number(item.id)+')">Apagar</button></div></div>').join('')
-    :'<div class="empty">Nenhuma versão guardada ainda. Exclusões e restaurações de backup geram uma cópia aqui.</div>';
+    :'<div class="empty">Nada para recuperar por enquanto.</div>';
 }
 async function restoreHistorySnapshot(id){
   const item=readHistory().find(entry=>entry.id===id);
@@ -37,7 +37,7 @@ function deleteHistorySnapshot(id){
   renderHistory();
 }
 
-function exportBackup(){let payload={app:'Meu Treino',version:3,exportedAt:new Date().toISOString(),data:db};let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='meu-treino-backup-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Cópia de segurança baixada')}
+function exportBackup(){let payload={app:'Meu Treino',version:3,exportedAt:new Date().toISOString(),data:db};let blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='meu-treino-backup-'+localDate()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Dados baixados')}
 function importBackup(ev){
   let file=ev.target.files?.[0];
   if(!file)return;
