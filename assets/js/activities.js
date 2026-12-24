@@ -141,7 +141,7 @@ function editActivity(id){
   document.getElementById('activityFormTitle').textContent='Editar atividade';
   document.getElementById('saveActivityBtn').textContent='Salvar alterações';
   document.getElementById('cancelActivityEdit').classList.remove('hidden');
-  document.getElementById('activityFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
+  const panel=document.getElementById('activityFormPanel');if(panel)panel.open=true;document.getElementById('activityFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
 }
 function cancelActivityEdit(){resetActivityForm()}
 async function deleteActivity(id){if(!await appConfirm('Excluir atividade do histórico?',{confirmText:'Excluir',tone:'danger'}))return;recordHistorySnapshot('Antes de excluir uma atividade');db.activities=db.activities.filter(a=>a.id!==id);saveDB();renderActivityHistory();renderTrainingDays();if(editingActivityId===id)resetActivityForm();toast('Atividade excluída')}
