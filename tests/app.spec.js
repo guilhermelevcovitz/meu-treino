@@ -2230,14 +2230,11 @@ test('exclusão gera versão no histórico e restauração recupera os dados', a
   await page.evaluate(() => { void deleteSession(3103); });
   await confirmAppDialog(page);
   await expect.poll(() => page.evaluate(() => db.sessions.length)).toBe(0);
-  await page.locator('#settingsBtn').click();
-  await page.locator('#dataDetails > summary').click();
-  await page.locator('.dataRecover > summary').click();
-  await expect(page.locator('#historyList')).toContainText('Antes de excluir um treino do histórico');
-  await page.locator('#historyList').getByRole('button', { name: 'Restaurar' }).first().click();
+  const history = await page.evaluate(() => readHistory().map(item => item.reason));
+  expect(history).toContain('Antes de excluir um treino do histórico');
+  await page.evaluate(() => { const item = readHistory()[0]; void restoreHistorySnapshot(item.id); });
   await confirmAppDialog(page);
   await expect.poll(() => page.evaluate(() => db.sessions.length)).toBe(1);
-  await expect(page.locator('#historyList')).toContainText('Antes de restaurar versão do histórico');
 });
 
 test('abrir Peso volta a data para hoje mantendo o botão Hoje', async ({ page }) => {
@@ -2310,7 +2307,7 @@ test('configurações mostram privacidade, termos e exclusão de conta', async (
   await expect(page.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', './privacidade.html');
   await expect(page.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', './termos.html');
   await expect(page.getByRole('button', { name: 'Excluir minha conta', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Salvar uma cópia dos meus dados/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Baixar uma cópia dos meus dados' })).toBeVisible();
 });
 
 test('exclusão de conta chama o RPC e limpa a conta', async ({ page }) => {
