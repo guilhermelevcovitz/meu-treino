@@ -1679,7 +1679,7 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   min-height:44px;
   font-size:13px;
 }
-.backupDetails button.danger.full {
+.cloudAccountPanel button.danger.full {
   background:var(--soft);
   padding:11px 13px;
 }
