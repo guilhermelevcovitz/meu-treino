@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://vqeyhoectwpkycmnkxix.supabase.co wss://vqeyhoectwpkycmnkxix.supabase.co https://thigngjkmpyulfaujguk.supabase.co wss://thigngjkmpyulfaujguk.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=49" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=79"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=80"></head>
 <body class="auth-pending">
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
@@ -104,24 +104,23 @@
 </div>
 <details class="panel backupDetails" id="dataDetails">
   <summary>Seus dados</summary>
-  <div class="muted small top"><b>Cópia de segurança</b><br>Baixe ou restaure uma cópia dos seus dados.</div>
-  <div class="row top backupActions">
-    <button type="button" class="secondary grow" onclick="exportBackup()">Baixar cópia de segurança</button>
-    <button type="button" class="secondary grow" onclick="document.getElementById('backupFile').click()">Restaurar cópia</button>
-    <input id="backupFile" type="file" accept="application/json,.json" class="hidden" onchange="importBackup(event)">
+  <div class="muted small top">Tudo fica salvo na sua conta automaticamente. Você não precisa fazer nada.</div>
+  <button type="button" class="secondary full top dataAction" onclick="exportBackup()">Baixar meus dados</button>
+  <button type="button" class="secondary full top dataAction" onclick="document.getElementById('backupFile').click()">Enviar dados de um arquivo</button>
+  <input id="backupFile" type="file" accept="application/json,.json" class="hidden" onchange="importBackup(event)">
+  <details class="dataRecover">
+    <summary class="secondary full top dataAction">Recuperar dados apagados</summary>
+    <div class="muted small top">Cópias automáticas guardadas neste aparelho, para desfazer uma exclusão.</div>
+    <div id="historyList" class="top"></div>
+  </details>
+  <div class="dataLinks top">
+    <a href="./privacidade.html" target="_blank" rel="noopener">Privacidade</a>
+    <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
+    <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">Suporte</a>
   </div>
-  <div class="muted small top"><b>Versões anteriores</b><br>Últimas 10 cópias automáticas neste aparelho, para desfazer exclusões.</div>
-  <div id="historyList" class="top"></div>
-  <div class="muted small top"><b>Privacidade</b><br>Seus dados são usados só para operar o app.</div>
-  <div class="row top backupActions">
-    <a class="secondary grow" href="./privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>
-    <a class="secondary grow" href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
-  </div>
-  <button type="button" class="secondary full top" onclick="wipeLocalData()">Apagar dados deste aparelho</button>
-  <button type="button" class="danger full top" onclick="cloudDeleteAccount()">Excluir minha conta e dados da nuvem</button>
-  <div class="muted small top">Suporte: <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">github.com/guilhermelevcovitz/meu-treino/issues</a></div>
+  <button type="button" class="danger full top dataAction" onclick="cloudDeleteAccount()">Excluir minha conta</button>
 </details>
-<div class="muted small top" id="appVersion">Versão 1.6.0</div>
+<div class="muted small top" id="appVersion">Versão 1.6.1</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div></div>
@@ -265,7 +264,7 @@
 <script src="./assets/js/ui.js?v=1" defer></script>
 <script src="./assets/js/charts.js?v=77" defer></script>
 <script src="./assets/js/activities.js?v=2" defer></script>
-<script src="./assets/js/data-tools.js?v=1" defer></script>
+<script src="./assets/js/data-tools.js?v=2" defer></script>
 <script src="./assets/js/app.js?v=77" defer></script>
 <script src="./assets/js/cloud-sync.js?v=12" defer></script><div id="exercisePicker" class="sheetOverlay hidden" onclick="if(event.target===this)closeExercisePicker()">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Selecionar exercício">
