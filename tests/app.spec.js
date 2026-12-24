@@ -469,7 +469,6 @@ test('registra uma atividade e um peso, mantendo os dados após recarregar', asy
   await page.locator('#activityCatalogName').fill('Corrida');
   await page.locator('#addActivityCatalogButton').click();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
-  await page.locator('#activityFormPanel summary').click();
   await page.locator('#activityType').selectOption({ label: 'Corrida' });
   await page.locator('#activityDuration').fill('35');
   await page.locator('#activityDistance').fill('5');
@@ -826,7 +825,6 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   await expect(page.locator('#activityCatalogList')).toContainText('Escalada indoor');
 
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
-  await page.locator('#activityFormPanel summary').click();
   await page.locator('#activityType').selectOption({ label: 'Escalada indoor' });
   await page.locator('#activityDuration').fill('50');
   await page.locator('#activityDistance').fill('2');
@@ -1677,7 +1675,7 @@ test('folha de seleção fecha no voltar e no Esc sem trocar de página', async 
   await expect(page.locator('#exercisePicker')).toBeHidden();
   await expect(page.locator('#page-routine')).toBeVisible();
   await expect(page.locator('.workoutFinishBottom')).toHaveCount(1);
-  await expect(page.locator('#activityFormPanel')).toHaveJSProperty('open', false);
+  await expect(page.locator('#activityType')).toBeVisible();
 });
 
 test('peso pode ser salvo offline na data atual, mas não em data futura', async ({ page }) => {

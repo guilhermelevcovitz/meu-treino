@@ -497,7 +497,7 @@ document.getElementById('workoutPickerDialog').addEventListener('close',()=>{
 });
 function quickRegisterActivity(){
   showPage('exercises');
-  const activityPanel=document.getElementById('activityFormPanel');if(activityPanel){activityPanel.open=true;activityPanel.scrollIntoView({behavior:'smooth',block:'start'})}
+  const activityPanel=document.getElementById('activityFormPanel');if(activityPanel)activityPanel.scrollIntoView({behavior:'smooth',block:'start'})
 }
 function quickRegisterWeight(){
   showPage('weight');
