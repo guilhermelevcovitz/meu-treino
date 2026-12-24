@@ -1383,12 +1383,15 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
   align-items:center;
 }
 .cloudAccountStatus {
-  padding:10px 12px;
+  display:inline-block;
+  max-width:100%;
+  padding:4px 10px;
   border:1px solid var(--line);
-  border-radius:10px;
+  border-radius:99px;
   background:var(--bg);
   color:var(--muted);
-  line-height:1.45;
+  font-size:12.5px;
+  line-height:1.4;
   overflow-wrap:anywhere;
 }
 .cloudAccountStatus[data-state="success"] {
@@ -1718,3 +1721,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .dataRecover>summary::-webkit-details-marker{display:none}
 .dataLinks{display:flex;gap:18px;justify-content:center;padding:6px 0 2px}
 .dataLinks a{color:var(--muted);font-size:13px}
+
+/* Configurações: lista de ações da conta */
+.accountActions{border-top:1px solid var(--line)}
+.accountAction{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--text);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;min-height:48px}
+.accountAction.danger{color:var(--danger);background:none;padding-left:2px}
+.accountChevron{color:var(--muted);font-size:20px;line-height:1}
+.appVersion{text-align:center;margin-top:8px}
