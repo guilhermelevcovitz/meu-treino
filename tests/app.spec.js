@@ -1898,7 +1898,7 @@ test('sair da conta retorna à página inicial e preserva os dados da conta', as
   await page.reload();
   await expect(page.locator('#page-home')).toBeVisible();
   await page.locator('#settingsBtn').click();
-  await page.locator('#cloudSignedIn').getByRole('button', { name: 'Sair da conta' }).click();
+  await page.locator('#cloudAccountPanel').getByRole('button', { name: 'Sair da conta' }).click();
   await confirmAppDialog(page);
 
   await expect(page.locator('#page-login')).toBeVisible();
