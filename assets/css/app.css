@@ -1710,13 +1710,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .workoutFinishBottom{margin-bottom:8px}
 .sheet{height:auto;max-height:min(82dvh,640px)}
 .sheetList{max-height:min(52dvh,460px)}
-#activityFormPanel summary{cursor:pointer;list-style:none}
-#activityFormPanel summary::-webkit-details-marker{display:none}
-#activityFormPanel summary::after{content:'▾';float:right;color:var(--muted)}
-#activityFormPanel[open ] summary::after{content:'▴'}
 
 /* Seus dados simplificado: ações iguais, largura total */
-.dataAction{min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center}
+.dataAction{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
+.dataHint{font-size:12px;font-weight:400;color:var(--muted)}
 .dataRecover>summary{list-style:none;cursor:pointer;background:var(--soft);color:var(--text);border-radius:10px;padding:11px 13px;font-weight:650}
 .dataRecover>summary::-webkit-details-marker{display:none}
 .dataLinks{display:flex;gap:18px;justify-content:center;padding:6px 0 2px}

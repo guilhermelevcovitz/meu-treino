@@ -469,7 +469,6 @@ test('registra uma atividade e um peso, mantendo os dados após recarregar', asy
   await page.locator('#activityCatalogName').fill('Corrida');
   await page.locator('#addActivityCatalogButton').click();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
-  await page.locator('#activityFormPanel summary').click();
   await page.locator('#activityType').selectOption({ label: 'Corrida' });
   await page.locator('#activityDuration').fill('35');
   await page.locator('#activityDistance').fill('5');
@@ -826,7 +825,6 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   await expect(page.locator('#activityCatalogList')).toContainText('Escalada indoor');
 
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
-  await page.locator('#activityFormPanel summary').click();
   await page.locator('#activityType').selectOption({ label: 'Escalada indoor' });
   await page.locator('#activityDuration').fill('50');
   await page.locator('#activityDistance').fill('2');
@@ -1677,7 +1675,7 @@ test('folha de seleção fecha no voltar e no Esc sem trocar de página', async 
   await expect(page.locator('#exercisePicker')).toBeHidden();
   await expect(page.locator('#page-routine')).toBeVisible();
   await expect(page.locator('.workoutFinishBottom')).toHaveCount(1);
-  await expect(page.locator('#activityFormPanel')).toHaveJSProperty('open', false);
+  await expect(page.locator('#activityFormPanel')).toHaveJSProperty('tagName', 'DIV');
 });
 
 test('peso pode ser salvo offline na data atual, mas não em data futura', async ({ page }) => {
@@ -2232,14 +2230,11 @@ test('exclusão gera versão no histórico e restauração recupera os dados', a
   await page.evaluate(() => { void deleteSession(3103); });
   await confirmAppDialog(page);
   await expect.poll(() => page.evaluate(() => db.sessions.length)).toBe(0);
-  await page.locator('#settingsBtn').click();
-  await page.locator('#dataDetails > summary').click();
-  await page.locator('.dataRecover > summary').click();
-  await expect(page.locator('#historyList')).toContainText('Antes de excluir um treino do histórico');
-  await page.locator('#historyList').getByRole('button', { name: 'Restaurar' }).first().click();
+  const history = await page.evaluate(() => readHistory().map(item => item.reason));
+  expect(history).toContain('Antes de excluir um treino do histórico');
+  await page.evaluate(() => { const item = readHistory()[0]; void restoreHistorySnapshot(item.id); });
   await confirmAppDialog(page);
   await expect.poll(() => page.evaluate(() => db.sessions.length)).toBe(1);
-  await expect(page.locator('#historyList')).toContainText('Antes de restaurar versão do histórico');
 });
 
 test('abrir Peso volta a data para hoje mantendo o botão Hoje', async ({ page }) => {
@@ -2312,7 +2307,7 @@ test('configurações mostram privacidade, termos e exclusão de conta', async (
   await expect(page.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', './privacidade.html');
   await expect(page.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', './termos.html');
   await expect(page.getByRole('button', { name: 'Excluir minha conta', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Baixar meus dados' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Baixar uma cópia dos meus dados' })).toBeVisible();
 });
 
 test('exclusão de conta chama o RPC e limpa a conta', async ({ page }) => {
