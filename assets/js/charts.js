@@ -100,7 +100,7 @@ function drawChart(containerId='weightChart',forcedH){
   const padding=Math.max((max-min)*.2,.8);
   min=Math.max(0,min-padding);
   max+=padding;
-  const widthAvailable=box.clientWidth||360;
+  const widthAvailable=Math.max(200,(box.clientWidth||360)-42);
   const viewportH=Math.max(window.innerHeight,window.visualViewport?window.visualViewport.height:0);
   let weightH=230;
   if(containerId==='weightChart'&&window.innerWidth<=600){
@@ -111,8 +111,8 @@ function drawChart(containerId='weightChart',forcedH){
     const docTop=box.getBoundingClientRect().top+window.scrollY;
     weightH=Math.round(Math.max(120,Math.min(230,viewportH-tabsH-docTop-64)));
   }
-  const H=forcedH||(containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(52,Math.min(150,52+(viewportH-740)*.75))):148):weightH);
-  const L=42,R=12,T=H<90?10:18,B=H<90?24:34;
+  const H=forcedH||(containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(96,Math.min(150,52+(viewportH-740)*.75))):148):weightH);
+  const L=6,R=12,T=H<90?10:18,B=H<90?24:34;
   const dayStep=Math.max(8,Math.min(20,(widthAvailable-L-R)/30));
   const W=Math.max(widthAvailable,L+(days.length-1)*dayStep+R);
   const x=index=>days.length===1?(W+L-R)/2:L+index*(W-L-R)/Math.max(1,days.length-1);
@@ -127,12 +127,14 @@ function drawChart(containerId='weightChart',forcedH){
     return '<circle class="chartPoint" data-date="'+item.date+'" data-recorded="'+String(item.recorded)+'" data-tooltip="'+tooltip+'" cx="'+x(index)+'" cy="'+y(item.value)+'" r="'+(item.recorded?2.8:2.5)+'" fill="'+fill+'" stroke="var(--accent)" stroke-width="1.1"></circle><circle class="chartHit" data-tooltip="'+tooltip+'" cx="'+x(index)+'" cy="'+y(item.value)+'" r="16" fill="transparent"></circle>';
   }).join('');
   const ticks=H<90?[min,max]:[min,(min+max)/2,max];
-  const grid=ticks.map(value=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/><text x="'+(L-7)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
+  const grid=ticks.map(value=>'<line x1="0" x2="'+W+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/>').join('');
+  const yAxis=ticks.map(value=>'<text x="35" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
   const pxPerDay=days.length>1?(W-L-R)/(days.length-1):0;
   const labelIndexes=MeuTreinoCore.chartLabelIndexes(days.length,pxPerDay);
   const labels=labelIndexes.map(index=>'<text x="'+x(index)+'" y="'+(H-9)+'" text-anchor="middle" fill="var(--muted)" font-size="10">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>').join('');
-  box.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg>';
-  box.scrollLeft=box.scrollWidth;
+  box.innerHTML='<div class="weightChartLayout"><svg class="weightYAxis" width="42" height="'+H+'" viewBox="0 0 42 '+H+'" aria-hidden="true">'+yAxis+'</svg><div class="chartWrap weightPlotScroll"><svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg></div></div>';
+  const plot=box.querySelector('.weightPlotScroll');if(plot)plot.scrollLeft=plot.scrollWidth;
+  if(containerId==='weightChart'){const range=document.getElementById('weightChartRange');if(range)range.textContent=days.length>30?'Todo o período · role o gráfico':'Últimos 30 dias'}
   // Ajuste fino: o gráfico absorve o espaço livre para as ações rápidas
   // terminarem perto da navegação, sem sobra grande nem rolagem.
   if(containerId==='dashboardWeightChart'&&window.innerWidth<=600&&!forcedH){
@@ -140,7 +142,7 @@ function drawChart(containerId='weightChart',forcedH){
     const tabs=document.querySelector('.tabs');
     if(actions&&tabs){
       const gap=tabs.getBoundingClientRect().top-actions.getBoundingClientRect().bottom;
-      const target=Math.round(Math.max(52,Math.min(190,H+gap-16)));
+      const target=Math.round(Math.max(96,Math.min(190,H+gap-16)));
       if(Math.abs(target-H)>8)drawChart(containerId,target);
     }
   }

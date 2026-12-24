@@ -566,14 +566,14 @@ test('menu inicial reúne dias ativos e gráfico de peso; exercícios fica em ab
   await page.reload();
   await expect(page.locator('#page-home')).toBeVisible();
   await expect(page.locator('#trainingDays')).toBeVisible();
-  await expect(page.locator('#dashboardWeightChart svg')).toBeVisible();
+  await expect(page.locator('#dashboardWeightChart .weightPlotScroll svg')).toBeVisible();
   await expect(page.locator('.tabs button')).toHaveCount(3);
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.locator('#page-exercises')).toBeVisible();
   await expect(page.locator('#page-exercises #trainingDays')).toHaveCount(0);
   await expect(page.locator('#page-exercises #weightChart')).toHaveCount(0);
   await page.getByRole('button', { name: /Peso/ }).click();
-  await expect(page.locator('#weightChart svg')).toBeVisible();
+  await expect(page.locator('#weightChart .weightPlotScroll svg')).toBeVisible();
 });
 
 test('aba Peso: gráfico cabe sem rolagem e histórico tem rolagem própria', async ({ page }) => {
@@ -589,7 +589,7 @@ test('aba Peso: gráfico cabe sem rolagem e histórico tem rolagem própria', as
   });
   await page.reload();
   await page.getByRole('button', { name: /Peso/ }).click();
-  await expect(page.locator('#weightChart svg')).toBeVisible();
+  await expect(page.locator('#weightChart .weightPlotScroll svg')).toBeVisible();
   const layout = await page.evaluate(() => {
     const chart = document.querySelector('#weightChart').getBoundingClientRect();
     const legend = document.querySelector('#page-weight .weightLegend').getBoundingClientRect();
@@ -727,7 +727,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
     return {
       actionsBottom: actions.bottom,
       tabsTop: tabs.top,
-      chartHeight: document.querySelector('#dashboardWeightChart svg').getBoundingClientRect().height
+      chartHeight: document.querySelector('#dashboardWeightChart .weightPlotScroll svg').getBoundingClientRect().height
     };
   });
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
@@ -747,7 +747,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
     return {
       actionsBottom: actions.bottom,
       tabsTop: tabs.top,
-      chartHeight: document.querySelector('#dashboardWeightChart svg').getBoundingClientRect().height
+      chartHeight: document.querySelector('#dashboardWeightChart .weightPlotScroll svg').getBoundingClientRect().height
     };
   });
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
@@ -767,7 +767,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
     return {
       actionsBottom: actions.bottom,
       tabsTop: tabs.top,
-      chartHeight: document.querySelector('#dashboardWeightChart svg').getBoundingClientRect().height
+      chartHeight: document.querySelector('#dashboardWeightChart .weightPlotScroll svg').getBoundingClientRect().height
     };
   });
   await expect(page.locator('#quickStartWorkoutBtn')).toBeVisible();
@@ -1219,7 +1219,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   await page.locator('#workoutExercises input[placeholder="reps"]').nth(0).fill('8');
   await loads.nth(1).fill('30.75');
   await page.locator('#workoutExercises input[placeholder="reps"]').nth(1).fill('6');
-  await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).click();
+  await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).first().click();
 
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   const createdSession = stored.sessions.find(session => session.id !== 3);
@@ -1631,13 +1631,15 @@ test('gráfico de peso desenha um ponto por dia, repete os dias sem registro e c
   const dashboardColors = await dashboard.evaluate(box => ({
     line: getComputedStyle(box.querySelector('path')).stroke,
     marker: getComputedStyle(box.querySelector('svg circle[data-recorded="true"]')).fill,
-    width: box.scrollWidth,
-    clientWidth: box.clientWidth,
-    scrollLeft: box.scrollLeft
+    width: box.querySelector('.weightPlotScroll').scrollWidth,
+    clientWidth: box.querySelector('.weightPlotScroll').clientWidth,
+    scrollLeft: box.querySelector('.weightPlotScroll').scrollLeft,
+    axisVisible: (()=>{const a=box.querySelector('.weightYAxis').getBoundingClientRect();const b=box.getBoundingClientRect();return a.left>=b.left-1&&a.right<b.right})()
   }));
   expect(dashboardColors.marker).toBe(dashboardColors.line);
   expect(dashboardColors.width).toBeGreaterThan(dashboardColors.clientWidth);
   expect(dashboardColors.scrollLeft).toBeGreaterThan(0);
+  expect(dashboardColors.axisVisible).toBeTruthy();
 
   await page.getByRole('button', { name: /Peso/ }).click();
   const weightPage = page.locator('#weightChart');
@@ -1650,6 +1652,31 @@ test('gráfico de peso desenha um ponto por dia, repete os dias sem registro e c
   expect(pageColors.marker).toBe(pageColors.line);
   await expect(page.locator('#page-weight .weightLegend')).toContainText('Dia sem registro');
 }); 
+
+test('folha de seleção fecha no voltar e no Esc sem trocar de página', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [{ id: 301, name: 'Ficha A', archived: false, exercises: [{ id: 311, name: 'Supino' }] }],
+    sessions: [], activities: [], activityCatalog: [],
+    exercises: [{ id: 311, name: 'Supino', notes: '' }, { id: 312, name: 'Remada', notes: '' }],
+    weights: {}
+  })));
+  await page.reload();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#routines [data-routine-id="301"]').getByRole('button', { name: 'Abrir' }).click();
+  await expect(page.locator('#page-routine')).toBeVisible();
+  await page.locator('#exercisePickerField').click();
+  await expect(page.locator('#exercisePicker')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#exercisePicker')).toBeHidden();
+  await expect(page.locator('#page-routine')).toBeVisible();
+  await page.locator('#exercisePickerField').click();
+  await expect(page.locator('#exercisePicker')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#exercisePicker')).toBeHidden();
+  await expect(page.locator('#page-routine')).toBeVisible();
+  await expect(page.locator('.workoutFinishBottom')).toHaveCount(1);
+  await expect(page.locator('#activityFormPanel')).toHaveJSProperty('open', false);
+});
 
 test('peso pode ser salvo offline na data atual, mas não em data futura', async ({ page }) => {
   await page.context().setOffline(true);
@@ -1926,7 +1953,7 @@ test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', asyn
   await page.locator('#tab-home').click();
   await expect(shortcut).toBeVisible();
   await shortcut.getByRole('button', { name: 'Entrar no treinamento em andamento' }).click();
-  await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).click();
+  await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).first().click();
   await page.locator('#tab-home').click();
   await expect(shortcut).toBeHidden();
   const saved = await page.evaluate(() => ({
