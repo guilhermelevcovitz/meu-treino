@@ -102,7 +102,16 @@ function drawChart(containerId='weightChart',forcedH){
   max+=padding;
   const widthAvailable=box.clientWidth||360;
   const viewportH=Math.max(window.innerHeight,window.visualViewport?window.visualViewport.height:0);
-  const H=forcedH||(containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(52,Math.min(150,52+(viewportH-740)*.75))):148):230);
+  let weightH=230;
+  if(containerId==='weightChart'&&window.innerWidth<=600){
+    // O gráfico da aba Peso cabe inteiro na tela, sem rolagem: a altura
+    // absorve o espaço livre até a navegação inferior (legenda incluída).
+    const tabs=document.querySelector('.tabs');
+    const tabsH=tabs?tabs.getBoundingClientRect().height:78;
+    const docTop=box.getBoundingClientRect().top+window.scrollY;
+    weightH=Math.round(Math.max(120,Math.min(230,viewportH-tabsH-docTop-64)));
+  }
+  const H=forcedH||(containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(52,Math.min(150,52+(viewportH-740)*.75))):148):weightH);
   const L=42,R=12,T=H<90?10:18,B=H<90?24:34;
   const dayStep=Math.max(8,Math.min(20,(widthAvailable-L-R)/30));
   const W=Math.max(widthAvailable,L+(days.length-1)*dayStep+R);

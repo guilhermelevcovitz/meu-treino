@@ -576,6 +576,39 @@ test('menu inicial reúne dias ativos e gráfico de peso; exercícios fica em ab
   await expect(page.locator('#weightChart svg')).toBeVisible();
 });
 
+test('aba Peso: gráfico cabe sem rolagem e histórico tem rolagem própria', async ({ page }) => {
+  await page.evaluate(() => {
+    const weights = {};
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      weights[d.toISOString().slice(0, 10)] = 70 + (i % 5) * 0.4;
+    }
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [], sessions: [], activities: [], exercises: [], weights
+    }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Peso/ }).click();
+  await expect(page.locator('#weightChart svg')).toBeVisible();
+  const layout = await page.evaluate(() => {
+    const chart = document.querySelector('#weightChart').getBoundingClientRect();
+    const legend = document.querySelector('#page-weight .weightLegend').getBoundingClientRect();
+    const tabs = document.querySelector('.tabs').getBoundingClientRect();
+    const list = document.querySelector('#weightList');
+    return {
+      chartBottom: chart.bottom, legendBottom: legend.bottom, tabsTop: tabs.top,
+      listClient: list.clientHeight, listScroll: list.scrollHeight,
+      overflowY: getComputedStyle(list).overflowY
+    };
+  });
+  if ((page.viewportSize()?.width || 9999) <= 600) {
+    expect(layout.legendBottom).toBeLessThanOrEqual(layout.tabsTop + 1);
+  }
+  expect(layout.overflowY).toBe('auto');
+  expect(layout.listScroll).toBeGreaterThan(layout.listClient);
+  expect(layout.listClient).toBeLessThanOrEqual(421);
+});
+
 test('exibe a marca ao lado do nome e destaca o título da página', async ({ page }) => {
   const brand = page.locator('header .brand');
   const logo = brand.locator('.brandLogo');
