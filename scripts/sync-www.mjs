@@ -6,3 +6,5 @@ mkdirSync('www');
 for (const f of ['index.html','privacidade.html','termos.html','manifest.webmanifest','icon-192.png','icon-512.png']) cpSync(f, 'www/'+f);
 cpSync('assets', 'www/assets', { recursive: true });
 console.log('www/ sincronizado a partir do site.');
+
+// Build do APK de teste disparado pelo CI a cada push nesta branch.
