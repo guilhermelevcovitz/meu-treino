@@ -2330,3 +2330,25 @@ test('exclusão de conta chama o RPC e limpa a conta', async ({ page }) => {
   await page.locator('#appDialogConfirm').click();
   await expect(page.getByRole('button', { name: 'Apagar dados deste aparelho' })).toHaveCount(0);
 });
+
+test('calendário completo filtra por ano e mês a partir do primeiro registro', async ({ page }) => {
+  const year = new Date().getFullYear();
+  await page.evaluate((year) => {
+    db.sessions = [{ id: 8801, routineId: 1, routineName: 'Ficha A', startedAt: new Date(year, 0, 10, 18, 30).toISOString(), exercises: [] }];
+    db.activities = [{ id: 8802, type: 'Corrida', date: year + '-02-11' }];
+    db.weights = { [year + '-03-12']: 72 };
+    saveDB(); renderTrainingDays();
+  }, year);
+  await expect(page.getByText('Dias com academia, cardio ou esportes.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Calendário completo' }).click();
+  await expect(page.locator('#page-calendar')).toBeVisible();
+  await expect(page.locator('#calendarYearFilters .filterChip[aria-pressed="true"]')).toHaveText(String(year));
+  const titles = page.locator('.calendarMonthTitle');
+  await expect(titles.first()).toContainText(String(year));
+  const countBefore = await titles.count();
+  expect(countBefore).toBeGreaterThanOrEqual(3);
+  await page.locator('#calendarMonthFilters .filterChip', { hasText: 'jan' }).click();
+  await expect(titles).toHaveCount(countBefore - 1);
+  await page.locator('#calendarMonthFilters .filterChip', { hasText: 'jan' }).click();
+  await expect(titles).toHaveCount(countBefore);
+});
