@@ -1734,9 +1734,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .filterChip[aria-pressed="true"]{background:var(--accent);color:#fff}
 .calendarFilterLabel{display:block;margin-top:16px}
 .calendarMonth .dayCell{height:32px;font-size:12px}
-.calendarFullBtn{height:32px;padding:0 12px;font-size:13px;margin-top:6px}
-.homeActivityCalendar{padding-bottom:8px}
-@media(max-width:420px){.homeActivityCalendar .dayCell{height:22px}}
+.calendarFullBtn{height:36px;padding:0 12px;font-size:13px;white-space:nowrap}
+.homeActivityCalendar{padding:12px 14px}
+@media(max-width:420px){.homeActivityCalendar .dayCell{height:24px}}
 
 .calendarFilters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .calendarFilter{position:relative}
@@ -1744,5 +1744,4 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .calendarOption{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;font-size:14px;cursor:pointer}
 .calendarOption:active{background:var(--soft)}
 .calendarOption input{width:18px;height:18px;accent-color:var(--accent)}
-.homeActivityCalendar .activityLegend{flex-wrap:nowrap;gap:8px;margin-top:6px}.homeActivityCalendar .activityLegend span{white-space:nowrap}
-.homeActivityCalendar{padding-top:10px}
+.homeCalendarHeader{align-items:center}.homeCalendarHeader b{white-space:nowrap}.homeCalendarFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.homeActivityCalendar .activityLegend{flex-wrap:nowrap;gap:10px;margin-top:0}.homeActivityCalendar .activityLegend span{white-space:nowrap}
