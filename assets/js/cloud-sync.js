@@ -80,10 +80,10 @@
   const summary = data => {
     const safe = data || {};
     return [
-      (safe.routines || []).length + ' ficha(s)',
-      (safe.sessions || []).length + ' treino(s)',
-      (safe.exercises || []).length + ' exercício(s)',
-      (safe.activities || []).length + ' atividade(s)',
+      plural((safe.routines || []).length, 'ficha', 'fichas'),
+      plural((safe.sessions || []).length, 'treino', 'treinos'),
+      plural((safe.exercises || []).length, 'exercício', 'exercícios'),
+      plural((safe.activities || []).length, 'atividade', 'atividades'),
       Object.keys(safe.weights || {}).length + ' pesagem(ns)'
     ].join(' · ');
   };

@@ -59,7 +59,7 @@ async function deleteActivityCatalogItem(id){
   if(!item)return;
   const uses=db.activities.filter(activity=>exerciseKey(activity.type)===exerciseKey(item.name)).length;
   if(uses){
-    await appAlert('Atividade em uso','Esta atividade aparece em '+uses+' registro(s) do histórico. O catálogo não pode removê-la enquanto esses registros existirem.');
+    await appAlert('Atividade em uso','Esta atividade aparece em '+plural(uses,'registro','registros')+' do histórico. O catálogo não pode removê-la enquanto esses registros existirem.');
     return;
   }
   if(!await appConfirm('Excluir atividade do catálogo?',{message:'Excluir '+item.name+' do catálogo?',confirmText:'Excluir',tone:'danger'}))return;
@@ -79,7 +79,7 @@ function renderActivityCatalog(){
   if(counter)counter.textContent=items.length+' de '+db.activityCatalog.length+' atividades';
   list.innerHTML=items.length?items.map(item=>{
     const uses=db.activities.filter(activity=>exerciseKey(activity.type)===exerciseKey(item.name)).length;
-    return `<div class="item" data-activity-catalog-id="${esc(item.id)}"><div class="row"><span class="grow"><b>${esc(item.name)}</b></span><span class="pill">${uses} registro(s)</span></div><div class="row top"><button class="secondary grow" onclick="editActivityCatalogItem(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">Editar</button><button class="danger" onclick="deleteActivityCatalogItem(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">Excluir</button></div></div>`;
+    return `<div class="item" data-activity-catalog-id="${esc(item.id)}"><div class="row"><span class="grow"><b>${esc(item.name)}</b></span><span class="pill">${plural(uses,'registro','registros')}</span></div><div class="row top"><button class="secondary grow" onclick="editActivityCatalogItem(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">Editar</button><button class="danger" onclick="deleteActivityCatalogItem(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">Excluir</button></div></div>`;
   }).join(''):'<div class="empty">Nenhuma atividade encontrada. Cadastre uma atividade acima.</div>';
 }
 function resetActivityForm(){
@@ -137,25 +137,25 @@ function editActivity(id){
   document.getElementById('activityDuration').value=activity.duration;
   document.getElementById('activityDistance').value=activity.distance??'';
   document.getElementById('activityCalories').value=activity.calories??'';
-  document.getElementById('activityNotes').value=activity.notes||'';
+  document.getElementById('activityNotes').value=activity.notes||'';const opt=document.getElementById('activityOptional');if(opt)opt.open=Boolean(activity.distance??activity.calories??activity.notes);
   document.getElementById('activityFormTitle').textContent='Editar atividade';
   document.getElementById('saveActivityBtn').textContent='Salvar alterações';
   document.getElementById('cancelActivityEdit').classList.remove('hidden');
   document.getElementById('activityFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
 }
 function cancelActivityEdit(){resetActivityForm()}
-async function deleteActivity(id){if(!await appConfirm('Excluir atividade do histórico?',{confirmText:'Excluir',tone:'danger'}))return;recordHistorySnapshot('Antes de excluir uma atividade');db.activities=db.activities.filter(a=>a.id!==id);saveDB();renderActivityHistory();renderTrainingDays();if(editingActivityId===id)resetActivityForm();toast('Atividade excluída')}
+function deleteActivity(id){const index=db.activities.findIndex(a=>a.id===id);if(index<0)return;const removed=db.activities[index];recordHistorySnapshot('Antes de excluir uma atividade');db.activities=db.activities.filter(a=>a.id!==id);saveDB();renderActivityHistory();renderTrainingDays();if(editingActivityId===id)resetActivityForm();toast('Atividade excluída','Desfazer',()=>{db.activities.splice(Math.min(index,db.activities.length),0,removed);saveDB();renderActivityHistory();renderTrainingDays()})}
 function renderActivityHistory(){
   const all=[...(db.activities||[])].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
   const range=initializeHistoryRange('activity');
   const list=range.invalid?[]:all.filter(activity=>historyDateMatches(activity.date,range));
   document.getElementById('activityCount').textContent=list.length===all.length
-    ?all.length+' atividade(s)'
+    ?plural(all.length,'atividade','atividades')
     :list.length+' de '+all.length+' atividades';
   const box=document.getElementById('activityHistory');
   box.innerHTML=range.invalid
     ?'<div class="empty">A data inicial deve ser anterior à data final.</div>'
-    :list.length?list.map(activity=>'<div class="item"><div class="row"><b class="grow">'+esc(activity.type)+'</b><span class="pill">'+activity.duration+' min</span></div><div class="dateMeta">'+esc(dateLabel(activity.date))+(activity.distance!==null&&activity.distance!==undefined?' · '+activity.distance+' km':'')+(activity.calories!==null&&activity.calories!==undefined?' · '+activity.calories+' kcal':'')+'</div>'+(activity.notes?'<div class="note">'+esc(activity.notes)+'</div>':'')+'<div class="row top"><button class="secondary grow" onclick="editActivity('+activity.id+')">Editar</button><button class="danger" onclick="deleteActivity('+activity.id+')">Excluir</button></div></div>').join('')
+    :list.length?'<div class="tableHead activityTableGrid" aria-hidden="true"><span>Data</span><span>Atividade</span><span>Duração</span><span></span></div>'+list.map(activity=>'<div class="tableRow activityTableGrid"><span>'+esc(activity.date.split('-').reverse().join('/'))+'</span><span class="tableMain"><b>'+esc(activity.type)+'</b>'+((activity.distance!==null&&activity.distance!==undefined)||(activity.calories!==null&&activity.calories!==undefined)||activity.notes?'<small>'+esc([activity.distance!==null&&activity.distance!==undefined?activity.distance+' km':null,activity.calories!==null&&activity.calories!==undefined?activity.calories+' kcal':null,activity.notes||null].filter(Boolean).join(' · '))+'</small>':'')+'</span><span>'+activity.duration+' min</span><button type="button" class="secondary rowActionsBtn" aria-expanded="false" aria-label="Ações de '+esc(activity.type)+' em '+esc(activity.date.split('-').reverse().join('/'))+'" onclick="toggleRowActions(this)">⋯</button><div class="rowActions hidden"><button class="secondary grow" onclick="editActivity('+activity.id+')">Editar</button><button class="danger" onclick="deleteActivity('+activity.id+')">Excluir</button></div></div>').join('')
     :all.length?'<div class="empty">Nenhuma atividade no período selecionado. Ajuste as datas ou exiba todo o período.</div>':'<div class="empty">Nenhuma atividade registrada ainda.</div>';
   box.scrollTop=0;
 }

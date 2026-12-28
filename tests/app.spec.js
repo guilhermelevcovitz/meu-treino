@@ -171,7 +171,7 @@ test('reordenação por arrastar na edição da ficha persiste a ordem sem alter
   })));
   await page.reload();
   await page.getByRole('button',{name:/Exercícios/}).click();
-  await page.locator('#routines [data-routine-id="801"]').getByRole('button',{name:'Abrir'}).click();
+  await page.locator('#routines [data-routine-id="801"]').click();
   const list=page.locator('#routineExercises');
   const names=()=>list.locator('.routineExerciseName').allTextContents();
   await expect.poll(names).toEqual(['Supino reto','Remada curvada','Desenvolvimento']);
@@ -317,7 +317,7 @@ test('tocar em um dia do calendário abre resumo das sessões e atividades sem n
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('Ficha A');
   await expect(dialog).toContainText('Supino reto');
-  await expect(dialog).toContainText('2 série(s)');
+  await expect(dialog).toContainText('2 séries');
   await expect(dialog).toContainText('Corrida');
   await expect(dialog).toContainText('35 min · 5 km · 300 kcal');
   await expect(dialog).toContainText('Ritmo leve');
@@ -450,7 +450,7 @@ test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) =>
   await expect(page.locator('#catalogList').getByText('Exercício Playwright')).toBeVisible();
 
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
-  await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines .routineCard').first().click();
   await page.locator('#exercisePickerField').click();
   await page.locator('#exercisePickerSearch').fill('Exercício Playwright');
   await page.locator('.sheetItem', { hasText: 'Exercício Playwright' }).click();
@@ -471,6 +471,7 @@ test('registra uma atividade e um peso, mantendo os dados após recarregar', asy
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
   await page.locator('#activityType').selectOption({ label: 'Corrida' });
   await page.locator('#activityDuration').fill('35');
+  await page.locator('#activityOptional summary').click();
   await page.locator('#activityDistance').fill('5');
   await page.getByRole('button', { name: 'Salvar atividade' }).click();
   await expect(page.locator('#activityHistory')).toContainText('Corrida');
@@ -550,7 +551,7 @@ test('exibe observações cadastradas no catálogo durante o treino', async ({ p
   });
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines .routineCard').first().click();
   await page.getByRole('button', { name: /Iniciar treino/ }).click();
   await expect(page.locator('#workoutExercises')).toContainText('Manter a coluna neutra');
 });
@@ -650,7 +651,7 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   const subtitle = page.locator('#page-exercises h3').first();
   await expect(title).toHaveText('Exercícios');
   await expect(subtitle).toHaveText('Academia');
-  await expect(title).toHaveCSS('border-left-width', '6px');
+  await expect(title).toHaveCSS('border-left-width', '4px');
   const styles = await page.evaluate(() => ({
     titleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).fontSize),
     subtitleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h3')).fontSize),
@@ -827,6 +828,7 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
   await page.locator('#activityType').selectOption({ label: 'Escalada indoor' });
   await page.locator('#activityDuration').fill('50');
+  await page.locator('#activityOptional summary').click();
   await page.locator('#activityDistance').fill('2');
   await page.getByRole('button', { name: 'Salvar atividade' }).click();
   await expect(page.locator('#activityHistory')).toContainText('Escalada indoor');
@@ -856,7 +858,7 @@ test('excluir atividade do catálogo funciona com ID da interface e preserva reg
   await usedRow.getByRole('button', { name: 'Excluir' }).click();
   const usageAlert = page.locator('#appDialog');
   await expect(usageAlert).toBeVisible();
-  await expect(usageAlert).toContainText('aparece em 1 registro(s)');
+  await expect(usageAlert).toContainText('aparece em 1 registro');
   await usageAlert.getByRole('button', { name: 'Entendi' }).click();
   await expect(page.locator('#activityCatalogList')).toContainText('Patins');
 
@@ -913,7 +915,7 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   })));
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await page.locator('#routines [data-routine-id="701"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines [data-routine-id="701"]').click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
 
   const card = page.locator('#workoutExercises .workoutExerciseCard');
@@ -925,9 +927,7 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(card).not.toContainText('Volume anterior');
   await expect(card).not.toContainText('Último registro');
 
-  const toggle = page.locator('#referenceToggle');
-  await expect(toggle).toBeVisible();
-  await expect(toggle).toBeChecked();
+  await expect(page.locator('#refModeExercise')).toHaveAttribute('aria-checked', 'true');
   await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
   await expect(card.locator('.sethead span').nth(0)).toHaveCSS('text-align', 'left');
   await expect(card.locator('.sethead span').nth(1)).toHaveCSS('text-align', 'left');
@@ -940,16 +940,16 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
   await expect(card.locator('.reference').nth(0)).toContainText('12 reps');
 
-  await page.locator('.referenceModeSwitch').click();
-  await expect(toggle).not.toBeChecked();
+  await page.locator('#refModeRoutine').click();
+  await expect(page.locator('#refModeRoutine')).toHaveAttribute('aria-checked', 'true');
   await expect(card.locator('.reference').nth(0)).toContainText('20 kg');
   await expect(card.locator('.reference').nth(0)).toContainText('10 reps');
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 10/12/2026');
   const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoWorkoutDraftV1')));
   expect(draft.refMode).toBe('routine');
 
-  await page.locator('.referenceModeSwitch').click();
-  await expect(toggle).toBeChecked();
+  await page.locator('#refModeExercise').click();
+  await expect(page.locator('#refModeExercise')).toHaveAttribute('aria-checked', 'true');
   await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 11/12/2026');
   await expect(card.locator('input[placeholder="kg"]')).toHaveCount(3);
@@ -978,7 +978,7 @@ test('histórico do exercício abre durante o treino e mostra data, ficha e sér
   })));
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await page.locator('#routines [data-routine-id="701"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines [data-routine-id="701"]').click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
 
   const card = page.locator('#workoutExercises .workoutExerciseCard');
@@ -1025,14 +1025,13 @@ test('referência do último treino da ficha aceita IDs numéricos salvos como t
   })));
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await page.locator('#routines [data-routine-id="901"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines [data-routine-id="901"]').click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
 
   const card = page.locator('#workoutExercises .workoutExerciseCard');
-  const toggle = page.locator('#referenceToggle');
-  await expect(toggle).toBeChecked();
-  await page.locator('.referenceModeSwitch').click();
-  await expect(toggle).not.toBeChecked();
+  await expect(page.locator('#refModeExercise')).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#refModeRoutine').click();
+  await expect(page.locator('#refModeRoutine')).toHaveAttribute('aria-checked', 'true');
   await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
   await expect(card.locator('.reference').first()).toContainText('35 kg');
   await expect(card.locator('.reference').first()).toContainText('10 reps');
@@ -1116,7 +1115,7 @@ test('substitui treino em andamento pelos dois caminhos sem usar confirmação n
   await page.getByRole('button', { name: /Exercícios/ }).click();
 
   // Primeiro entrypoint: iniciar pela tela da ficha A.
-  await page.locator('#routines [data-routine-id="801"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines [data-routine-id="801"]').click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
   await expect(page.locator('#page-workout')).toBeVisible();
   await expect(page.locator('#workoutTitle')).toHaveText('Ficha A');
@@ -1151,7 +1150,7 @@ test('substitui treino em andamento pelos dois caminhos sem usar confirmação n
 
   // Terceiro início: substituir pela ação dentro da tela de outra ficha.
   await page.locator('#tab-exercises').click();
-  await page.locator('#routines [data-routine-id="801"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines [data-routine-id="801"]').click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
   await expect(replaceDialog).toBeVisible();
   await expect(replaceDialog).toContainText('Ficha B');
@@ -1177,7 +1176,7 @@ test('cancelar treino exige confirmação e descarta somente o rascunho ativo', 
   })));
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await page.locator('#routines [data-routine-id="91"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines [data-routine-id="91"]').click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
   await page.locator('#workoutExercises input[placeholder="kg"]').first().fill('25');
   await page.locator('#page-workout').getByRole('button', { name: 'Cancelar treino' }).click();
@@ -1211,7 +1210,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   await expect(page.locator('#weightValue')).toHaveValue('78,5');
 
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await page.locator('#routines [data-routine-id="1"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines [data-routine-id="1"]').click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
   await expect(page.locator('#workoutExercises .reference').first()).toContainText('20,5 kg');
   const loads = page.locator('#workoutExercises input[placeholder="kg"]');
@@ -1225,6 +1224,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   const createdSession = stored.sessions.find(session => session.id !== 3);
   expect(createdSession.date).toBe(createdSession.startedAt);
   expect(createdSession.exercises[0].sets.map(set => set.weight)).toEqual([22.5, 30.75]);
+  await page.locator('#routineHistory').getByRole('button', { name: 'Detalhes' }).first().click();
   await page.locator('#routineHistory').getByRole('button', { name: 'Editar' }).first().click();
   await page.getByLabel('Carga em kg').nth(0).fill('24,75');
   await page.getByRole('button', { name: 'Salvar alterações' }).first().click();
@@ -1588,7 +1588,7 @@ test('permite excluir um registro antigo de peso e atualiza os dois gráficos', 
   const row = page.locator('[data-weight-date="'+oldDate+'"]');
   await expect(row).toContainText('81,2 kg');
   await row.getByRole('button', { name: 'Excluir' }).click();
-  await confirmAppDialog(page);
+  await expect(page.locator('.toastAction')).toHaveText('Desfazer');
   await expect(row).toHaveCount(0);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')).weights);
   expect(saved[oldDate]).toBeUndefined();
@@ -1626,7 +1626,7 @@ test('gráfico de peso desenha um ponto por dia, repete os dias sem registro e c
   expect(points.slice(-6).filter(point => point.fill === 'var(--panel)')).toHaveLength(4);
   expect(points.slice(-6).every(point => point.stroke === 'var(--accent)')).toBeTruthy();
   await expect(page.locator('#page-home .weightLegend')).toContainText('Peso registrado');
-  await expect(page.locator('#page-home .weightLegend')).toContainText('Dia sem registro');
+  await expect(page.locator('#page-home .weightLegend')).toContainText('Sem registro');
 
   const dashboardColors = await dashboard.evaluate(box => ({
     line: getComputedStyle(box.querySelector('path')).stroke,
@@ -1650,7 +1650,7 @@ test('gráfico de peso desenha um ponto por dia, repete os dias sem registro e c
     marker: getComputedStyle(box.querySelector('svg circle[data-recorded="true"]')).fill
   }));
   expect(pageColors.marker).toBe(pageColors.line);
-  await expect(page.locator('#page-weight .weightLegend')).toContainText('Dia sem registro');
+  await expect(page.locator('#page-weight .weightLegend')).toContainText('Sem registro');
 }); 
 
 test('folha de seleção fecha no voltar e no Esc sem trocar de página', async ({ page }) => {
@@ -1662,7 +1662,7 @@ test('folha de seleção fecha no voltar e no Esc sem trocar de página', async 
   })));
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await page.locator('#routines [data-routine-id="301"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines [data-routine-id="301"]').click();
   await expect(page.locator('#page-routine')).toBeVisible();
   await page.locator('#exercisePickerField').click();
   await expect(page.locator('#exercisePicker')).toBeVisible();
@@ -1734,7 +1734,7 @@ test('histórico de atividades limita a altura, inicia nos últimos 30 dias e pe
   expect(dimensions.overflow).toBe('auto');
   expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.height);
   await page.locator('#activityHistoryFilters').getByRole('button', { name: 'Todo o período' }).click();
-  await expect(page.locator('#activityCount')).toHaveText('46 atividade(s)');
+  await expect(page.locator('#activityCount')).toHaveText('46 atividades');
   await expect(history).toContainText('Caminhada antiga');
 });
 
@@ -1757,7 +1757,7 @@ test('histórico da ficha tem filtro por período e área de rolagem fixa', asyn
   });
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await page.locator('#routines').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines .routineCard').first().click();
   await expect(page.locator('#routineSessionCount')).toHaveText('30 de 43 treinos');
   const history = page.locator('#routineHistory');
   const dimensions = await history.evaluate(el => ({height:el.clientHeight,scrollHeight:el.scrollHeight,overflow:getComputedStyle(el).overflowY}));
@@ -1991,7 +1991,7 @@ test('gráfico por exercício rola horizontalmente sem deslocar o eixo Y', async
   });
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await page.locator('#routines [data-routine-id="21"]').getByRole('button', { name: 'Abrir' }).click();
+  await page.locator('#routines [data-routine-id="21"]').click();
   await expect(page.locator('#page-routine #exerciseChart')).toHaveCount(0);
   await page.locator('#page-routine').getByRole('button', { name: '← Exercícios' }).click();
   await page.getByRole('button', { name: /Desempenho Geral/ }).click();
@@ -2022,7 +2022,7 @@ test('ações das fichas ficam recolhidas até tocar em Ações', async ({ page 
   await page.getByRole('button', { name: /Exercícios/ }).click();
 
   const card = page.locator('#routines [data-routine-id="31"]');
-  const toggle = card.getByRole('button', { name: 'Ações' });
+  const toggle = card.getByRole('button', { name: /Ações da ficha/ });
   const actions = card.locator('#routineActions-31');
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -2038,7 +2038,7 @@ test('ações das fichas ficam recolhidas até tocar em Ações', async ({ page 
   await expect(remove).toBeVisible();
   await expect(actions.locator('button')).toHaveCount(3);
   for (const button of await actions.locator('button').all()) {
-    await expect(button).toHaveCSS('min-height', '40px');
+    await expect(button).toHaveCSS('min-height', '48px');
   }
   await expect(remove).toHaveCSS('color', 'rgb(192, 57, 43)');
 
@@ -2253,7 +2253,7 @@ test('gráfico de peso mostra o rótulo do último dia e scrollbar só ao rolar'
     const yesterday = localDate(new Date(Date.now() - 86400000));
     const twoDaysAgo = localDate(new Date(Date.now() - 172800000));
     db.weights = { [twoDaysAgo]: 71.9, [yesterday]: 71.6, [today]: 71.1 };
-    saveDB(); drawChart('dashboardWeightChart');
+    saveDB(); renderTrainingDays(); drawChart('dashboardWeightChart');
   });
   const chart = page.locator('#dashboardWeightChart');
   const labels = await chart.locator('svg text').allTextContents();
@@ -2290,7 +2290,7 @@ test('tocar num ponto do gráfico mostra o valor e tocar fora fecha', async ({ p
     const today = localDate();
     const yesterday = localDate(new Date(Date.now() - 86400000));
     db.weights = { [yesterday]: 71.6, [today]: 71.1 };
-    saveDB(); drawChart('dashboardWeightChart');
+    saveDB(); renderTrainingDays(); drawChart('dashboardWeightChart');
   });
   const chart = page.locator('#dashboardWeightChart');
   await chart.locator('.chartHit').last().click({ force: true });
@@ -2353,4 +2353,29 @@ test('calendário completo filtra por ano e mês a partir do primeiro registro',
   await expect(titles).toHaveCount(countBefore - 1);
   await page.locator('#calendarMonthFilters .calendarOption', { hasText: 'Janeiro' }).click();
   await expect(titles).toHaveCount(countBefore);
+});
+
+test('treino destaca o exercício focado, mostra progresso e menu vazio guia o primeiro passo', async ({ page }) => {
+  await expect(page.locator('#homeOnboarding')).toBeVisible();
+  await expect(page.locator('#dashboardWeightLegend')).toBeHidden();
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines: [{ id: 41, name: 'Ficha foco', archived: false, exercises: [{ id: 411, name: 'Supino' }, { id: 412, name: 'Crucifixo' }] }],
+    sessions: [], activities: [], activityCatalog: [],
+    exercises: [{ id: 411, name: 'Supino', notes: '' }, { id: 412, name: 'Crucifixo', notes: '' }], weights: {}
+  })));
+  await page.reload();
+  await expect(page.locator('#homeOnboarding')).toBeHidden();
+  await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#routines [data-routine-id="41"]').click();
+  await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+  const cards = page.locator('#workoutExercises .workoutExerciseCard');
+  await expect(page.locator('#workoutProgress')).toHaveText('0 de 2 exercícios · 0 séries');
+  const firstInput = cards.nth(0).locator('input[placeholder="kg"]').first();
+  await firstInput.click();
+  await firstInput.fill('20');
+  await expect(cards.nth(0)).toHaveCSS('border-color', 'rgb(40, 103, 232)');
+  await expect(page.locator('#workoutProgress')).toHaveText('1 de 2 exercícios · 1 série');
+  await cards.nth(1).locator('input[placeholder="kg"]').first().click();
+  await expect(cards.nth(1)).toHaveCSS('border-color', 'rgb(40, 103, 232)');
+  await expect(cards.nth(0)).not.toHaveCSS('border-color', 'rgb(40, 103, 232)');
 });
