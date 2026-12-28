@@ -21,7 +21,8 @@
       : '';
   }
 
-  function esc(value) {
+  function plural(n,singular,pluralForm){return n+' '+(n===1?singular:pluralForm)}
+function esc(value) {
     return String(value).replace(/[&<>"']/g, char => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[char]));
@@ -176,5 +177,5 @@
     return imported;
   }
 
-  return { parseDecimalInput, formatDecimalInput, esc, localDate, dateLabel, stampLabel, sessionVolume, chartLabelIndexes, exerciseKey, normalizeActivityCatalog, normalizeImportedBackup, DEFAULT_ACTIVITY_CATALOG };
+  return { parseDecimalInput, formatDecimalInput, plural, esc, localDate, dateLabel, stampLabel, sessionVolume, chartLabelIndexes, exerciseKey, normalizeActivityCatalog, normalizeImportedBackup, DEFAULT_ACTIVITY_CATALOG };
 });
