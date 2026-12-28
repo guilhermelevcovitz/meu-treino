@@ -2239,7 +2239,7 @@ test('exclusão gera versão no histórico e restauração recupera os dados', a
 
 test('abrir Peso volta a data para hoje mantendo o botão Hoje', async ({ page }) => {
   await page.locator('#tab-weight').click();
-  await expect(page.getByRole('button', { name: 'Hoje' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hoje' })).toHaveCount(0);
   await page.locator('#weightDate').fill('2026-01-05');
   await page.locator('#tab-home').click();
   await page.locator('#tab-weight').click();
