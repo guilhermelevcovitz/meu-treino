@@ -1165,9 +1165,9 @@ html[data-theme="dark"] .themeIcon [data-theme-icon="dark"] {
 
 .activeWorkoutShortcut button {
   max-width:100%;
-  min-height:42px;
-  padding:9px 11px;
-  font-size:12px;
+  min-height:48px;
+  padding:12px 16px;
+  font-size:15px;
   line-height:1.2;
 }
 
@@ -1727,3 +1727,14 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .accountAction{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--text);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;min-height:48px}
 .accountAction.danger{color:var(--danger);background:none;padding-left:2px}
 .appVersion{text-align:center;margin-top:8px}
+
+/* Calendário completo */
+.filterChips{display:flex;flex-wrap:wrap;gap:8px}
+.filterChip{height:34px;line-height:1;padding:0 13px;border-radius:99px;background:var(--soft);color:var(--text);font-size:13px;font-weight:650;min-height:34px}
+.filterChip[aria-pressed="true"]{background:var(--accent);color:#fff}
+.calendarFilterLabel{display:block;margin-top:16px}
+.calendarMonth .dayCell{height:42px;font-size:13px}
+.homeCalendarFooter{display:flex;align-items:center;gap:10px;margin-top:6px}.homeCalendarFooter .activityLegend{flex:1;margin-top:0}.calendarFullBtn{height:36px;padding:0 12px;font-size:13px;white-space:nowrap}
+.homeActivityCalendar{padding-bottom:8px}
+.homeCalendarFooter .activityLegend{gap:6px 10px}
+@media(max-width:420px){.homeActivityCalendar .dayCell{height:24px}}

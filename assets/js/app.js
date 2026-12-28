@@ -41,11 +41,11 @@ function showPage(p,fromPopState=false){
   const settingsButton=document.getElementById('settingsBtn');
   if(settingsButton){settingsButton.classList.toggle('hidden',p==='login');if(p==='settings')settingsButton.setAttribute('aria-current','page');else settingsButton.removeAttribute('aria-current')}
   document.getElementById('appNavigation')?.classList.toggle('hidden',p==='login');
-  ['login','home','exercises','routine','workout','weight','analysis','edit-session','catalog','activity-catalog','settings'].forEach(name=>{
+  ['login','home','calendar','exercises','routine','workout','weight','analysis','edit-session','catalog','activity-catalog','settings'].forEach(name=>{
     const section=document.getElementById('page-'+name);
     if(section)section.classList.toggle('hidden',name!==p);
   });
-  document.getElementById('tab-home').classList.toggle('active',p==='home');
+  document.getElementById('tab-home').classList.toggle('active',p==='home'||p==='calendar');
   document.getElementById('tab-exercises').classList.toggle('active',['exercises','routine','workout','analysis','edit-session','catalog','activity-catalog'].includes(p));
   document.getElementById('tab-weight').classList.toggle('active',p==='weight');
 
@@ -53,6 +53,8 @@ function showPage(p,fromPopState=false){
     renderTrainingDays();
     drawChart('dashboardWeightChart');
     renderActiveWorkoutShortcut();
+  }else if(p==='calendar'){
+    renderFullCalendar();
   }else if(p==='exercises'){
     renderActiveWorkoutShortcut();
     renderRoutines();
@@ -529,7 +531,7 @@ function renderActiveWorkoutShortcut(){
     panel.classList.toggle('hidden',!active);
     if(!active)return;
     const name=panel.querySelector('.activeWorkoutName');
-    if(name)name.textContent=(active.routineName||'Treino')+' · iniciado em '+new Date(active.startedAt).toLocaleDateString('pt-BR');
+    if(name){const started=new Date(active.startedAt);name.textContent=(active.routineName||'Treino')+' · iniciado em '+started.toLocaleDateString('pt-BR')+' às '+started.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
   });
 }
 function resumeActiveWorkout(){
@@ -828,4 +830,62 @@ if ('serviceWorker' in navigator) {
       })
       .catch(err=>console.error('Falha ao registrar modo offline:',err));
   });
+}
+
+/* Calendário completo: blocos por mês, filtros de ano/mês com multiseleção */
+let calendarYears=null;
+let calendarMonths=null;
+function calendarFirstRecordDate(){
+  const dates=[];
+  (db.sessions||[]).forEach(s=>{if(s.startedAt)dates.push(localDate(new Date(s.startedAt)))});
+  (db.activities||[]).forEach(a=>{if(a.date)dates.push(a.date)});
+  Object.keys(db.weights||{}).forEach(d=>dates.push(d));
+  dates.sort();
+  return dates[0]||localDate();
+}
+function toggleCalendarFilter(kind,value){
+  const set=kind==='year'?calendarYears:calendarMonths;
+  if(set.has(value))set.delete(value);else set.add(value);
+  renderFullCalendar();
+}
+function renderFullCalendar(){
+  const today=new Date();today.setHours(12,0,0,0);
+  const first=calendarFirstRecordDate();
+  const firstYear=Number(first.slice(0,4));
+  const currentYear=today.getFullYear();
+  if(!calendarYears)calendarYears=new Set([currentYear]);
+  if(!calendarMonths)calendarMonths=new Set([0,1,2,3,4,5,6,7,8,9,10,11]);
+  const years=[];for(let y=firstYear;y<=currentYear;y++)years.push(y);
+  document.getElementById('calendarYearFilters').innerHTML=years.map(y=>`<button type="button" class="filterChip" aria-pressed="${calendarYears.has(y)}" onclick="toggleCalendarFilter('year',${y})">${y}</button>`).join('');
+  const monthNames=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  document.getElementById('calendarMonthFilters').innerHTML=monthNames.map((name,m)=>`<button type="button" class="filterChip" aria-pressed="${calendarMonths.has(m)}" onclick="toggleCalendarFilter('month',${m})">${name}</button>`).join('');
+  const gymDates=new Set(db.sessions.map(s=>localDate(new Date(s.startedAt))));
+  const activityDates=new Set((db.activities||[]).map(a=>a.date));
+  const blocks=[];
+  [...calendarYears].sort((a,b)=>b-a).forEach(year=>{
+    [...calendarMonths].sort((a,b)=>b-a).forEach(month=>{
+      if(year===currentYear&&month>today.getMonth())return;
+      if(year===firstYear&&month<Number(first.slice(5,7))-1)return;
+      const firstDay=new Date(year,month,1,12);
+      const daysInMonth=new Date(year,month+1,0).getDate();
+      const cells=[];
+      for(let i=0;i<firstDay.getDay();i++)cells.push('<span></span>');
+      let activeDays=0;
+      for(let day=1;day<=daysInMonth;day++){
+        const d=new Date(year,month,day,12);
+        const key=localDate(d);
+        const future=d>today;
+        const beforeStart=key<first;
+        const gym=!future&&gymDates.has(key);
+        const other=!future&&activityDates.has(key);
+        if(gym||other)activeDays++;
+        const cls=gym&&other?'bothActivities':gym?'trained':other?'otherActivity':'';
+        const label=gym&&other?'academia e cardio/esporte':gym?'academia':other?'cardio/esporte':'sem atividade';
+        cells.push(`<button type="button" class="dayCell ${cls} ${key===localDate(today)?'today':''} ${future?'future':''}" title="${key} · ${future?'data futura':label}" aria-label="${key} · ${label}" onclick="openDaySummary('${key}')" ${future||beforeStart?'disabled':''}>${day}</button>`);
+      }
+      const rawTitle=firstDay.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});const title=rawTitle.charAt(0).toUpperCase()+rawTitle.slice(1);
+      blocks.push(`<div class="panel top calendarMonth"><div class="row"><b class="grow calendarMonthTitle">${esc(title)}</b><span class="pill">${activeDays} ${activeDays===1?'dia':'dias'}</span></div><div class="dayWeekdays" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div class="dayGrid">${cells.join('')}</div></div>`);
+    });
+  });
+  document.getElementById('calendarMonths').innerHTML=blocks.length?blocks.join(''):'<div class="empty top">Selecione ao menos um ano e um mês para ver o calendário.</div>';
 }

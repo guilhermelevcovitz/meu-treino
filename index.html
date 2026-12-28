@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://vqeyhoectwpkycmnkxix.supabase.co wss://vqeyhoectwpkycmnkxix.supabase.co https://thigngjkmpyulfaujguk.supabase.co wss://thigngjkmpyulfaujguk.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=49" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=87"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=94"></head>
 <body class="auth-pending">
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
@@ -53,7 +53,7 @@
   </div>
 </section>
 <section id="page-home" class="hidden">
-<h2 class="pageTitle">Visão geral</h2><div id="activeWorkoutShortcut" data-active-workout-shortcut class="panel activeWorkoutShortcut hidden" aria-live="polite"><div class="row"><div class="grow"><b>Treino em andamento</b><div class="muted small top activeWorkoutName" id="activeWorkoutName"></div></div><button type="button" class="secondary" onclick="resumeActiveWorkout()">Continuar treino</button></div></div><div class="panel homeActivityCalendar"><div class="row"><div class="grow"><b>Últimas 3 semanas</b><div class="muted small">Dias com academia, cardio ou esportes.</div></div><span class="pill" id="daysTrainedCount">0 dias</span></div><div class="dayWeekdays" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div id="trainingDays" class="dayGrid" aria-label="Calendário das últimas três semanas"></div><div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span></div></div>
+<h2 class="pageTitle">Visão geral</h2><div id="activeWorkoutShortcut" data-active-workout-shortcut class="panel activeWorkoutShortcut hidden" aria-live="polite"><div class="row"><div class="grow"><b>Treino em andamento</b><div class="muted small top activeWorkoutName" id="activeWorkoutName"></div></div><button type="button" onclick="resumeActiveWorkout()">Continuar treino</button></div></div><div class="panel homeActivityCalendar"><div class="row"><div class="grow"><b>Últimas 3 semanas</b></div><span class="pill" id="daysTrainedCount">0 dias</span></div><div class="dayWeekdays" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div id="trainingDays" class="dayGrid" aria-label="Calendário das últimas três semanas"></div><div class="homeCalendarFooter"><div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span></div><button type="button" class="secondary calendarFullBtn" onclick="showPage('calendar')">Calendário completo</button></div></div>
 <div class="panel top dashboardWeightPanel"><div class="row"><b class="grow">Evolução do peso</b></div><div id="dashboardWeightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span><span><i class="weightLegendDot repeated"></i>Dia sem registro (repete o anterior)</span></div></div>
 
 <div class="quickActions" aria-label="Ações rápidas">
@@ -70,9 +70,21 @@
     <span class="quickActionLabel">Registrar peso</span>
   </button>
 </div></section>
+<section id="page-calendar" class="hidden">
+<div class="row"><button class="secondary" onclick="showPage('home')">← Menu</button><div class="grow"></div></div>
+<h2 class="pageTitle top">Calendário</h2>
+<div class="panel top">
+  <b>Ano</b>
+  <div id="calendarYearFilters" class="filterChips top" role="group" aria-label="Filtrar por ano"></div>
+  <b class="calendarFilterLabel">Mês</b>
+  <div id="calendarMonthFilters" class="filterChips top" role="group" aria-label="Filtrar por mês"></div>
+  <div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span></div>
+</div>
+<div id="calendarMonths"></div>
+</section>
 <section id="page-exercises" class="hidden">
 <h2 class="pageTitle">Exercícios</h2>
-<h3 class="top">Academia</h3><div id="activeWorkoutShortcutExercises" data-active-workout-shortcut class="panel activeWorkoutShortcut top hidden" aria-live="polite"><div class="row"><div class="grow"><b>Treino em andamento</b><div class="muted small top activeWorkoutName"></div></div><button type="button" class="secondary" onclick="resumeActiveWorkout()">Continuar treino</button></div></div><div class="panel"><div class="row"><div class="grow"><b>Suas fichas</b><div class="muted small">Organize suas fichas de treino.</div></div></div><button class="full top" onclick="createRoutine()">＋ Criar ficha</button><button class="secondary full top" onclick="showPage('catalog')">▤ Catálogo de exercícios · <span id="catalogCount">0</span></button></div><div id="routines"></div><div id="archivedRoutines"></div>
+<h3 class="top">Academia</h3><div id="activeWorkoutShortcutExercises" data-active-workout-shortcut class="panel activeWorkoutShortcut top hidden" aria-live="polite"><div class="row"><div class="grow"><b>Treino em andamento</b><div class="muted small top activeWorkoutName"></div></div><button type="button" onclick="resumeActiveWorkout()">Continuar treino</button></div></div><div class="panel"><div class="row"><div class="grow"><b>Suas fichas</b><div class="muted small">Organize suas fichas de treino.</div></div></div><button class="full top" onclick="createRoutine()">＋ Criar ficha</button><button class="secondary full top" onclick="showPage('catalog')">▤ Catálogo de exercícios · <span id="catalogCount">0</span></button></div><div id="routines"></div><div id="archivedRoutines"></div>
 <div class="panel top"><button class="full analysisEntryButton" onclick="showPage('analysis')"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/></svg><span>Desempenho Geral</span></button></div>
 <hr class="sectionDivider"><h3>Cardio e outras atividades</h3><div class="muted small">Cadastre suas modalidades e registre cada atividade.</div>
 <div class="row top"><button class="secondary full" onclick="showPage('activity-catalog')">▤ Catálogo de atividades · <span id="activityCatalogCount">0</span></button></div>
@@ -111,7 +123,7 @@
   <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
   <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">Suporte</a>
 </div>
-<div class="muted small appVersion" id="appVersion">Versão 1.6.5</div>
+<div class="muted small appVersion" id="appVersion">Versão 1.7.0</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="row"><button class="secondary" onclick="showPage('exercises')">← Exercícios</button><div class="grow"></div></div>
@@ -256,7 +268,7 @@
 <script src="./assets/js/charts.js?v=77" defer></script>
 <script src="./assets/js/activities.js?v=3" defer></script>
 <script src="./assets/js/data-tools.js?v=2" defer></script>
-<script src="./assets/js/app.js?v=79" defer></script>
+<script src="./assets/js/app.js?v=81" defer></script>
 <script src="./assets/js/cloud-sync.js?v=12" defer></script><div id="exercisePicker" class="sheetOverlay hidden" onclick="if(event.target===this)closeExercisePicker()">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Selecionar exercício">
     <div class="sheetHandle"></div>
