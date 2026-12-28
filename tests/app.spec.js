@@ -2342,13 +2342,15 @@ test('calendário completo filtra por ano e mês a partir do primeiro registro',
   await expect(page.getByText('Dias com academia, cardio ou esportes.')).toHaveCount(0);
   await page.getByRole('button', { name: 'Calendário completo' }).click();
   await expect(page.locator('#page-calendar')).toBeVisible();
-  await expect(page.locator('#calendarYearFilters .filterChip[aria-pressed="true"]')).toHaveText(String(year));
+  await expect(page.locator('#calendarYearSummary')).toHaveText(String(year));
+  await expect(page.locator('#calendarMonthSummary')).toHaveText('Todos');
   const titles = page.locator('.calendarMonthTitle');
   await expect(titles.first()).toContainText(String(year));
   const countBefore = await titles.count();
   expect(countBefore).toBeGreaterThanOrEqual(3);
-  await page.locator('#calendarMonthFilters .filterChip', { hasText: 'jan' }).click();
+  await page.locator('#calendarMonthBtn').click();
+  await page.locator('#calendarMonthFilters .calendarOption', { hasText: 'Janeiro' }).click();
   await expect(titles).toHaveCount(countBefore - 1);
-  await page.locator('#calendarMonthFilters .filterChip', { hasText: 'jan' }).click();
+  await page.locator('#calendarMonthFilters .calendarOption', { hasText: 'Janeiro' }).click();
   await expect(titles).toHaveCount(countBefore);
 });

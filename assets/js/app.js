@@ -848,6 +848,17 @@ function toggleCalendarFilter(kind,value){
   if(set.has(value))set.delete(value);else set.add(value);
   renderFullCalendar();
 }
+function toggleCalendarDropdown(kind){
+  const yearBox=document.getElementById('calendarYearFilters');
+  const monthBox=document.getElementById('calendarMonthFilters');
+  const target=kind==='year'?yearBox:monthBox;
+  const other=kind==='year'?monthBox:yearBox;
+  const opening=target.classList.contains('hidden');
+  other.classList.add('hidden');
+  target.classList.toggle('hidden',!opening);
+  document.getElementById('calendarYearBtn').setAttribute('aria-expanded',String(kind==='year'&&opening));
+  document.getElementById('calendarMonthBtn').setAttribute('aria-expanded',String(kind==='month'&&opening));
+}
 function renderFullCalendar(){
   const today=new Date();today.setHours(12,0,0,0);
   const first=calendarFirstRecordDate();
@@ -856,9 +867,14 @@ function renderFullCalendar(){
   if(!calendarYears)calendarYears=new Set([currentYear]);
   if(!calendarMonths)calendarMonths=new Set([0,1,2,3,4,5,6,7,8,9,10,11]);
   const years=[];for(let y=firstYear;y<=currentYear;y++)years.push(y);
-  document.getElementById('calendarYearFilters').innerHTML=years.map(y=>`<button type="button" class="filterChip" aria-pressed="${calendarYears.has(y)}" onclick="toggleCalendarFilter('year',${y})">${y}</button>`).join('');
-  const monthNames=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-  document.getElementById('calendarMonthFilters').innerHTML=monthNames.map((name,m)=>`<button type="button" class="filterChip" aria-pressed="${calendarMonths.has(m)}" onclick="toggleCalendarFilter('month',${m})">${name}</button>`).join('');
+  document.getElementById('calendarYearFilters').innerHTML=years.map(y=>`<label class="calendarOption"><input type="checkbox" ${calendarYears.has(y)?'checked':''} onchange="toggleCalendarFilter('year',${y})"> ${y}</label>`).join('');
+  const monthNames=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  document.getElementById('calendarMonthFilters').innerHTML=monthNames.map((name,m)=>`<label class="calendarOption"><input type="checkbox" ${calendarMonths.has(m)?'checked':''} onchange="toggleCalendarFilter('month',${m})"> ${name}</label>`).join('');
+  const selectedYears=[...calendarYears].sort((a,b)=>a-b);
+  document.getElementById('calendarYearSummary').textContent=selectedYears.length?selectedYears.join(', '):'nenhum';
+  const shortMonths=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const selectedMonths=[...calendarMonths].sort((a,b)=>a-b);
+  document.getElementById('calendarMonthSummary').textContent=selectedMonths.length===12?'Todos':selectedMonths.length?selectedMonths.map(m=>shortMonths[m]).join(', '):'nenhum';
   const gymDates=new Set(db.sessions.map(s=>localDate(new Date(s.startedAt))));
   const activityDates=new Set((db.activities||[]).map(a=>a.date));
   const blocks=[];
