@@ -529,7 +529,7 @@ function renderActiveWorkoutShortcut(){
     panel.classList.toggle('hidden',!active);
     if(!active)return;
     const name=panel.querySelector('.activeWorkoutName');
-    if(name)name.textContent=(active.routineName||'Treino')+' · iniciado em '+new Date(active.startedAt).toLocaleDateString('pt-BR');
+    if(name){const started=new Date(active.startedAt);name.textContent=(active.routineName||'Treino')+' · iniciado em '+started.toLocaleDateString('pt-BR')+' às '+started.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
   });
 }
 function resumeActiveWorkout(){
