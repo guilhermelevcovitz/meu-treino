@@ -253,3 +253,4 @@ Fontes: https://alv.design/project/an-app-to-serve-them-all · https://luismi.de
 - Densidade por agrupamento e ritmo, nunca encolhendo fonte nem espremendo coluna (FotMob).
 - Estado selecionado inequívoco num relance, sem depender só de cor (LATAM/segmentado).
 - Um número/ação herói por tela; resto em divulgação progressiva (Nubank/Airbnb).
+
