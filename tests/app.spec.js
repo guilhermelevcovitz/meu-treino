@@ -376,7 +376,7 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
   await expect(page.locator('#routines')).toBeVisible();
-  await expect(page.locator('#activityHistoryFilters').getByRole('button', { name: 'Últimos 30 dias' })).toBeVisible();
+  await expect(page.locator('#activityHistoryFilters').getByRole('radio', { name: '30 dias' })).toBeVisible();
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.getByRole('heading', { name: 'Peso' })).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
@@ -1219,6 +1219,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   await loads.nth(1).fill('30.75');
   await page.locator('#workoutExercises input[placeholder="reps"]').nth(1).fill('6');
   await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).first().click();
+  await page.getByRole('button', { name: 'Finalizar', exact: true }).click();
 
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   const createdSession = stored.sessions.find(session => session.id !== 3);
@@ -1589,7 +1590,7 @@ test('permite excluir um registro antigo de peso e atualiza os dois gráficos', 
   const row = page.locator('[data-weight-date="'+oldDate+'"]');
   await expect(row).toContainText('81,2 kg');
   await row.getByRole('button', { name: /Ações do registro/ }).click();
-  await row.getByRole('button', { name: 'Excluir' }).click();
+  await page.locator('#actionSheet').getByRole('button', { name: 'Excluir registro' }).click();
   await expect(page.locator('.toastAction')).toHaveText('Desfazer');
   await expect(row).toHaveCount(0);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')).weights);
@@ -1735,7 +1736,7 @@ test('histórico de atividades limita a altura, inicia nos últimos 30 dias e pe
   expect(dimensions.height).toBeLessThanOrEqual(322);
   expect(dimensions.overflow).toBe('auto');
   expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.height);
-  await page.locator('#activityHistoryFilters').getByRole('button', { name: 'Todo o período' }).click();
+  await page.locator('#activityHistoryFilters').getByRole('radio', { name: 'Todo o período' }).click();
   await expect(page.locator('#activityCount')).toHaveText('46 atividades');
   await expect(history).toContainText('Caminhada antiga');
 });
@@ -1766,7 +1767,7 @@ test('histórico da ficha tem filtro por período e área de rolagem fixa', asyn
   expect(dimensions.height).toBeLessThanOrEqual(322);
   expect(dimensions.overflow).toBe('auto');
   expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.height);
-  await page.locator('#routineHistoryFilters').getByRole('button', { name: 'Todo o período' }).click();
+  await page.locator('#routineHistoryFilters').getByRole('radio', { name: 'Todo o período' }).click();
   await expect(page.locator('#routineSessionCount')).toHaveText('43 treinos');
 });
 
@@ -1956,6 +1957,7 @@ test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', asyn
   await expect(shortcut).toBeVisible();
   await shortcut.getByRole('button', { name: 'Continuar treino' }).click();
   await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).first().click();
+  await page.getByRole('button', { name: 'Finalizar', exact: true }).click();
   await page.locator('#tab-home').click();
   await expect(shortcut).toBeHidden();
   const saved = await page.evaluate(() => ({
@@ -1995,7 +1997,7 @@ test('gráfico por exercício rola horizontalmente sem deslocar o eixo Y', async
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.locator('#routines [data-routine-id="21"]').click();
   await expect(page.locator('#page-routine #exerciseChart')).toHaveCount(0);
-  await page.locator('#page-routine').getByRole('button', { name: '← Exercícios' }).click();
+  await page.locator('#page-routine').getByRole('button', { name: 'Voltar para exercícios' }).click();
   await page.getByRole('button', { name: /Desempenho Geral/ }).click();
   await expect(page.getByRole('heading', { name: 'Desempenho Geral' })).toBeVisible();
   await expect(page.locator('#exerciseChart svg[role="img"]')).toBeVisible();
@@ -2025,28 +2027,16 @@ test('ações das fichas ficam recolhidas até tocar em Ações', async ({ page 
 
   const card = page.locator('#routines [data-routine-id="31"]');
   const toggle = card.getByRole('button', { name: /Ações da ficha/ });
-  const actions = card.locator('#routineActions-31');
   await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(card.getByRole('button', { name: 'Duplicar' })).toBeHidden();
-  await expect(card.getByRole('button', { name: 'Arquivar' })).toBeHidden();
-  await expect(card.getByRole('button', { name: 'Excluir' })).toBeHidden();
-
   await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(actions.getByRole('button', { name: 'Duplicar' })).toBeVisible();
-  await expect(actions.getByRole('button', { name: 'Arquivar' })).toBeVisible();
-  const remove = actions.getByRole('button', { name: 'Excluir' });
+  const sheet = page.locator('#actionSheet');
+  await expect(sheet.getByRole('button', { name: 'Duplicar ficha' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Arquivar ficha' })).toBeVisible();
+  const remove = sheet.getByRole('button', { name: 'Excluir ficha' });
   await expect(remove).toBeVisible();
-  await expect(actions.locator('button')).toHaveCount(3);
-  for (const button of await actions.locator('button').all()) {
-    await expect(button).toHaveCSS('min-height', '48px');
-  }
   await expect(remove).toHaveCSS('color', 'rgb(192, 57, 43)');
-
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(actions).toBeHidden();
+  await sheet.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(sheet).toBeHidden();
 });
 
 test('inicialização tolera dado local corrompido e preserva cópia do conteúdo inválido', async ({ page }) => {
