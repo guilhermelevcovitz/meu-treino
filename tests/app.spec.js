@@ -372,7 +372,7 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await expect(page.locator('.dayWeekdays span')).toHaveText(['D', 'S', 'T', 'Q', 'Q', 'S', 'S']);
   await expect(page.locator('#trainingDays .dayCell')).toHaveCount(21);
   await expect(page.getByText('Mais recente à direita e abaixo os dias anteriores.')).toHaveCount(0);
-  await expect(page.locator('#dashboardWeightChart')).toBeVisible();
+  await expect(page.locator('#homeOnboarding')).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
   await expect(page.locator('#routines')).toBeVisible();
@@ -1230,6 +1230,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   await page.getByRole('button', { name: 'Salvar alterações' }).first().click();
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.sessions.find(session => session.id !== 3).exercises[0].sets[0].weight).toBe(24.75);
+  await page.locator('#routineHistory').getByRole('button', { name: 'Detalhes' }).first().click();
   const [report] = await Promise.all([
     page.waitForEvent('popup'),
     page.locator('#routineHistory').getByRole('button', { name: 'Relatório' }).first().click()
@@ -1587,6 +1588,7 @@ test('permite excluir um registro antigo de peso e atualiza os dois gráficos', 
   await page.getByRole('button', { name: /Peso/ }).click();
   const row = page.locator('[data-weight-date="'+oldDate+'"]');
   await expect(row).toContainText('81,2 kg');
+  await row.getByRole('button', { name: /Ações do registro/ }).click();
   await row.getByRole('button', { name: 'Excluir' }).click();
   await expect(page.locator('.toastAction')).toHaveText('Desfazer');
   await expect(row).toHaveCount(0);
