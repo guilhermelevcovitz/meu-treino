@@ -177,5 +177,6 @@ function esc(value) {
     return imported;
   }
 
-  return { parseDecimalInput, formatDecimalInput, plural, esc, localDate, dateLabel, stampLabel, sessionVolume, chartLabelIndexes, exerciseKey, normalizeActivityCatalog, normalizeImportedBackup, DEFAULT_ACTIVITY_CATALOG };
+  function shortStampLabel(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return String(value||'');const wd=['dom','seg','ter','qua','qui','sex','sáb'][d.getDay()];const pad=n=>String(n).padStart(2,'0');return wd+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' · '+pad(d.getHours())+':'+pad(d.getMinutes())}
+  return { parseDecimalInput, formatDecimalInput, plural, esc, localDate, dateLabel, stampLabel, shortStampLabel, sessionVolume, chartLabelIndexes, exerciseKey, normalizeActivityCatalog, normalizeImportedBackup, DEFAULT_ACTIVITY_CATALOG };
 });

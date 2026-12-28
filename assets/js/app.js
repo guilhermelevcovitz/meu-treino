@@ -27,7 +27,7 @@ let quotaWarned=false;
 function pruneLocalHistory(){try{Object.keys(localStorage).filter(k=>k.startsWith('meuTreinoHistoryV1')).forEach(k=>{try{const list=JSON.parse(localStorage.getItem(k)||'[]');if(Array.isArray(list)&&list.length>3)localStorage.setItem(k,JSON.stringify(list.slice(0,3)))}catch{}})}catch{}}
 function safeSetItem(key,value){try{localStorage.setItem(key,value);return true}catch{pruneLocalHistory();try{localStorage.setItem(key,value);return true}catch{if(!quotaWarned){quotaWarned=true;try{toast('Espaço local cheio: baixe uma cópia em Configurações.')}catch{}}return false}}}
 function saveDB(){const serialized=JSON.stringify(db),hasActiveCachedAccount=CACHED_ACCOUNT_ID&&localStorage.getItem(CLOUD_LAST_USER_KEY)===CACHED_ACCOUNT_ID,storageKey=window.MeutreinoCloud?.dataKey?.()||(hasActiveCachedAccount?KEY+':'+CACHED_ACCOUNT_ID:KEY);safeSetItem(storageKey,serialized);window.MeutreinoCloud?.queueSave?.()}
-const {parseDecimalInput,formatDecimalInput,plural,esc,localDate,dateLabel,stampLabel}=window.MeuTreinoCore;
+const {parseDecimalInput,formatDecimalInput,plural,esc,localDate,dateLabel,stampLabel,shortStampLabel}=window.MeuTreinoCore;
 function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(CACHED_ACCOUNT_ID?DRAFT_KEY+':'+CACHED_ACCOUNT_ID:DRAFT_KEY)}
 /* Navegação e fichas de treino */
 let currentPage='login';
@@ -89,7 +89,7 @@ window.addEventListener('popstate',event=>{
 });
 async function createRoutine(){const n=await appPrompt('Criar ficha',{label:'Nome da ficha',placeholder:'Ex.: Treino A'});if(!n?.trim())return;let r={id:Date.now(),name:n.trim(),exercises:[],archived:false};db.routines.push(r);saveDB();openRoutine(r.id)}
 function renderCatalogCount(){let el=document.getElementById('catalogCount');if(el)el.textContent=db.exercises.length}
-function renderRoutines(){let el=document.getElementById('routines'),active=db.routines.filter(r=>!r.archived),arch=db.routines.filter(r=>r.archived);if(!active.length){el.innerHTML='<div class="panel emptyState"><b>Crie sua primeira ficha</b><div class="muted small top">Monte uma ficha com seus exercícios para iniciar treinos e acompanhar cargas.</div></div>'}else{el.innerHTML=active.map(r=>`<div class="panel routineCard" data-routine-id="${r.id}" role="button" tabindex="0" aria-label="Abrir ficha ${esc(r.name)}" onclick="if(!event.target.closest('button,.routineCardGrip'))openRoutine(${r.id})" onkeydown="if(event.key==='Enter'&&event.target===this)openRoutine(${r.id})"><div class="row"><span class="routineCardGrip" role="button" tabindex="0" aria-label="Reordenar ficha ${esc(r.name)}" title="Segure e arraste para mudar a ordem" onpointerdown="startRoutineDrag(event,${r.id})" onkeydown="moveRoutineByKeyboard(event,${r.id})"><span aria-hidden="true">⠿</span></span><div class="grow"><b>${esc(r.name)}</b><div class="muted small">${plural(r.exercises.length,'exercício','exercícios')} · ${plural(db.sessions.filter(s=>s.routineId===r.id).length,'treino','treinos')}</div></div><button type="button" class="secondary routineActionsToggle" id="routineActionsToggle-${r.id}" aria-expanded="false" aria-controls="routineActions-${r.id}" aria-label="Ações da ficha ${esc(r.name)}" onclick="toggleRoutineActions(${r.id})">⋯</button></div><div class="row top routineActions hidden" id="routineActions-${r.id}"><button class="secondary" onclick="duplicateRoutine(${r.id})">Duplicar</button><button class="secondary" onclick="archiveRoutine(${r.id})">Arquivar</button><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}let ae=document.getElementById('archivedRoutines');ae.innerHTML=arch.length?`<div class="panel"><b>Fichas arquivadas (${arch.length})</b>${arch.map(r=>`<div class="item"><div class="row"><span class="grow">${esc(r.name)}</span><button class="secondary" onclick="restoreRoutine(${r.id})">Restaurar</button></div><div class="row top routineActions"><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}</div>`:'';}
+function renderRoutines(){let el=document.getElementById('routines'),active=db.routines.filter(r=>!r.archived),arch=db.routines.filter(r=>r.archived);if(!active.length){el.innerHTML='<div class="panel emptyState"><b>Crie sua primeira ficha</b><div class="muted small top">Monte uma ficha com seus exercícios para iniciar treinos e acompanhar cargas.</div></div>'}else{el.innerHTML=active.map(r=>`<div class="panel routineCard" data-routine-id="${r.id}" role="button" tabindex="0" aria-label="Abrir ficha ${esc(r.name)}" onclick="if(!event.target.closest('button,.routineCardGrip'))openRoutine(${r.id})" onkeydown="if(event.key==='Enter'&&event.target===this)openRoutine(${r.id})"><div class="row"><span class="routineCardGrip" role="button" tabindex="0" aria-label="Reordenar ficha ${esc(r.name)}" title="Segure e arraste para mudar a ordem" onpointerdown="startRoutineDrag(event,${r.id})" onkeydown="moveRoutineByKeyboard(event,${r.id})"><span aria-hidden="true">⠿</span></span><div class="grow"><b>${esc(r.name)}</b><div class="muted small">${plural(r.exercises.length,'exercício','exercícios')} · ${plural(db.sessions.filter(s=>s.routineId===r.id).length,'treino','treinos')}</div></div><button type="button" class="dotsBtn" aria-label="Ações da ficha ${esc(r.name)}" onclick="openRoutineActions(${r.id})">${dotsIcon}</button></div></div>`).join('')}let ae=document.getElementById('archivedRoutines');ae.innerHTML=arch.length?`<div class="panel"><b>Fichas arquivadas (${arch.length})</b>${arch.map(r=>`<div class="item"><div class="row"><span class="grow">${esc(r.name)}</span><button class="secondary" onclick="restoreRoutine(${r.id})">Restaurar</button></div><div class="row top routineActions"><button class="danger" onclick="deleteRoutine(${r.id})">Excluir</button></div></div>`).join('')}</div>`:'';}
 let routineCardDrag=null;
 function moveRoutineByKeyboard(event,id){
   if(!['ArrowUp','ArrowDown'].includes(event.key))return;
@@ -181,7 +181,8 @@ function startRoutineDrag(event,id){
   document.addEventListener('pointercancel',cancel);
 }
 function duplicateRoutine(id){let src=db.routines.find(r=>r.id===id);if(!src)return;let copy=JSON.parse(JSON.stringify(src));copy.id=Date.now();copy.name=src.name+' (cópia)';copy.archived=false;copy.exercises=copy.exercises.map((e,i)=>({...e,id:Date.now()+i+1}));db.routines.push(copy);saveDB();renderRoutines();toast('Ficha duplicada')}
-function toggleRoutineActions(id){const actions=document.getElementById('routineActions-'+id),toggle=document.getElementById('routineActionsToggle-'+id);if(!actions||!toggle)return;const expanded=!actions.classList.toggle('hidden');toggle.setAttribute('aria-expanded',String(expanded))}
+const dotsIcon='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+function openRoutineActions(id){const r=db.routines.find(x=>x.id===id);if(!r)return;openActionSheet(r.name,sheetAction('Duplicar ficha','duplicateRoutine('+id+')')+sheetAction('Arquivar ficha','archiveRoutine('+id+')')+'<div class="sheetDivider"></div>'+sheetAction('Excluir ficha','deleteRoutine('+id+')',true))}
 async function archiveRoutine(id){let r=db.routines.find(x=>x.id===id);if(!r||!await appConfirm('Arquivar ficha?',{message:'O histórico de treinos desta ficha será preservado.',confirmText:'Arquivar'}))return;r.archived=true;saveDB();renderRoutines()}
 function restoreRoutine(id){let r=db.routines.find(x=>x.id===id);if(r){r.archived=false;saveDB();renderRoutines()}}
 async function deleteRoutine(id){let r=db.routines.find(x=>x.id===id);if(!r)return;let count=db.sessions.filter(s=>s.routineId===id).length;let detail=count?`Também serão excluídos ${plural(count,'treino','treinos')} do histórico desta ficha.`:'Esta ficha não tem treinos registrados.';if(!await appConfirm('Excluir ficha definitivamente?',{message:`Excluir “${r.name}”? ${detail} Esta ação não pode ser desfeita.`,confirmText:'Excluir',tone:'danger'}))return;recordHistorySnapshot('Antes de excluir a ficha '+r.name);db.routines=db.routines.filter(x=>x.id!==id);db.sessions=db.sessions.filter(s=>s.routineId!==id);if(currentRoutine?.id===id){currentRoutine=null;showPage('exercises')}saveDB();renderRoutines();toast('Ficha excluída')}
@@ -310,7 +311,7 @@ function startRoutineExerciseDrag(event){
   document.addEventListener('pointerup',finish);
   document.addEventListener('pointercancel',cancel);
 }
-function toggleRowActions(btn){const row=btn.closest('.tableRow');const actions=row?.querySelector('.rowActions');if(!actions)return;const opening=actions.classList.contains('hidden');actions.classList.toggle('hidden',!opening);btn.setAttribute('aria-expanded',String(opening))}
+function openWeightActions(day){const label=day.split('-').reverse().join('/');openActionSheet('Peso de '+label,sheetAction('Editar registro',"editWeight('"+day+"')")+'<div class="sheetDivider"></div>'+sheetAction('Excluir registro',"deleteWeight('"+day+"')",true))}
 function toggleSessionDetails(id,btn){const el=document.getElementById('sessionDetails-'+id);if(!el)return;const opening=el.classList.contains('hidden');el.classList.toggle('hidden',!opening);btn.setAttribute('aria-expanded',String(opening))}
 function renderRoutineHistory(){
   if(!currentRoutine)return;
@@ -324,7 +325,7 @@ function renderRoutineHistory(){
   const box=document.getElementById('routineHistory');
   box.innerHTML=range.invalid
     ?'<div class="empty">A data inicial deve ser anterior à data final.</div>'
-    :list.length?list.map(session=>{const done=session.exercises.filter(exercise=>exercise.sets&&exercise.sets.length);return '<div class="item historyItem"><div class="row"><span class="grow historyDate">'+esc(stampLabel(session.startedAt||session.date))+'</span><button type="button" class="secondary historyDetailsBtn" aria-expanded="false" aria-controls="sessionDetails-'+session.id+'" onclick="toggleSessionDetails('+session.id+',this)">Detalhes</button></div><div class="hidden historyDetails" id="sessionDetails-'+session.id+'"><div class="row top"><b class="grow">'+esc(session.routineName)+'</b><span class="pill">'+done.length+' de '+plural(session.exercises.length,'exercício realizado','exercícios realizados')+'</span></div>'+(done.length?'<ul class="historyExerciseList">'+done.map(exercise=>'<li>'+esc(exercise.name)+' · '+plural(exercise.sets.length,'série','séries')+'</li>').join('')+'</ul>':'<div class="muted small top">Sem exercícios registrados.</div>')+'<div class="row top"><button class="secondary" onclick="viewSession('+session.id+')">Relatório</button><button class="secondary grow" onclick="editSession('+session.id+')">Editar</button><button class="danger" onclick="deleteSession('+session.id+')">Excluir</button></div></div></div>'}).join('')
+    :list.length?list.map(session=>{const done=session.exercises.filter(exercise=>exercise.sets&&exercise.sets.length);return '<div class="item historyItem"><div class="row"><span class="grow historyDate">'+esc(shortStampLabel(session.startedAt||session.date))+'</span><button type="button" class="detailsBtn" aria-expanded="false" aria-controls="sessionDetails-'+session.id+'" onclick="toggleSessionDetails('+session.id+',this)">Detalhes<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="hidden historyDetails" id="sessionDetails-'+session.id+'"><div class="row top"><b class="grow">'+esc(session.routineName)+'</b><span class="pill">'+done.length+' de '+plural(session.exercises.length,'exercício realizado','exercícios realizados')+'</span></div>'+(done.length?'<ul class="historyExerciseList">'+done.map(exercise=>'<li>'+esc(exercise.name)+' · '+plural(exercise.sets.length,'série','séries')+'</li>').join('')+'</ul>':'<div class="muted small top">Sem exercícios registrados.</div>')+'<div class="historyActions"><button type="button" class="sheetAction" onclick="viewSession('+session.id+')">Relatório</button><button type="button" class="sheetAction" onclick="editSession('+session.id+')">Editar</button><button type="button" class="sheetAction dangerText" onclick="deleteSession('+session.id+')">Excluir</button></div></div></div>'}).join('')
     :all.length?'<div class="empty">Nenhum treino no período selecionado. Ajuste as datas ou exiba todo o período.</div>':'<div class="empty">Ainda não há treinos registrados nesta ficha.</div>';
   box.scrollTop=0;
 }
@@ -357,19 +358,18 @@ function setHistoryRange(scope,preset){
   const end=document.getElementById(scope+'HistoryEnd');
   const wrapper=document.getElementById(scope+'HistoryFilters');
   if(!start||!end||!wrapper)return;
-  if(preset==='all'){
-    start.value='';
-    end.value='';
-  }else{
-    const today=localDate();
-    const from=new Date(today+'T12:00:00');
-    from.setDate(from.getDate()-29);
-    start.value=localDate(from);
-    end.value=today;
-  }
+  wrapper.querySelectorAll('.historyRange [data-range]').forEach(btn=>btn.setAttribute('aria-checked',String(btn.dataset.range===preset)));
+  const fields=wrapper.querySelector('.historyDateFields');
+  if(fields)fields.classList.toggle('hidden',preset!=='custom');
+  if(preset==='all'){start.value='';end.value='';}
+  else if(preset==='30'){const today=localDate();const from=new Date(today+'T12:00:00');from.setDate(from.getDate()-29);start.value=localDate(from);end.value=today;}
   wrapper.dataset.initialized='true';
-  if(scope==='activity')renderActivityHistory();
-  else renderRoutineHistory();
+  if(scope==='activity')renderActivityHistory();else renderRoutineHistory();
+}
+function historyCustomChanged(scope){
+  const wrapper=document.getElementById(scope+'HistoryFilters');
+  if(wrapper)wrapper.querySelectorAll('.historyRange [data-range]').forEach(btn=>btn.setAttribute('aria-checked',String(btn.dataset.range==='custom')));
+  if(scope==='activity')renderActivityHistory();else renderRoutineHistory();
 }
 /* Catálogo global de exercícios */
 async function createCatalogExercise(){let n=await appPrompt('Cadastrar exercício',{label:'Nome do exercício'});if(!n?.trim())return;let name=n.trim();if(db.exercises.some(e=>exerciseKey(e.name)===exerciseKey(name))){toast('Este exercício já existe no catálogo');return}db.exercises.push({id:Date.now(),name,notes:'',createdAt:new Date().toISOString()});saveDB();renderCatalog();renderCatalogCount();if(currentRoutine)renderRoutine();toast('Exercício cadastrado no catálogo')}
@@ -691,6 +691,8 @@ function renderWorkout(){
 function openCancelWorkoutDialog(){if(!workout)return;const dialog=document.getElementById('cancelWorkoutDialog');if(dialog&&!dialog.open)dialog.showModal()}
 function closeCancelWorkoutDialog(){const dialog=document.getElementById('cancelWorkoutDialog');if(dialog?.open)dialog.close()}
 function confirmCancelWorkout(){if(!workout)return;closeCancelWorkoutDialog();clearWorkoutDraft();workout=null;renderActiveWorkoutShortcut();toast('Treino cancelado. Nenhum registro foi salvo.');showPage('routine')}
+function openReferenceInfo(){openActionSheet('Comparar séries com','<p class="sheetText"><b>Último da ficha</b> mostra as séries da última vez que você fez esta ficha inteira.</p><p class="sheetText"><b>Último do exercício</b> mostra as séries mais recentes de cada exercício, mesmo que tenham sido em outra ficha.</p>')}
+async function confirmFinishWorkout(){if(!workout)return;const sets=workout.exercises.reduce((sum,exercise)=>sum+exercise.sets.filter(set=>String(set.weight??'').trim()!==''||String(set.reps??'').trim()!=='').length,0);if(!sets){toast('Preencha pelo menos uma série');return}if(!await appConfirm('Finalizar treino?',{message:plural(sets,'série registrada','séries registradas')+' em '+workout.routineName+'. O treino entra no histórico e pode ser editado depois.',confirmText:'Finalizar',cancelText:'Continuar treino'}))return;saveWorkout()}
 function saveWorkout(){
   if(!workout)return;
   let invalid=false;
@@ -815,7 +817,7 @@ function renderWeight(){
   loadWeightDate();
   const list=Object.entries(db.weights).sort((a,b)=>b[0].localeCompare(a[0]));
   document.getElementById('weightList').innerHTML=list.length
-    ?'<div class="tableHead weightTableGrid" aria-hidden="true"><span>Data</span><span>Peso</span><span></span></div>'+list.map(([day,value])=>'<div class="tableRow weightTableGrid" data-weight-date="'+day+'"><span>'+esc(day.split('-').reverse().join('/'))+'</span><b>'+Number(value).toLocaleString('pt-BR')+' kg</b><button type="button" class="secondary rowActionsBtn" aria-expanded="false" aria-label="Ações do registro de '+esc(day.split('-').reverse().join('/'))+'" onclick="toggleRowActions(this)">⋯</button><div class="rowActions hidden"><button class="secondary grow" onclick="editWeight(\''+day+'\')">Editar</button><button class="danger weightDelete" onclick="deleteWeight(\''+day+'\')">Excluir</button></div></div>').join('')
+    ?'<div class="tableHead weightTableGrid" aria-hidden="true"><span>Data</span><span>Peso</span><span></span></div>'+list.map(([day,value])=>'<div class="tableRow weightTableGrid" data-weight-date="'+day+'"><span>'+esc(day.split('-').reverse().join('/'))+'</span><b>'+Number(value).toLocaleString('pt-BR')+' kg</b><button type="button" class="dotsBtn" aria-label="Ações do registro de '+esc(day.split('-').reverse().join('/'))+'" onclick="openWeightActions(\''+day+'\')">'+dotsIcon+'</button></div>').join('')
     :'<div class="empty">Nenhum peso registrado.</div>';
   drawChart();
 }

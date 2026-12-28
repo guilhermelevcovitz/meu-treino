@@ -86,3 +86,24 @@ function appConfirm(title,options={}){
 function appAlert(title,message=''){
   return showAppDialog({mode:'alert',title,message,confirmText:'Entendi'});
 }
+
+/* Folha de ações (padrão Spotify/Instagram/Material): título do item +
+   linhas leves de 52px, destrutivo por último em vermelho. */
+function openActionSheet(title, bodyHtml) {
+  const dialog = document.getElementById('actionSheet');
+  if (!dialog) return;
+  document.getElementById('actionSheetTitle').textContent = title;
+  document.getElementById('actionSheetBody').innerHTML = bodyHtml;
+  if (!dialog.open) dialog.showModal();
+}
+function closeActionSheet() {
+  const dialog = document.getElementById('actionSheet');
+  if (dialog && dialog.open) dialog.close();
+}
+function sheetAction(label, onclick, danger) {
+  return '<button type="button" class="sheetAction' + (danger ? ' dangerText' : '') + '" onclick="closeActionSheet();' + onclick + '">' + label + '</button>';
+}
+document.addEventListener('click', event => {
+  const dialog = document.getElementById('actionSheet');
+  if (dialog && dialog.open && event.target === dialog) closeActionSheet();
+});
