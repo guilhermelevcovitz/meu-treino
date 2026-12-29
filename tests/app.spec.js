@@ -2781,3 +2781,27 @@ test('logo vetorial em alta qualidade carregado', async ({ page }) => {
   expect(logos.length).toBe(2);
   expect(logos.every(l => l.src.includes('.svg') && l.ok)).toBe(true);
 });
+
+test('título de card sempre na mesma posição', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  await page.evaluate(() => {
+    db.routines = [1,2,3].map(i => ({id:920+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
+    db.weights = {'2026-12-29':70.7};
+    renderRoutines(); renderWeight();
+  });
+  const offsets = {};
+  for (const pg of ['home','exercises','activities','weight']) {
+    await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
+    await page.waitForTimeout(200);
+    offsets[pg] = await page.evaluate(() => {
+      const sec = document.querySelector('section:not(.hidden)');
+      return [...sec.querySelectorAll(':scope > .panel')].filter(p => p.getBoundingClientRect().height > 0).map(p => {
+        const title = p.querySelector('b,h3');
+        if (!title) return null;
+        return title.textContent.trim().slice(0,18)+':'+Math.round(title.getBoundingClientRect().top - p.getBoundingClientRect().top);
+      }).filter(v => v !== null);
+    });
+  }
+  const all = Object.values(offsets).flat().map(v => v.split(':')[1]);
+  expect(new Set(all).size, JSON.stringify(offsets)).toBe(1);
+});
