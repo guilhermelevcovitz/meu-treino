@@ -807,7 +807,7 @@ test('ícones da navegação usam referências prontas de corrida e balança', a
   await expect(page.locator('#tab-exercises .tabIcon svg')).toBeVisible();
   await expect(page.locator('#tab-weight .tabIcon svg')).toBeVisible();
   await expect(page.locator('#quickWeightBtn .quickActionIcon svg')).toBeVisible();
-  await expect(page.locator('#quickActivityBtn .quickActionIcon svg path').first()).toHaveAttribute('d', /M14 21/);
+  await expect(page.locator('#quickActivityBtn .quickActionIcon svg path').first()).toHaveAttribute('d', /M3 12h4l2.5-6/);
   await expect(page.locator('#quickWeightBtn .quickActionIcon svg path')).toHaveAttribute('d', /M5 2h14/);
   await expect(page.locator('#workoutPickerDialog')).not.toBeVisible();
 });
@@ -2697,3 +2697,4 @@ test('ações rápidas salvam por pop-up e editar treino só seleciona exercíci
   expect(stored.sessions[0].exercises.map(exercise => exercise.name)).toEqual(['Remada', 'Supino']);
   expect(stored.sessions[0].exercises.map(exercise => exercise.exerciseId)).toEqual([6405, 6402]);
 });
+
