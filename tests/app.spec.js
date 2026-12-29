@@ -374,13 +374,13 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await expect(page.getByText('Mais recente à direita e abaixo os dias anteriores.')).toHaveCount(0);
   await expect(page.locator('#homeOnboarding')).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).click();
-  await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Academia' })).toBeVisible();
   await expect(page.locator('#routines')).toBeVisible();
   await expect(page.locator('#activityHistoryPeriodBtn')).toContainText('Últimos 30 dias');
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.getByRole('heading', { name: 'Peso' })).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Academia' })).toBeVisible();
 });
 
 test('calendário inicial mostra três semanas alinhadas aos dias da semana', async ({ page }) => {
@@ -654,7 +654,7 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   await page.getByRole('button', { name: /Exercícios/ }).click();
   const title = page.locator('#page-exercises h2.pageTitle');
   const subtitle = page.locator('#page-exercises h3').first();
-  await expect(title).toHaveText('Exercícios');
+  await expect(title).toHaveText('Academia');
   await expect(subtitle).toHaveText('Academia');
   await expect(title).toHaveCSS('border-left-width', '6px');
   const styles = await page.evaluate(() => ({
