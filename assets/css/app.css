@@ -2047,3 +2047,19 @@ h2.pageTitle{min-height:52px;display:flex;align-items:center;padding:6px 14px;fo
 #page-activities>.panel:last-of-type{margin-top:auto}
 #page-activities{min-height:0}
 #page-activities>.panel:last-of-type{margin-top:24px}
+/* Atividades compacto: card inteiro cabe com respiro, sem buraco ao fechar */
+#page-activities .activityForm{padding:12px 14px}
+#page-activities .activityForm .top{margin-top:6px}
+#page-activities .activityForm textarea{height:44px;min-height:44px}
+#page-activities .activityOptional summary{min-height:36px}
+/* Espaçamento único entre blocos: 12px em todas as páginas */
+main>section{display:flex;flex-direction:column;gap:12px}
+main>section>*{margin-top:0;margin-bottom:0}
+main>section.hidden{display:none}
+#page-home{display:flex}
+#page-home>*:last-child{margin-top:0}
+main>section>*{margin-top:0!important;margin-bottom:0!important}
+#page-exercises>*:last-child{margin-top:auto!important}
+#page-activities>.panel:last-of-type{margin-top:24px!important}
+#page-weight>.panel:last-of-type{margin-top:24px!important}
+#page-exercises{min-height:calc(100dvh - 179px)}

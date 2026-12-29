@@ -2729,3 +2729,55 @@ test('respiro inferior igual nas 4 abas e terceira ficha inteira', async ({ page
   });
   expect(third.cardBottom).toBeLessThanOrEqual(third.listBottom + 1);
 });
+
+test('atividades fechado sem buraco e histórico visível', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  await page.evaluate(() => { showPage('activities'); document.getElementById('activityOptional').open = true; });
+  await page.waitForTimeout(250);
+  await page.evaluate(() => { document.getElementById('activityOptional').open = false; window.scrollTo(0,0); });
+  await page.waitForTimeout(250);
+  const m = await page.evaluate(() => {
+    const form = document.getElementById('activityFormPanel').getBoundingClientRect();
+    const save = document.getElementById('saveActivityBtn').getBoundingClientRect();
+    const hist = document.getElementById('activityHistory').closest('.panel').getBoundingClientRect();
+    const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
+    return { innerGap: Math.round(form.bottom - save.bottom), histTop: Math.round(hist.top), tabsTop: Math.round(tabsTop) };
+  });
+  expect(m.innerGap).toBeLessThanOrEqual(24);
+  expect(m.histTop).toBeLessThan(m.tabsTop);
+});
+
+test('espaçamento entre blocos igual em todas as abas', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  await page.evaluate(() => {
+    db.routines = [1,2,3].map(i => ({id:910+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
+    db.weights = {'2026-12-20':71.5,'2026-12-29':70.7};
+    renderRoutines(); renderWeight();
+  });
+  const all = {};
+  for (const pg of ['home','exercises','activities','weight']) {
+    await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
+    await page.waitForTimeout(250);
+    all[pg] = await page.evaluate(() => {
+      const sec = document.querySelector('section:not(.hidden)');
+      const kids = [...sec.children].filter(e => e.getBoundingClientRect().height > 0);
+      const gaps = [];
+      const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
+      for (let i = 1; i < kids.length; i++) {
+        if (kids[i].getBoundingClientRect().top >= tabsTop) break;
+        if (i === kids.length - 1) break;
+        gaps.push(Math.round(kids[i].getBoundingClientRect().top - kids[i-1].getBoundingClientRect().bottom));
+      }
+      return gaps;
+    });
+  }
+  for (const [pg, gaps] of Object.entries(all)) {
+    expect(gaps, pg).toEqual(gaps.map(() => 12));
+  }
+});
+
+test('logo vetorial em alta qualidade carregado', async ({ page }) => {
+  const logos = await page.evaluate(() => [...document.querySelectorAll('.brandLogo,.loginLogo')].map(i => ({src: i.getAttribute('src'), ok: i.complete && i.naturalWidth >= 500})));
+  expect(logos.length).toBe(2);
+  expect(logos.every(l => l.src.includes('.svg') && l.ok)).toBe(true);
+});

@@ -69,15 +69,15 @@ for (const asset of ['./index.html', './icon-192.png', './icon-512.png']) {
   if (!serviceWorker.includes(`'${asset}'`)) fail(`Arquivo não incluído no cache offline: ${asset}`);
 }
 for (const asset of [
-  './assets/css/app.css?v=128',
-  './assets/js/app.js?v=107',
-  './assets/js/ui.js?v=22',
-  './assets/js/charts.js?v=97',
-  './assets/js/activities.js?v=25',
-  './assets/js/data-tools.js?v=21',
+  './assets/css/app.css?v=130',
+  './assets/js/app.js?v=109',
+  './assets/js/ui.js?v=24',
+  './assets/js/charts.js?v=99',
+  './assets/js/activities.js?v=27',
+  './assets/js/data-tools.js?v=23',
   './assets/js/cloud-sync.js?v=13',
   './manifest.webmanifest?v=50',
-  './assets/img/meu-treino-logo.svg?v=49'
+  './assets/img/meu-treino-logo.svg?v=50'
 ]) {
   if (!html.includes(asset)) fail(`Versão de recurso ausente no index.html: ${asset}`);
   if (!serviceWorker.includes(`'${asset}'`)) fail(`Versão não incluída no cache offline: ${asset}`);
