@@ -109,50 +109,78 @@ document.addEventListener('click', event => {
   if (dialog && dialog.open && event.target === dialog) closeActionSheet();
 });
 
-/* Folha com alça arrasta de verdade: puxar para baixo além do limiar fecha;
-   soltar antes volta para o lugar. Vale para a folha de ações e para o
-   seletor de exercício, que compartilham o mesmo padrão visual. */
-function makeSheetDraggable(sheet, handle, close) {
-  if (!sheet || !handle || handle.dataset.dragReady) return;
-  handle.dataset.dragReady = 'true';
-  let startY = null, deltaY = 0, pointerId = null;
-  handle.addEventListener('pointerdown', event => {
-    if (event.button !== undefined && event.button !== 0) return;
-    startY = event.clientY; deltaY = 0; pointerId = event.pointerId;
-    sheet.classList.add('sheetDragging');
-    try { handle.setPointerCapture(pointerId); } catch {}
-  });
-  handle.addEventListener('pointermove', event => {
+/* Folha com alça arrasta de verdade e fluido: acompanha o dedo quadro a
+   quadro (rAF), fecha por distância ou velocidade com animação de saída e
+   volta suave se soltar antes. A zona de arraste é a alça (alta, não só o
+   tracinho) mais o título/cabeçalho; no toque, touch-action:none nessas
+   zonas impede a rolagem do navegador de roubar o gesto. Vale para a folha
+   de ações e para o seletor de exercício, mesmo padrão visual. */
+function makeSheetDraggable(sheet, zones, close) {
+  if (!sheet || sheet.dataset.dragReady) return;
+  const targets = (Array.isArray(zones) ? zones : [zones]).filter(Boolean);
+  if (!targets.length) return;
+  sheet.dataset.dragReady = 'true';
+  let startY = null, deltaY = 0, pointerId = null, frame = 0;
+  let lastY = 0, lastTime = 0, velocity = 0, moved = false;
+  const apply = () => {
+    frame = 0;
+    sheet.style.transform = deltaY > 0 ? 'translateY(' + deltaY + 'px)' : '';
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(apply); };
+  const onMove = event => {
     if (startY === null || event.pointerId !== pointerId) return;
+    const now = performance.now();
+    if (now > lastTime) velocity = (event.clientY - lastY) / (now - lastTime);
+    lastY = event.clientY; lastTime = now;
     deltaY = Math.max(0, event.clientY - startY);
-    sheet.style.transform = 'translateY(' + deltaY + 'px)';
-  });
+    if (deltaY > 6) moved = true;
+    schedule();
+  };
   const finish = event => {
     if (startY === null || (event && event.pointerId !== pointerId)) return;
-    const shouldClose = deltaY > 72;
-    startY = null; pointerId = null;
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', finish);
+    document.removeEventListener('pointercancel', finish);
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
+    const shouldClose = deltaY > 72 || (deltaY > 24 && velocity > 0.45);
+    const wasDrag = moved;
+    startY = null; pointerId = null; moved = false;
     sheet.classList.remove('sheetDragging');
+    if (wasDrag) {
+      const suppress = clickEvent => { clickEvent.stopPropagation(); clickEvent.preventDefault(); };
+      document.addEventListener('click', suppress, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', suppress, { capture: true }), 350);
+    }
     if (shouldClose) {
-      sheet.style.transform = '';
-      close();
+      sheet.style.transform = 'translateY(' + (sheet.offsetHeight + 24) + 'px)';
+      setTimeout(() => { sheet.style.transform = ''; close(); }, 210);
     } else {
       sheet.style.transform = '';
     }
-    deltaY = 0;
+    deltaY = 0; velocity = 0;
   };
-  handle.addEventListener('pointerup', finish);
-  handle.addEventListener('pointercancel', finish);
+  targets.forEach(zone => {
+    zone.addEventListener('pointerdown', event => {
+      if (event.button !== undefined && event.button !== 0) return;
+      if (event.target.closest('button, input, select, textarea, a')) return;
+      startY = event.clientY; deltaY = 0; pointerId = event.pointerId;
+      lastY = event.clientY; lastTime = performance.now(); velocity = 0; moved = false;
+      sheet.classList.add('sheetDragging');
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', finish);
+      document.addEventListener('pointercancel', finish);
+      event.preventDefault();
+    });
+  });
 }
 document.addEventListener('DOMContentLoaded', () => {
   const actionSheet = document.getElementById('actionSheet');
   if (actionSheet) {
-    makeSheetDraggable(actionSheet, actionSheet.querySelector('.sheetHandle'), closeActionSheet);
-    makeSheetDraggable(actionSheet, document.getElementById('actionSheetTitle'), closeActionSheet);
+    makeSheetDraggable(actionSheet, [actionSheet.querySelector('.sheetHandle'), document.getElementById('actionSheetTitle')], closeActionSheet);
   }
   const picker = document.getElementById('exercisePicker');
   const pickerSheet = picker?.querySelector('.sheet');
   if (pickerSheet) {
-    makeSheetDraggable(pickerSheet, pickerSheet.querySelector('.sheetHandle'), () => closeExercisePicker());
-    makeSheetDraggable(pickerSheet, pickerSheet.querySelector('.sheetHeader'), () => closeExercisePicker());
+    makeSheetDraggable(pickerSheet, [pickerSheet.querySelector('.sheetHandle'), pickerSheet.querySelector('.sheetHeader')], () => closeExercisePicker());
   }
 });
