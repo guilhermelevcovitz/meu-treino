@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="570" height="570" viewBox="0 0 570 570" role="img" aria-label="Halter diagonal da marca Meu Treino">
   <rect width="570" height="570" rx="72" fill="#f9f9fb"/>
   <g fill="#191e25">
-    <rect x="162.5" y="237.4" width="62" height="198" rx="28" transform="rotate(-23.5 193.5 336.4)"/>
-    <rect x="366.3" y="154.6" width="62" height="198" rx="28" transform="rotate(-23.5 397.3 253.6)"/>
-    <rect x="237" y="281.1" width="126" height="46.8" rx="6" transform="rotate(-21.8 300 304.5)"/>
+    <rect class="black-piece" x="162.5" y="237.4" width="62" height="198" rx="28" transform="rotate(-23.5 193.5 336.4)"/>
+    <rect class="black-piece" x="366.3" y="154.6" width="62" height="198" rx="28" transform="rotate(-23.5 397.3 253.6)"/>
+    <rect class="black-piece" x="237" y="281.1" width="126" height="46.8" rx="6" transform="rotate(-21.8 300 304.5)"/>
   </g>
   <g fill="#0461bb">
-    <rect x="111" y="290.3" width="40" height="133" rx="18" transform="rotate(-23.5 131 356.8)"/>
-    <rect x="439" y="162.3" width="40" height="132" rx="18" transform="rotate(-23.5 459 228.3)"/>
+    <rect class="blue-piece" x="111" y="290.3" width="40" height="133" rx="18" transform="rotate(-23.5 131 356.8)"/>
+    <rect class="blue-piece" x="439" y="162.3" width="40" height="132" rx="18" transform="rotate(-23.5 459 228.3)"/>
   </g>
 </svg>
