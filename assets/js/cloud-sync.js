@@ -3,6 +3,18 @@
 (() => {
   'use strict';
   const safeSetItem=(k,v)=>{try{return window.safeSetItem?window.safeSetItem(k,v):(localStorage.setItem(k,v),true)}catch{return false}};
+  // Lógica pura de sincronização vive no núcleo testável (core.js).
+  const {
+    sameSyncData: sameData,
+    emptyTrainingData,
+    hasTrainingRecords: hasRecords,
+    trainingDataSummary: summary,
+    parseCachedSessionUserId,
+    decideCloudSync,
+    normalizeRemoteSessionDates,
+    shouldRecordUserActivity,
+    friendlyCloudError: friendlyError
+  } = window.MeuTreinoCore;
 
   // Produção é o padrão. QAS só em ambiente local com ?env=qas explícito:
   // nunca há override em produção.
@@ -49,50 +61,11 @@
       return fallback;
     }
   };
-  const canonical = (value, key = '') => {
-    if (Array.isArray(value)) return '[' + value.map(item => canonical(item, key)).join(',') + ']';
-    if (value && typeof value === 'object') {
-      // createdAt de catálogos é gerado pela normalização quando ausente;
-      // não pode transformar dados idênticos em conflito de sincronização.
-      const keys = Object.keys(value).filter(name => !(name === 'createdAt' && (key === 'exercises' || key === 'activityCatalog')));
-      return '{' + keys.sort().map(name => JSON.stringify(name) + ':' + canonical(value[name], name)).join(',') + '}';
-    }
-    return JSON.stringify(value);
-  };
-  const sameData = (a, b) => canonical(a) === canonical(b);
-  const emptyData = () => ({
-    routines: [],
-    sessions: [],
-    activities: [],
-    activityCatalog: typeof normalizeActivityCatalog === 'function' ? normalizeActivityCatalog(null, []) : [],
-    exercises: [],
-    weights: {}
-  });
-  const hasRecords = data => Boolean(
-    data && (
-      (Array.isArray(data.routines) && data.routines.length) ||
-      (Array.isArray(data.sessions) && data.sessions.length) ||
-      (Array.isArray(data.exercises) && data.exercises.length) ||
-      (Array.isArray(data.activities) && data.activities.length) ||
-      (data.weights && Object.keys(data.weights).length)
-    )
-  );
-  const summary = data => {
-    const safe = data || {};
-    return [
-      plural((safe.routines || []).length, 'ficha', 'fichas'),
-      plural((safe.sessions || []).length, 'treino', 'treinos'),
-      plural((safe.exercises || []).length, 'exercício', 'exercícios'),
-      plural((safe.activities || []).length, 'atividade', 'atividades'),
-      Object.keys(safe.weights || {}).length + ' pesagem(ns)'
-    ].join(' · ');
-  };
+  const emptyData = () => emptyTrainingData();
 
   function cachedSessionUserId() {
     try {
-      const session = JSON.parse(localStorage.getItem('meu-treino-auth-v1') || 'null');
-      const id = session?.user?.id;
-      return typeof id === 'string' && id.length >= 20 ? id : null;
+      return parseCachedSessionUserId(localStorage.getItem('meu-treino-auth-v1'));
     } catch {
       return null;
     }
@@ -214,17 +187,7 @@
     if (!result.data) return null;
 
     const row = result.data;
-    const payload = clone(row.payload);
-    let needsNormalization = false;
-    if (Array.isArray(payload.sessions)) {
-      payload.sessions.forEach(session => {
-        if (!session || typeof session !== 'object' || Array.isArray(session)) return;
-        const startedAt = session.startedAt || session.date || new Date(Number(session.id) || Date.now()).toISOString();
-        if (session.startedAt !== startedAt || session.date !== startedAt) needsNormalization = true;
-        session.startedAt = startedAt;
-        session.date = startedAt;
-      });
-    }
+    const { payload, needsNormalization } = normalizeRemoteSessionDates(row.payload);
 
     return { ...row, payload, needsNormalization };
   }
@@ -299,8 +262,7 @@
 
     const storageKey = ACTIVITY_LAST_PREFIX + currentUser.id;
     const now = Date.now();
-    const lastAttempt = Number(localStorage.getItem(storageKey) || 0);
-    if (Number.isFinite(lastAttempt) && lastAttempt > 0 && now - lastAttempt < ACTIVITY_INTERVAL_MS) {
+    if (!shouldRecordUserActivity(localStorage.getItem(storageKey), now, ACTIVITY_INTERVAL_MS)) {
       return false;
     }
 
@@ -361,7 +323,6 @@
       try {
         const remote = await fetchRemoteRow();
         const meta = readJson(metaKey(user.id));
-        const pending = localStorage.getItem(pendingKey(user.id)) === '1';
 
         if (!remote) {
           const hasLocalRecords = hasRecords(db);
@@ -376,40 +337,26 @@
 
         currentRevision = Number(remote.revision);
         const normalizedRemote = normalizePayload(remote.payload);
-        if (!localPayload || !hasRecords(localPayload)) {
+        const decision = decideCloudSync({
+          localPayload,
+          remotePayload: normalizedRemote,
+          metaPayload: meta?.payload || null
+        });
+        if (decision === 'load-remote-local') {
           await loadRemoteIntoDevice(remote, localPayload);
-          return;
-        }
-
-        if (sameData(localPayload, normalizedRemote)) {
+        } else if (decision === 'load-remote') {
           await loadRemoteIntoDevice(remote);
-          return;
-        }
-
-        if (meta && meta.payload) {
-          const localMatchesLastSync = sameData(localPayload, meta.payload);
-          const remoteMatchesLastSync = sameData(normalizedRemote, meta.payload);
-          if (localMatchesLastSync) {
-            await loadRemoteIntoDevice(remote, localPayload);
-            return;
-          }
-          if (remoteMatchesLastSync) {
-            cloudReady = true;
-            conflictRemote = null;
-            safeSetItem(pendingKey(user.id), '1');
-            setStatus('Há alterações locais aguardando envio. Verificando revisão remota…', 'info');
-            await syncNow();
-            return;
-          }
-          if (pending && !meta.payload) {
-            enterConflict(remote);
-            return;
-          }
+        } else if (decision === 'push-local') {
+          cloudReady = true;
+          conflictRemote = null;
+          safeSetItem(pendingKey(user.id), '1');
+          setStatus('Há alterações locais aguardando envio. Verificando revisão remota…', 'info');
+          await syncNow();
+        } else if (decision === 'conflict-no-meta') {
+          enterConflict(remote, 'Encontramos dados locais e dados diferentes na nuvem.');
+        } else {
           enterConflict(remote);
-          return;
         }
-
-        enterConflict(remote, 'Encontramos dados locais e dados diferentes na nuvem.');
       } catch (error) {
         cloudReady = false;
         setStatus('Não foi possível consultar a nuvem. Seus dados continuam salvos neste aparelho. ' + friendlyError(error), 'warning');
@@ -422,18 +369,6 @@
       }
     })();
     return activationPromise;
-  }
-
-  function friendlyError(error) {
-    const message = String(error?.message || error || '');
-    if (/Invalid login credentials/i.test(message)) return 'E-mail ou senha incorretos.';
-    if (/Email not confirmed/i.test(message)) return 'Confirme seu e-mail antes de entrar.';
-    if (/User already registered/i.test(message)) return 'Este e-mail já possui uma conta. Entre com sua senha.';
-    if (/Password should be at least|password.*characters/i.test(message)) return 'A senha não atende ao tamanho mínimo exigido.';
-    if (/Failed to fetch|NetworkError|Load failed/i.test(message)) return 'Verifique sua conexão com a internet.';
-    if (/relation .* does not exist|Could not find the table/i.test(message)) return 'A tabela do Meu Treino não foi encontrada no banco.';
-    if (/row-level security|permission denied/i.test(message)) return 'O banco recusou o acesso. Confira a sessão e as políticas de segurança.';
-    return message || 'Ocorreu um erro inesperado.';
   }
 
   async function syncNow() {

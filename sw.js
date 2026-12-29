@@ -1,19 +1,19 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v131-release';
+const CACHE = 'meu-treino-v132-release';
 const ASSETS = [
   './',
   './index.html',
-  './assets/css/app.css?v=137',
+  './assets/css/app.css?v=138',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg?v=50',
-  './assets/js/app.js?v=116',
-  './assets/js/ui.js?v=31',
-  './assets/js/charts.js?v=106',
-  './assets/js/activities.js?v=34',
-  './assets/js/data-tools.js?v=30',
-  './assets/js/core.js?v=33',
+  './assets/js/app.js?v=117',
+  './assets/js/ui.js?v=32',
+  './assets/js/charts.js?v=107',
+  './assets/js/activities.js?v=35',
+  './assets/js/data-tools.js?v=31',
+  './assets/js/core.js?v=34',
   './assets/vendor/supabase-2.120.0.js',
-  './assets/js/cloud-sync.js?v=13',
+  './assets/js/cloud-sync.js?v=14',
   './privacidade.html',
   './termos.html',
   './manifest.webmanifest?v=50',
