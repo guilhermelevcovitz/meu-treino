@@ -2471,6 +2471,7 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
   expect(calendarLayout.titleInsideCard).toBeTruthy();
 
   await page.locator('#tab-exercises').click();
+  await page.locator('#archivedRoutines summary').click();
   await expect(page.locator('#archivedRoutines .archivedRow')).toContainText('Ficha arquivada');
   await page.locator('#archivedRoutines').getByRole('button', { name: /Ações da ficha arquivada/ }).click();
   await expect(page.locator('#actionSheet').getByRole('button', { name: 'Restaurar ficha' })).toBeVisible();
