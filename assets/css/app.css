@@ -2000,3 +2000,14 @@ select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--li
 
 .routinesInside{margin-top:12px;display:grid;gap:10px}
 .routinesInside .routineCard{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:none}
+
+/* Cards de exercício da ficha compactos (proposta A) */
+.routineExerciseItem{padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.routineExerciseItem .row{min-height:0;align-items:center;flex-wrap:nowrap}
+.routineExerciseMain{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.routineExerciseName{line-height:1.25}
+.routineExerciseItem .removeBtn{align-self:flex-start}
+.routineExerciseItem .stepperCompact{margin:0}
+.routineExerciseName{padding-top:0;flex:none;min-width:0}
+.routineExerciseGrip{margin-top:0;min-height:40px}
+.routineExerciseItem .removeBtn{margin-top:0}
