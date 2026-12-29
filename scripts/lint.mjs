@@ -11,3 +11,10 @@ for (const file of files) {
 }
 if (problems) { console.error(`Lint: ${problems} problema(s).`); process.exit(1); }
 console.log('Lint leve OK.');
+// Regras da auditoria: sem handler inline (CSP) e sem id duplicado.
+import { readFileSync as read2 } from 'node:fs';
+const html = read2('index.html', 'utf8');
+if (/\son(click|change|input|keydown|pointerdown)=/.test(html)) { console.error('index.html: handler inline encontrado'); process.exit(1); }
+const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+if (dup.length) { console.error('index.html: ids duplicados: ' + [...new Set(dup)].join(', ')); process.exit(1); }

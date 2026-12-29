@@ -8,12 +8,14 @@
 - URL: `https://vqeyhoectwpkycmnkxix.supabase.co`.
 - Banco: PostgreSQL 17.
 - Tabela remota: `public.user_training_data`; RLS habilitado e políticas SELECT/INSERT/UPDATE limitadas a `auth.uid() = user_id`.
-- A migração aplicada no Supabase está registrada como `20261212013958_create_user_training_data`.
+- Migrations versionadas em `supabase/migrations/`: criação da tabela, uso/keepalive, keepalive diário, histórico + validação de payload, exclusão de conta e endurecimento (`20261229190000_hardening.sql`).
+- **A migration de endurecimento de 29/12/2026 está versionada, mas ainda pendente de aplicação** — aplicar primeiro no QAS e só depois em produção. Ela revoga grants anônimos diretos do keepalive, define `search_path` vazio nas funções privilegiadas, limita o payload e faz o servidor definir revisão/horário.
+- Existe um projeto QAS separado (`meu-treino-qas`), com schema igual ao de produção; testes reais só nele, nunca com conta de teste em produção.
 - O frontend usa somente a chave pública/publishable do projeto. Nenhuma chave `service_role` pode ser incluída nos assets públicos.
 
 ## Auditoria do aplicativo anterior
 
-A aplicação é HTML/CSS/JavaScript estático publicado pelo GitHub Pages e instalada como PWA. A persistência original é síncrona em `localStorage`, com a chave `meuTreinoDataV2` e recuperação de legado por `meuTreinoDataV1`.
+A aplicação é HTML/CSS/JavaScript estático publicado pelo GitHub Pages como PWA e empacotada como app Android via Capacitor a partir da branch `feat/app-android-capacitor`. A interface tem 4 abas (Menu, Academia, Atividades e Peso) e Configurações com painel único Conta. A persistência original é síncrona em `localStorage`, com a chave `meuTreinoDataV2` e recuperação de legado por `meuTreinoDataV1`.
 
 O objeto `db` contém:
 
@@ -60,11 +62,11 @@ No primeiro login, o aplicativo consulta a linha remota da conta:
 2. Se a pessoa confirma, o app preserva um backup de segurança local, envia o payload e grava a revisão inicial.
 3. Se já existe uma linha remota e não há dados locais daquela conta, o app carrega a cópia remota.
 4. Se há dados locais e remotos diferentes sem histórico suficiente para identificar qual versão é mais recente, o app não escolhe por conta própria. Exibe opções para carregar a nuvem ou substituir a nuvem pela cópia local após confirmação e cópia de segurança.
-5. A restauração do backup JSON existente continua disponível em Configurações. Com login ativo, a restauração explicitamente confirmada também entra na fila de sincronização.
+5. Baixar uma cópia JSON continua disponível em Configurações, no painel Conta. A restauração não fica exposta na interface atual.
 
 O backup fornecido para esta migração é um arquivo privado do usuário. Seu conteúdo, metadados, contagens, IDs, cargas, repetições, notas e datas não são reproduzidos neste repositório. A conferência do conteúdo deve ser feita no próprio aplicativo, após autenticação, comparando o resumo apresentado com o arquivo original.
 
-**O snapshot pessoal não foi incluído no repositório.** A tabela foi criada e verificada, mas permanece sem linhas até a primeira conta do aplicativo autenticar. O arquivo anexado à conversa não pode ser lido automaticamente pelo navegador do GitHub Pages. Se os mesmos dados já estiverem no armazenamento local do PWA, a migração inicial oferecerá o envio. Caso contrário, depois de entrar na conta, use Configurações → Restaurar backup e selecione o JSON original neste aparelho.
+**O snapshot pessoal não foi incluído no repositório.** A tabela foi criada e verificada, mas permanece sem linhas até a primeira conta do aplicativo autenticar. O arquivo anexado à conversa não pode ser lido automaticamente pelo navegador do GitHub Pages. Se os mesmos dados já estiverem no armazenamento local do PWA, a migração inicial oferecerá o envio. Caso contrário, depois de entrar na conta, a restauração de backup não fica exposta na interface atual; o caminho é a migração inicial oferecida no primeiro login.
 
 ## Sincronização e conflitos
 
@@ -100,19 +102,9 @@ A URL de redirecionamento usada pelo app é calculada a partir da página atual.
 - `supabase/migrations/20261212013958_create_user_training_data.sql`: definição versionada correspondente à migração aplicada.
 - `docs/supabase-auth-database.md`: arquitetura e instruções de configuração.
 
-## Resultados de validação nesta branch
+## Estado atual e pendências
 
-- `npm run check`: passou no GitHub Actions.
-- Playwright desktop + mobile: 70 testes passaram.
-- Supabase Security, Performance e Health checks: nenhum alerta retornado.
-- Políticas, grants e RLS foram consultados diretamente no PostgreSQL.
-- Revisão da comparação com `main`: branch adiantada, sem commits de merge nem alterações em `main`.
-
-## Verificações restantes antes da publicação
-
-- Testar signup, confirmação de e-mail, login, recuperação e logout com uma conta real.
-- Testar a migração do backup numa conta real e conferir contagens no banco.
-- Testar isolamento entre duas contas e conflito simultâneo em dois dispositivos.
-- Confirmar no painel que os Redirect URLs foram configurados.
-
-A tabela e RLS já foram provisionadas no projeto Supabase. A validação de ponta a ponta com uma conta real depende da configuração de URL acima e do primeiro login no aplicativo.
+- Autenticação, sincronização, histórico do servidor (últimas 20 versões), validação de payload e exclusão de conta já estão em uso.
+- Configurações de Auth no painel (confirmação de e-mail, redirect URLs, rate limits, SMTP) não estão versionadas no repo; conferir no painel antes de abrir cadastro ao público, junto com CAPTCHA.
+- Pendente: aplicar `20261229190000_hardening.sql` no QAS, validar e só depois aplicar em produção.
+- Nunca testar exclusão de conta em produção; validação só com conta descartável no QAS.

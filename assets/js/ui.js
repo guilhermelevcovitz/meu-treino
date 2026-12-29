@@ -102,7 +102,7 @@ function closeActionSheet() {
   if (dialog && dialog.open) dialog.close();
 }
 function sheetAction(label, onclick, danger) {
-  const safeLabel=String(label).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return '<button type="button" class="sheetAction' + (danger ? ' dangerText' : '') + '" onclick="closeActionSheet();' + onclick + '">' + safeLabel + '</button>';
+  const safeLabel=String(label).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return '<button type="button" class="sheetAction' + (danger ? ' dangerText' : '') + '" data-onclick="closeActionSheet();' + onclick + '">' + safeLabel + '</button>';
 }
 document.addEventListener('click', event => {
   const dialog = document.getElementById('actionSheet');
@@ -184,3 +184,60 @@ document.addEventListener('DOMContentLoaded', () => {
     makeSheetDraggable(pickerSheet, [pickerSheet.querySelector('.sheetHandle'), pickerSheet.querySelector('.sheetHeader')], () => closeExercisePicker());
   }
 });
+
+/* Delegação de eventos: substitui handlers inline para permitir CSP sem
+   'unsafe-inline'. Só executa chamadas simples a funções globais com
+   argumentos literais, event ou this; qualquer outra coisa é ignorada. */
+function runDelegated(code, el, event) {
+  const statements = String(code).split(';').map(s => s.trim()).filter(Boolean);
+  for (const stmt of statements) {
+    const ifMatch = stmt.match(/^if\((.+)\)\s*(.+)$/);
+    if (ifMatch) {
+      const cond = ifMatch[1];
+      let ok = false;
+      if (cond === "event.key==='Enter'&&event.target===this") ok = event.key === 'Enter' && event.target === el;
+      else if (cond.startsWith("!event.target.closest(")) {
+        const sel = cond.match(/closest\('([^']+)'\)/)?.[1];
+        ok = sel ? !event.target.closest(sel) : false;
+      } else if (cond === 'event.target===this') ok = event.target === el;
+      if (ok) runDelegated(ifMatch[2], el, event);
+      continue;
+    }
+    const assign = stmt.match(/^(workout|editingSession)\.exercises\[(\d+)\]\.sets\[(\d+)\]\.(weight|reps)=this\.value$/);
+    if (assign) {
+      const root = window[assign[1]] || (assign[1] === 'workout' ? (typeof workout !== 'undefined' ? workout : null) : (typeof editingSession !== 'undefined' ? editingSession : null));
+      if (root) root.exercises[+assign[2]].sets[+assign[3]][assign[4]] = el.value;
+      continue;
+    }
+    const closeMatch = stmt.match(/^document\.getElementById\('([^']+)'\)\.close\(\)$/);
+    if (closeMatch) { document.getElementById(closeMatch[1])?.close(); continue; }
+    const call = stmt.match(/^([A-Za-z_$][\w$]*)\((.*)\)$/s);
+    if (!call) continue;
+    const fn = window[call[1]];
+    if (typeof fn !== 'function') continue;
+    const rawArgs = call[2].trim();
+    const args = [];
+    if (rawArgs) {
+      const parts = rawArgs.startsWith('{') ? [rawArgs] : (rawArgs.match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|[^,]+/g) || []);
+      for (const part of parts) {
+        const a = part.trim();
+        if (a === 'event') args.push(event);
+        else if (a === 'this') args.push(el);
+        else if (/^-?\d+(\.\d+)?$/.test(a)) args.push(Number(a));
+        else if (/^'.*'$/.test(a) || /^".*"$/.test(a)) args.push(a.slice(1, -1).replace(/\\'/g, "'").replace(/\\"/g, '"'));
+        else if (a.startsWith("this.closest(")) { const m=a.match(/closest\('([^']+)'\)\.dataset\.(\w+)/); args.push(m ? el.closest(m[1])?.dataset[m[2]] : undefined); }
+        else if (a.startsWith('{')) { const obj={}; for (const kv of a.slice(1,-1).split(',')) { const [k,v]=kv.split(':').map(x=>x.trim()); obj[k]=/^'.*'$/.test(v)?v.slice(1,-1):Number(v); } args.push(obj); }
+        else if (a === 'true') args.push(true);
+        else if (a === 'false') args.push(false);
+        else args.push(undefined);
+      }
+    }
+    fn.call(el, ...args);
+  }
+}
+for (const type of ['click', 'change', 'input', 'keydown', 'pointerdown']) {
+  document.addEventListener(type, event => {
+    const el = event.target.closest?.('[data-on' + type + ']');
+    if (el) runDelegated(el.getAttribute('data-on' + type), el, event);
+  });
+}

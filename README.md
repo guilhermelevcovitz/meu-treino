@@ -1,10 +1,12 @@
 # Meu Treino
 
-Aplicativo web progressivo (PWA) para organizar fichas de academia, registrar treinos e acompanhar a evolução do peso e de outras atividades físicas.
+Aplicativo para organizar fichas de academia, registrar treinos, atividades e peso. Disponível como PWA no navegador e como app Android via Capacitor (branch `feat/app-android-capacitor`).
 
 **Aplicação:** [Abrir Meu Treino](https://guilhermelevcovitz.github.io/meu-treino/)
 
 ## Funcionalidades
+
+O app tem 4 abas: **Menu**, **Academia** (catálogo de exercícios, fichas e desempenho), **Atividades** (catálogo, registro e histórico) e **Peso** (registro, gráfico e histórico).
 
 - Criação, edição, duplicação e arquivamento de fichas.
 - Catálogo único de exercícios, compartilhado entre as fichas.
@@ -23,17 +25,13 @@ O aplicativo mantém uma cópia local dos dados no navegador, usando `localStora
 
 Na primeira abertura, o aplicativo solicita entrar ou criar uma conta. Enquanto a sessão estiver ativa, os dados são sincronizados automaticamente com o Supabase e podem ser acessados em outros dispositivos usando a mesma conta. Ao sair, o aplicativo retorna à tela de acesso. A nuvem mantém o estado atual e um histórico das últimas 20 versões por usuário, com validação de formato no servidor.
 
-A sincronização não substitui uma cópia de segurança independente: uma exclusão ou alteração sincronizada também pode substituir os dados atuais na nuvem. Em **Configurações → Seus dados**, é possível baixar uma cópia JSON e restaurá-la posteriormente.
+A sincronização não substitui uma cópia de segurança independente: uma exclusão ou alteração sincronizada também pode substituir os dados atuais na nuvem. Em **Configurações**, no painel único **Conta**, é possível baixar uma cópia JSON dos dados. A restauração de backup não fica exposta na interface atual.
 
 Quando o registro remoto não existe, o aplicativo preserva uma cópia local de segurança e tenta recuperar os dados locais na nuvem automaticamente.
 
-## Instalação no Android
+## Android
 
-1. Abra [Meu Treino](https://guilhermelevcovitz.github.io/meu-treino/) no Google Chrome.
-2. Abra o menu do navegador e selecione **Instalar app** ou **Adicionar à tela inicial**.
-3. Abra o aplicativo pelo ícone instalado.
-
-O modo offline utiliza os arquivos armazenados pelo Service Worker. Uma conexão é necessária para receber novas versões publicadas. Veja também [instruções para Android](docs/android.md).
+Há duas formas de usar no Android: o PWA instalável pelo Chrome e o app nativo via Capacitor, compilado no CI a partir da branch `feat/app-android-capacitor` (artefato `meu-treino-apk-teste`). Veja [instruções para Android](docs/android.md).
 
 ## Desenvolvimento local
 
@@ -77,8 +75,13 @@ Os testes E2E usam Playwright e executam em Chromium, com projetos para desktop 
 │   │   └── app.css
 │   ├── img/
 │   └── js/
+│       ├── activities.js
 │       ├── app.js
-│       └── cloud-sync.js
+│       ├── charts.js
+│       ├── cloud-sync.js
+│       ├── core.js
+│       ├── data-tools.js
+│       └── ui.js
 ├── docs/
 │   ├── android.md
 │   ├── audits/
@@ -102,7 +105,7 @@ Os testes E2E usam Playwright e executam em Chromium, com projetos para desktop 
 
 ## Publicação
 
-O aplicativo é publicado pelo GitHub Pages a partir da branch `main`. O Service Worker recebe uma nova versão de cache quando os arquivos do app são atualizados.
+O site/PWA é publicado pelo GitHub Pages a partir da branch `main`. O app Android é compilado no CI a partir da branch `feat/app-android-capacitor`, com o mesmo conteúdo web sincronizado para `www/`. O Service Worker recebe uma nova versão de cache quando os arquivos do app são atualizados.
 
 O workflow de CI valida a estrutura e a sintaxe e executa os testes E2E no próprio código do commit, sem depender de a publicação do GitHub Pages já ter terminado.
 
