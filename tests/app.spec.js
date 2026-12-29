@@ -1098,7 +1098,7 @@ test('referência do último treino da ficha aceita IDs numéricos salvos como t
 
 test('a seção de fichas não exibe o selo OFFLINE', async ({ page }) => {
   await page.getByRole('button', { name: /Academia/ }).click();
-  const createButton = page.locator('#page-exercises button[onclick="createRoutine()"]');
+  const createButton = page.locator('#page-exercises button[data-onclick="createRoutine()"]');
   const routinesPanel = createButton.locator('xpath=..');
   await expect(routinesPanel).toBeVisible();
   await expect(routinesPanel).not.toContainText('OFFLINE');
