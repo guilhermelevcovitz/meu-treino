@@ -1954,7 +1954,7 @@ button.dangerOutline:active{background:color-mix(in srgb,var(--danger) 10%,trans
 .sheetDragging{transition:none!important;user-select:none;-webkit-user-select:none}
 
 .setCountRow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font-weight:600}
-.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--surface,#fff);overflow:hidden}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--panel);overflow:hidden}
 .stepper button{min-height:44px;min-width:44px;padding:0 10px;border:0;background:none;color:var(--accent);font-size:20px;font-weight:700;cursor:pointer}
 .stepper>span{min-width:76px;text-align:center;font-size:14px;font-weight:600}
 .stepperCompact button{min-height:40px;min-width:38px;padding:0 6px;font-size:18px}
@@ -1977,3 +1977,21 @@ button.dangerOutline:active{background:color-mix(in srgb,var(--danger) 10%,trans
 
 .workoutPickerHeader{align-items:center;margin-bottom:12px}
 .pickerClose{flex:0 0 40px;width:40px;height:40px;min-height:40px;font-size:20px}
+
+/* Modo escuro revisado: texto claro em superfícies escuras, primário azul profundo com texto branco */
+:root{color-scheme:light}
+[data-theme=dark]{color-scheme:dark}
+select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px}
+::placeholder{color:var(--muted);opacity:1}
+[data-theme=dark] button{color:var(--text)}
+[data-theme=dark] button:not(.secondary,.ghost,.danger,.dangerOutline,.quickAction,.dayCell,.sectionLink,.backBtn,.dotsBtn,.headerIconBtn,.themeToggle,.infoBtn,.tableRowButton,.sheetItem,.sheetCancel,.routineChoice,.pickerField,.pickerClose,.filterChip,.rowActionsBtn,.removeBtn,.accountAction,.toastAction,.cloudPasswordToggle,.workoutExerciseHistoryButton,.historyDetailsBtn,.weeklyBar,.tabs *,.segmented *,.historyPeriodMenu *,.stepper *){background:#2f6fe4;color:#fff}
+[data-theme=dark] .segmented button[aria-checked="true"],[data-theme=dark] .filterChip[aria-pressed="true"]{background:#2f6fe4;color:#fff}
+[data-theme=dark] .sectionLink{color:var(--accent)}
+[data-theme=dark] .dotsBtn,[data-theme=dark] .infoBtn,[data-theme=dark] .themeToggle{color:var(--muted)}
+[data-theme=dark] .stepper button{color:var(--accent);background:none}
+[data-theme=dark] button.danger,[data-theme=dark] button.dangerOutline,[data-theme=dark] .removeBtn,[data-theme=dark] .accountAction.danger{color:var(--danger)}
+[data-theme=dark] .dayCell{color:var(--muted)}
+[data-theme=dark] .dayCell.trained,[data-theme=dark] .dayCell.otherActivity,[data-theme=dark] .dayCell.bothActivities{color:#fff}
+[data-theme=dark] .tabs button{color:var(--muted)}
+[data-theme=dark] .tabs button.active{color:var(--text)}
+.accountAction.dangerText{color:var(--danger)}
