@@ -574,7 +574,7 @@ test('menu inicial reúne dias ativos e gráfico de peso; exercícios fica em ab
   await expect(page.locator('#page-home')).toBeVisible();
   await expect(page.locator('#trainingDays')).toBeVisible();
   await expect(page.locator('#dashboardWeightChart .weightPlotScroll svg')).toBeVisible();
-  await expect(page.locator('.tabs button')).toHaveCount(3);
+  await expect(page.locator('.tabs button')).toHaveCount(4);
   await page.getByRole('button', { name: /Academia/ }).click();
   await expect(page.locator('#page-exercises')).toBeVisible();
   await expect(page.locator('#page-exercises #trainingDays')).toHaveCount(0);
@@ -654,13 +654,13 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
 
   await page.getByRole('button', { name: /Academia/ }).click();
   const title = page.locator('#page-exercises h2.pageTitle');
-  const subtitle = page.locator('#page-exercises h3').first();
+  const subtitle = page.locator('#page-exercises .panel b').first();
   await expect(title).toHaveText('Academia');
-  await expect(subtitle).toHaveText('Academia');
+  await expect(subtitle).toHaveText('Suas fichas');
   await expect(title).toHaveCSS('border-left-width', '6px');
   const styles = await page.evaluate(() => ({
     titleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).fontSize),
-    subtitleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h3')).fontSize),
+    subtitleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises .panel b')).fontSize),
     titleBackground: getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).backgroundColor
   }));
   expect(styles.titleSize).toBeGreaterThan(styles.subtitleSize);
