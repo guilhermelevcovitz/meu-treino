@@ -209,18 +209,38 @@ function openDaySummary(date){
   content.innerHTML=parts.length?parts.join(''):'<div class="empty">Nenhuma atividade registrada neste dia.</div>';
   dialog.showModal();
 }
-function openRoutine(id){currentRoutine=db.routines.find(r=>r.id===id);showPage('routine')}
+function openRoutine(id){editingRoutineFromWorkout=false;currentRoutine=db.routines.find(r=>r.id===id);showPage('routine')}
 async function editRoutineName(){let n=await appPrompt('Renomear ficha',{label:'Nome da ficha',value:currentRoutine.name});if(n?.trim()){currentRoutine.name=n.trim();saveDB();renderRoutine()}}
 function normalizeSetCount(value){const n=Math.round(Number(value));return Number.isFinite(n)?Math.min(10,Math.max(1,n)):3}
 let pendingRoutineSetCount=3;
 function changePendingSetCount(delta){pendingRoutineSetCount=normalizeSetCount(pendingRoutineSetCount+delta);const el=document.getElementById('pendingSetCount');if(el)el.textContent=plural(pendingRoutineSetCount,'série','séries')}
 function changeRoutineSetCount(index,delta){const exercise=currentRoutine?.exercises[index];if(!exercise)return;exercise.setCount=normalizeSetCount(normalizeSetCount(exercise.setCount)+delta);saveDB();const el=document.getElementById('routineSetCount-'+index);if(el)el.textContent=plural(exercise.setCount,'série','séries')}
 let routineExerciseDrag=null;
+let editingRoutineFromWorkout=false;
+function routineBack(){if(editingRoutineFromWorkout){saveRoutineEditsToWorkout();return}showPage('exercises')}
+function editRoutineFromWorkout(){if(!workout)return;const routine=db.routines.find(r=>String(r.id)===String(workout.routineId));if(routine)currentRoutine=routine;editingRoutineFromWorkout=true;renderRoutine();showPage('routine')}
+function saveRoutineEditsToWorkout(){
+  if(!workout||!currentRoutine){editingRoutineFromWorkout=false;showPage('workout');return}
+  const previous=new Map(workout.exercises.map(entry=>[String(entry.exerciseId),entry]));
+  workout.routineName=currentRoutine.name;
+  workout.exercises=currentRoutine.exercises.map(exercise=>{
+    const existing=previous.get(String(exercise.id));
+    const target=normalizeSetCount(exercise.setCount);
+    const sets=existing?existing.sets.map(set=>({...set})):[];
+    while(sets.length<target)sets.push({weight:'',reps:''});
+    while(sets.length>target&&String(sets[sets.length-1].weight??'').trim()===''&&String(sets[sets.length-1].reps??'').trim()==='')sets.pop();
+    return {exerciseId:exercise.id,name:exercise.name,notes:db.exercises.find(c=>String(c.id)===String(exercise.id))?.notes||exercise.notes||'',sets};
+  });
+  editingRoutineFromWorkout=false;
+  document.getElementById('workoutTitle').textContent=workout.routineName;
+  persistWorkoutDraft();renderWorkout();showPage('workout');toast('Ficha atualizada no treino');
+}
 function renderRoutine(){
   if(!currentRoutine)return;
   document.getElementById('routineTitle').textContent=currentRoutine.name;
   const startBtn=document.getElementById('routineStartBtn');
-  if(startBtn){const active=workout||readSavedWorkoutDraft()?.draft?.workout;startBtn.textContent=active&&String(active.routineId)===String(currentRoutine.id)?'▶ Continuar treino':'▶ Iniciar treino'}
+  if(startBtn){if(editingRoutineFromWorkout){startBtn.textContent='Salvar e voltar ao treino';startBtn.onclick=saveRoutineEditsToWorkout}else{const active=workout||readSavedWorkoutDraft()?.draft?.workout;startBtn.textContent=active&&String(active.routineId)===String(currentRoutine.id)?'▶ Continuar treino':'▶ Iniciar treino';startBtn.onclick=()=>beginWorkout()}}
+  const backBtn=document.getElementById('routineBackBtn');if(backBtn)backBtn.setAttribute('aria-label',editingRoutineFromWorkout?'Salvar e voltar ao treino':'Voltar para exercícios');
   const exercises=document.getElementById('routineExercises');
   exercises.innerHTML=currentRoutine.exercises.length
     ?currentRoutine.exercises.map((exercise,index)=>'<div class="item routineExerciseItem" data-exercise-id="'+esc(exercise.id)+'"><div class="row"><span class="routineExerciseGrip" role="button" tabindex="0" aria-label="Reordenar '+esc(exercise.name)+'" title="Segure e arraste para mudar a ordem" onpointerdown="startRoutineExerciseDrag(event)" onkeydown="moveRoutineExerciseByKeyboard(event,'+index+')"><span aria-hidden="true">⠿</span></span><span class="grow routineExerciseName"><b>'+esc(exercise.name)+'</b></span><span class="stepper stepperCompact" role="group" aria-label="Séries de '+esc(exercise.name)+'"><button type="button" aria-label="Diminuir séries de '+esc(exercise.name)+'" onclick="changeRoutineSetCount('+index+',-1)">−</button><span id="routineSetCount-'+index+'">'+plural(normalizeSetCount(exercise.setCount),'série','séries')+'</span><button type="button" aria-label="Aumentar séries de '+esc(exercise.name)+'" onclick="changeRoutineSetCount('+index+',1)">+</button></span><button type="button" class="removeBtn" aria-label="Remover '+esc(exercise.name)+'" onclick="removeRoutineExercise('+index+')">×</button></div></div>').join('')
