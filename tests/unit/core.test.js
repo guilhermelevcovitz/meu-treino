@@ -99,3 +99,146 @@ test('normalizeImportedBackup rejeita formato inválido', () => {
   assert.throws(() => core.normalizeImportedBackup(null));
   assert.throws(() => core.normalizeImportedBackup({ routines: [], sessions: [null] }));
 });
+
+// --- Lógica pura de sincronização (extraída de cloud-sync.js) ---
+
+test('sameSyncData ignora ordem das chaves e createdAt de catálogos', () => {
+  const a = { routines: [{ id: 1, name: 'A' }], exercises: [{ id: 2, name: 'Supino', createdAt: '2026-01-01T00:00:00.000Z' }] };
+  const b = { exercises: [{ name: 'Supino', id: 2, createdAt: '2026-02-02T00:00:00.000Z' }], routines: [{ name: 'A', id: 1 }] };
+  assert.equal(core.sameSyncData(a, b), true);
+  // createdAt fora de catálogo continua contando como diferença.
+  assert.equal(core.sameSyncData({ sessions: [{ id: 1, createdAt: 'x' }] }, { sessions: [{ id: 1, createdAt: 'y' }] }), false);
+  // Ordem de itens em array importa.
+  assert.equal(core.sameSyncData({ routines: [1, 2] }, { routines: [2, 1] }), false);
+  assert.equal(core.sameSyncData(null, null), true);
+  assert.equal(core.sameSyncData(null, {}), false);
+});
+
+test('canonicalSyncData serializa de forma estável', () => {
+  assert.equal(core.canonicalSyncData({ b: 1, a: [true, null, 'x'] }), '{"a":[true,null,"x"],"b":1}');
+  assert.equal(core.canonicalSyncData('texto'), '"texto"');
+});
+
+test('emptyTrainingData traz coleções vazias e catálogo padrão', () => {
+  const empty = core.emptyTrainingData(1000);
+  assert.deepEqual(empty.routines, []);
+  assert.deepEqual(empty.sessions, []);
+  assert.deepEqual(empty.activities, []);
+  assert.deepEqual(empty.exercises, []);
+  assert.deepEqual(empty.weights, {});
+  assert.equal(empty.activityCatalog.length, core.DEFAULT_ACTIVITY_CATALOG.length);
+  assert.equal(core.hasTrainingRecords(empty), false);
+});
+
+test('hasTrainingRecords detecta qualquer registro e ignora lixo', () => {
+  assert.equal(core.hasTrainingRecords(null), false);
+  assert.equal(core.hasTrainingRecords({}), false);
+  assert.equal(core.hasTrainingRecords({ routines: 'não é array' }), false);
+  assert.equal(core.hasTrainingRecords({ routines: [{ id: 1 }] }), true);
+  assert.equal(core.hasTrainingRecords({ sessions: [{}] }), true);
+  assert.equal(core.hasTrainingRecords({ exercises: [{}] }), true);
+  assert.equal(core.hasTrainingRecords({ activities: [{}] }), true);
+  assert.equal(core.hasTrainingRecords({ weights: { '2026-12-29': 71 } }), true);
+  assert.equal(core.hasTrainingRecords({ weights: {} }), false);
+  // Catálogo padrão sozinho não conta como registro do usuário.
+  assert.equal(core.hasTrainingRecords({ activityCatalog: [{ id: 1, name: 'Corrida' }] }), false);
+});
+
+test('trainingDataSummary resume contagens em pt-BR', () => {
+  assert.equal(
+    core.trainingDataSummary({ routines: [{}], sessions: [{}, {}], exercises: [], activities: [{}], weights: { '2026-12-29': 71 } }),
+    '1 ficha · 2 treinos · 0 exercícios · 1 atividade · 1 pesagem(ns)'
+  );
+  assert.equal(core.trainingDataSummary(null), '0 fichas · 0 treinos · 0 exercícios · 0 atividades · 0 pesagem(ns)');
+});
+
+test('parseCachedSessionUserId só aceita id de sessão plausível', () => {
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  assert.equal(core.parseCachedSessionUserId(JSON.stringify({ user: { id } })), id);
+  assert.equal(core.parseCachedSessionUserId(JSON.stringify({ user: { id: 'curto' } })), null);
+  assert.equal(core.parseCachedSessionUserId(JSON.stringify({ user: { id: 12345678901234567890 } })), null);
+  assert.equal(core.parseCachedSessionUserId('{"user":'), null);
+  assert.equal(core.parseCachedSessionUserId(null), null);
+  assert.equal(core.parseCachedSessionUserId(''), null);
+});
+
+test('decideCloudSync carrega a nuvem quando não há dados locais', () => {
+  const remote = { routines: [{ id: 1 }] };
+  assert.equal(core.decideCloudSync({ localPayload: null, remotePayload: remote, metaPayload: null }), 'load-remote-local');
+  assert.equal(core.decideCloudSync({ localPayload: core.emptyTrainingData(1000), remotePayload: remote, metaPayload: null }), 'load-remote-local');
+});
+
+test('decideCloudSync carrega a nuvem sem backup quando já está igual', () => {
+  const data = { routines: [{ id: 1, name: 'A' }] };
+  assert.equal(core.decideCloudSync({ localPayload: data, remotePayload: { routines: [{ name: 'A', id: 1 }] }, metaPayload: null }), 'load-remote');
+});
+
+test('decideCloudSync usa a última sincronização para decidir o lado', () => {
+  const meta = { routines: [{ id: 1, name: 'Base' }] };
+  const changed = { routines: [{ id: 1, name: 'Mudou' }] };
+  // Só a nuvem mudou desde a última sincronização: carrega a nuvem.
+  assert.equal(core.decideCloudSync({ localPayload: meta, remotePayload: changed, metaPayload: meta }), 'load-remote-local');
+  // Só o aparelho mudou: envia o local.
+  assert.equal(core.decideCloudSync({ localPayload: changed, remotePayload: meta, metaPayload: meta }), 'push-local');
+  // Os dois mudaram de formas diferentes: conflito.
+  assert.equal(core.decideCloudSync({
+    localPayload: { routines: [{ id: 1, name: 'Local' }] },
+    remotePayload: { routines: [{ id: 1, name: 'Remoto' }] },
+    metaPayload: meta
+  }), 'conflict');
+});
+
+test('decideCloudSync sem última sincronização conhecida é conflito', () => {
+  assert.equal(core.decideCloudSync({
+    localPayload: { routines: [{ id: 1, name: 'Local' }] },
+    remotePayload: { routines: [{ id: 2, name: 'Remoto' }] },
+    metaPayload: null
+  }), 'conflict-no-meta');
+});
+
+test('normalizeRemoteSessionDates completa datas sem mutar a origem', () => {
+  const payload = { sessions: [
+    { id: 10, startedAt: '2026-12-01T10:00:00.000Z', date: '2026-12-01T10:00:00.000Z' },
+    { id: 11, date: '2026-12-02T10:00:00.000Z' },
+    { id: 1767225600000 },
+    null,
+    'lixo'
+  ] };
+  const { payload: normalized, needsNormalization } = core.normalizeRemoteSessionDates(payload, 999);
+  assert.equal(needsNormalization, true);
+  assert.equal(normalized.sessions[1].startedAt, '2026-12-02T10:00:00.000Z');
+  assert.equal(normalized.sessions[2].startedAt, new Date(1767225600000).toISOString());
+  assert.equal(normalized.sessions[2].date, normalized.sessions[2].startedAt);
+  assert.equal(payload.sessions[1].startedAt, undefined);
+});
+
+test('normalizeRemoteSessionDates não pede normalização quando já está certo', () => {
+  const payload = { sessions: [{ id: 1, startedAt: '2026-12-01T10:00:00.000Z', date: '2026-12-01T10:00:00.000Z' }] };
+  assert.equal(core.normalizeRemoteSessionDates(payload).needsNormalization, false);
+  assert.deepEqual(core.normalizeRemoteSessionDates({}), { payload: {}, needsNormalization: false });
+  assert.deepEqual(core.normalizeRemoteSessionDates(null), { payload: null, needsNormalization: false });
+});
+
+test('shouldRecordUserActivity respeita o intervalo mínimo', () => {
+  const interval = 6 * 60 * 60 * 1000;
+  const now = 100000000;
+  assert.equal(core.shouldRecordUserActivity(null, now, interval), true);
+  assert.equal(core.shouldRecordUserActivity('0', now, interval), true);
+  assert.equal(core.shouldRecordUserActivity('abc', now, interval), true);
+  assert.equal(core.shouldRecordUserActivity(String(now - interval + 1), now, interval), false);
+  assert.equal(core.shouldRecordUserActivity(String(now - interval), now, interval), true);
+  assert.equal(core.shouldRecordUserActivity(String(now + 1000), now, interval), false);
+});
+
+test('friendlyCloudError traduz erros conhecidos e preserva o resto', () => {
+  assert.equal(core.friendlyCloudError(new Error('Invalid login credentials')), 'E-mail ou senha incorretos.');
+  assert.equal(core.friendlyCloudError(new Error('Email not confirmed')), 'Confirme seu e-mail antes de entrar.');
+  assert.equal(core.friendlyCloudError(new Error('User already registered')), 'Este e-mail já possui uma conta. Entre com sua senha.');
+  assert.equal(core.friendlyCloudError(new Error('Password should be at least 8 characters')), 'A senha não atende ao tamanho mínimo exigido.');
+  assert.equal(core.friendlyCloudError(new Error('Failed to fetch')), 'Verifique sua conexão com a internet.');
+  assert.equal(core.friendlyCloudError(new Error('relation "x" does not exist')), 'A tabela do Meu Treino não foi encontrada no banco.');
+  assert.equal(core.friendlyCloudError(new Error('new row violates row-level security policy')), 'O banco recusou o acesso. Confira a sessão e as políticas de segurança.');
+  assert.equal(core.friendlyCloudError(new Error('outro problema')), 'outro problema');
+  assert.equal(core.friendlyCloudError(null), 'Ocorreu um erro inesperado.');
+  assert.equal(core.friendlyCloudError(''), 'Ocorreu um erro inesperado.');
+});
