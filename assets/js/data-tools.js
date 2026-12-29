@@ -41,6 +41,7 @@ function exportBackup(){let payload={app:'Meu Treino',version:3,exportedAt:new D
 function importBackup(ev){
   let file=ev.target.files?.[0];
   if(!file)return;
+  if(file.size>2097152){void appAlert('Arquivo muito grande','O backup deve ter no máximo 2 MB.');ev.target.value='';return;}
   let reader=new FileReader();
   reader.onload=async()=>{
     try{
@@ -70,9 +71,3 @@ function importBackup(ev){
   ev.target.value='';
 }
 
-async function wipeLocalData(){
-  if(!await appConfirm('Apagar dados deste aparelho?',{message:'Fichas, treinos, peso, rascunho e histórico local serão apagados deste aparelho. Os dados da nuvem não são afetados e voltam ao entrar na conta.',confirmText:'Apagar deste aparelho',tone:'danger'}))return;
-  Object.keys(localStorage).filter(key=>key.startsWith('meuTreino')).forEach(key=>localStorage.removeItem(key));
-  toast('Dados locais apagados. Recarregando…');
-  setTimeout(()=>location.reload(),600);
-}

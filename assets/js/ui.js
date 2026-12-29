@@ -102,7 +102,7 @@ function closeActionSheet() {
   if (dialog && dialog.open) dialog.close();
 }
 function sheetAction(label, onclick, danger) {
-  return '<button type="button" class="sheetAction' + (danger ? ' dangerText' : '') + '" onclick="closeActionSheet();' + onclick + '">' + label + '</button>';
+  const safeLabel=String(label).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');return '<button type="button" class="sheetAction' + (danger ? ' dangerText' : '') + '" onclick="closeActionSheet();' + onclick + '">' + safeLabel + '</button>';
 }
 document.addEventListener('click', event => {
   const dialog = document.getElementById('actionSheet');
