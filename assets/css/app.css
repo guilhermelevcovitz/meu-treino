@@ -2,7 +2,7 @@
   --bg:#f4f6f8;
   --panel:#fff;
   --text:#17202a;
-  --muted:#5d6875;
+  --muted:#687482;
   --line:#e3e8ed;
   --accent:#2867e8;
   --soft:#eaf0ff;
@@ -1996,28 +1996,4 @@ select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--li
 [data-theme=dark] .tabs button.active{color:var(--text)}
 .accountAction.dangerText{color:var(--danger)}
 
-/* Auditoria UX 29/12: alvos, contraste e fluidez */
-input,select,textarea{font-size:16px}
-.headerIconBtn,.themeToggle{flex-basis:44px;width:44px}
-.stepper button{width:44px;height:44px;min-height:44px}
-.removeBtn{flex-basis:44px;width:44px;height:44px;min-height:44px}
-.pickerClose{flex-basis:44px;width:44px;height:44px;min-height:44px}
-.dayCell{position:relative}
-.dayCell::after{content:"";position:absolute;inset:-7px 0}
-[data-theme=dark] .dayCell.trained{color:#0b2e1f}
-.referenceFill{background:none;border:0;padding:4px 2px;text-align:left;cursor:pointer;border-radius:8px;min-height:44px}
-.referenceFill:active{background:var(--soft)}
-button:disabled{opacity:.55;cursor:not-allowed}
-
-/* Estrutural 1.12.0 */
-.navRows{padding:4px 14px}
-.navRow{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 2px;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font-weight:650;color:var(--text)}
-.navRow:last-child{border-bottom:0}
-.navRow:active{background:var(--soft)}
-.sectionHeading{font-size:17px}
-.setrow.done .setnum{background:var(--good);color:#fff;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
-.workoutExerciseCard.allDone{border-color:var(--good);background:color-mix(in srgb,var(--good) 7%,var(--panel))}
-.weightHeroValue{font-size:34px;font-weight:850;line-height:1.15;margin:2px 0}
-.cloudAuthLinks .sectionLink{min-height:44px}
-h2.pageTitle{background:none;border:0;border-left:0;padding:2px 2px 0;min-height:0}
-.pageTitleRow{background:none;border:0}
+.exerciseDoneCheck{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:8px;border-radius:50%;background:var(--good);color:#fff;font-size:11px;font-weight:800;vertical-align:2px}
