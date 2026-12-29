@@ -2698,3 +2698,4 @@ test('ações rápidas salvam por pop-up e editar treino só seleciona exercíci
   expect(stored.sessions[0].exercises.map(exercise => exercise.exerciseId)).toEqual([6405, 6402]);
 });
 
+
