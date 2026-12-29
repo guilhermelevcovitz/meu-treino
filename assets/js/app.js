@@ -31,9 +31,6 @@ const {parseDecimalInput,formatDecimalInput,formatOneDecimal,plural,esc,localDat
 function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(CACHED_ACCOUNT_ID?DRAFT_KEY+':'+CACHED_ACCOUNT_ID:DRAFT_KEY)}
 /* Navegação e fichas de treino */
 let currentPage='login';
-function fitRoutinesList(){const el=document.getElementById('routines');if(el)el.style.maxHeight=''}
-function fitActivitiesGap(){const form=document.getElementById('activityFormPanel');if(form)form.style.paddingBottom='14px'}
-document.getElementById('activityOptional')?.addEventListener('toggle',()=>requestAnimationFrame(fitActivitiesGap));
 function showPage(p,fromPopState=false){
   document.getElementById('exercisePicker')?.classList.add('hidden');
   const target=document.getElementById('page-'+p);
@@ -62,7 +59,6 @@ function showPage(p,fromPopState=false){
   }else if(p==='exercises'){
     renderActiveWorkoutShortcut();
     renderRoutines();
-    fitRoutinesList();
     renderCatalogCount();
   }else if(p==='routine'){
     renderRoutine();
@@ -70,7 +66,7 @@ function showPage(p,fromPopState=false){
     renderCatalog();
   }else if(p==='activity-catalog'){
     renderActivityCatalog();
-  }else if(p==='activities'){fitActivitiesGap();}else if(p==='weight'){
+  }else if(p==='weight'){
     setToday();
     renderWeight();
   }else if(p==='analysis'){
@@ -94,7 +90,7 @@ window.addEventListener('popstate',event=>{
 });
 async function createRoutine(){const n=await appPrompt('Criar ficha',{label:'Nome da ficha',placeholder:'Ex.: Treino A'});if(!n?.trim())return;let r={id:Date.now(),name:n.trim(),exercises:[],archived:false};db.routines.push(r);saveDB();openRoutine(r.id)}
 function renderCatalogCount(){let el=document.getElementById('catalogCount');if(el)el.textContent=db.exercises.length}
-function renderRoutines(){let el=document.getElementById('routines'),active=db.routines.filter(r=>!r.archived),arch=db.routines.filter(r=>r.archived);if(!active.length){el.innerHTML='<div class="panel emptyState"><b>Crie sua primeira ficha</b><div class="muted small top">Monte uma ficha com seus exercícios para iniciar treinos e acompanhar cargas.</div></div>'}else{el.innerHTML=active.map(r=>`<div class="panel routineCard" data-routine-id="${r.id}" role="button" tabindex="0" aria-label="Abrir ficha ${esc(r.name)}" onclick="if(!event.target.closest('button,.routineCardGrip'))openRoutine(${r.id})" onkeydown="if(event.key==='Enter'&&event.target===this)openRoutine(${r.id})"><div class="row"><span class="routineCardGrip" role="button" tabindex="0" aria-label="Reordenar ficha ${esc(r.name)}" title="Segure e arraste para mudar a ordem" onpointerdown="startRoutineDrag(event,${r.id})" onkeydown="moveRoutineByKeyboard(event,${r.id})"><span aria-hidden="true">⠿</span></span><div class="grow"><b>${esc(r.name)}</b><div class="muted small">${plural(r.exercises.length,'exercício','exercícios')} · ${plural(db.sessions.filter(s=>s.routineId===r.id).length,'treino','treinos')}</div></div><button type="button" class="dotsBtn" aria-label="Ações da ficha ${esc(r.name)}" onclick="openRoutineActions(${r.id})">${dotsIcon}</button></div></div>`).join('')}requestAnimationFrame(fitRoutinesList);let ae=document.getElementById('archivedRoutines');ae.innerHTML=arch.length?`<details class="archivedDetails"><summary>Fichas arquivadas · ${arch.length}</summary>${arch.map(r=>`<div class="catalogRow archivedRow"><span class="grow catalogRowName">${esc(r.name)}</span><button type="button" class="dotsBtn" aria-label="Ações da ficha arquivada ${esc(r.name)}" onclick="openArchivedRoutineActions(${r.id})">${dotsIcon}</button></div>`).join('')}</details>`:'';}
+function renderRoutines(){let el=document.getElementById('routines'),active=db.routines.filter(r=>!r.archived),arch=db.routines.filter(r=>r.archived);if(!active.length){el.innerHTML='<div class="panel emptyState"><b>Crie sua primeira ficha</b><div class="muted small top">Monte uma ficha com seus exercícios para iniciar treinos e acompanhar cargas.</div></div>'}else{el.innerHTML=active.map(r=>`<div class="panel routineCard" data-routine-id="${r.id}" role="button" tabindex="0" aria-label="Abrir ficha ${esc(r.name)}" onclick="if(!event.target.closest('button,.routineCardGrip'))openRoutine(${r.id})" onkeydown="if(event.key==='Enter'&&event.target===this)openRoutine(${r.id})"><div class="row"><span class="routineCardGrip" role="button" tabindex="0" aria-label="Reordenar ficha ${esc(r.name)}" title="Segure e arraste para mudar a ordem" onpointerdown="startRoutineDrag(event,${r.id})" onkeydown="moveRoutineByKeyboard(event,${r.id})"><span aria-hidden="true">⠿</span></span><div class="grow"><b>${esc(r.name)}</b><div class="muted small">${plural(r.exercises.length,'exercício','exercícios')} · ${plural(db.sessions.filter(s=>s.routineId===r.id).length,'treino','treinos')}</div></div><button type="button" class="dotsBtn" aria-label="Ações da ficha ${esc(r.name)}" onclick="openRoutineActions(${r.id})">${dotsIcon}</button></div></div>`).join('')}let ae=document.getElementById('archivedRoutines');ae.innerHTML=arch.length?`<details class="archivedDetails"><summary>Fichas arquivadas · ${arch.length}</summary>${arch.map(r=>`<div class="catalogRow archivedRow"><span class="grow catalogRowName">${esc(r.name)}</span><button type="button" class="dotsBtn" aria-label="Ações da ficha arquivada ${esc(r.name)}" onclick="openArchivedRoutineActions(${r.id})">${dotsIcon}</button></div>`).join('')}</details>`:'';}
 let routineCardDrag=null;
 function moveRoutineByKeyboard(event,id){
   if(!['ArrowUp','ArrowDown'].includes(event.key))return;
