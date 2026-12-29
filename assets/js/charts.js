@@ -122,21 +122,22 @@ function drawChart(containerId='weightChart',forcedH){
   const circles=values.map((item,index)=>{
     if(item.value===null)return '';
     const fill=item.recorded?'var(--accent)':'var(--panel)';
-    const description=item.recorded?formatDecimalInput(item.value)+' kg':'sem registro; repete o peso anterior de '+formatDecimalInput(item.value)+' kg';
-    const tooltip=item.date.slice(8)+'/'+item.date.slice(5,7)+' · '+formatDecimalInput(item.value)+' kg'+(item.recorded?'':' (sem registro)');
+    const description=item.recorded?formatOneDecimal(item.value)+' kg':'sem registro; repete o peso anterior de '+formatOneDecimal(item.value)+' kg';
+    const tooltip=item.date.slice(8)+'/'+item.date.slice(5,7)+' · '+formatOneDecimal(item.value)+' kg'+(item.recorded?'':' (sem registro)');
     return '<circle class="chartPoint" data-date="'+item.date+'" data-recorded="'+String(item.recorded)+'" data-tooltip="'+tooltip+'" cx="'+x(index)+'" cy="'+y(item.value)+'" r="'+(item.recorded?2.8:2.5)+'" fill="'+fill+'" stroke="var(--accent)" stroke-width="1.1"></circle><circle class="chartHit" data-tooltip="'+tooltip+'" cx="'+x(index)+'" cy="'+y(item.value)+'" r="16" fill="transparent"></circle>';
   }).join('');
   const ticks=H<90?[min,max]:[min,(min+max)/2,max];
   const grid=ticks.map(value=>'<line x1="0" x2="'+W+'" y1="'+y(value)+'" y2="'+y(value)+'" stroke="var(--line)"/>').join('');
-  const yAxis=ticks.map(value=>'<text x="35" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
+  const yAxis=ticks.map(value=>'<text x="35" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatOneDecimal(value)+'</text>').join('');
   const pxPerDay=days.length>1?(W-L-R)/(days.length-1):0;
   const labelIndexes=MeuTreinoCore.chartLabelIndexes(days.length,pxPerDay);
   const labeled=new Set(labelIndexes);
-  const xTicks=days.map((day,index)=>{const major=labeled.has(index);return '<line x1="'+x(index)+'" x2="'+x(index)+'" y1="'+(H-24)+'" y2="'+(H-(major?16:20))+'" stroke="'+(major?'var(--muted)':'var(--line)')+'" stroke-width="'+(major?1.4:1)+'"/>'}).join('');
+  const xAxisLine='<line x1="0" x2="'+W+'" y1="'+(H-24)+'" y2="'+(H-24)+'" stroke="var(--line)" stroke-width="1"/>';
+  const xTicks=days.map((day,index)=>{const major=labeled.has(index);return '<line class="chartXTick'+(major?' major':'')+'" x1="'+x(index)+'" x2="'+x(index)+'" y1="'+(H-24)+'" y2="'+(H-(major?15:19))+'" stroke="'+(major?'var(--text)':'var(--muted)')+'" stroke-opacity="'+(major?'.75':'.45')+'" stroke-width="'+(major?1.6:1)+'"/>'}).join('');
   const labels=labelIndexes.map(index=>{const anchor=index===0?'start':index===days.length-1?'end':'middle';const lx=index===0?x(index)-2:index===days.length-1?x(index)+2:x(index);return '<text x="'+lx+'" y="'+(H-4)+'" text-anchor="'+anchor+'" fill="var(--muted)" font-size="10" font-weight="600">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>'}).join('');
-  box.innerHTML='<div class="weightChartLayout"><svg class="weightYAxis" width="42" height="'+H+'" viewBox="0 0 42 '+H+'" aria-hidden="true">'+yAxis+'</svg><div class="chartWrap weightPlotScroll"><svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg></div></div>';
+  box.innerHTML='<div class="weightChartLayout"><svg class="weightYAxis" width="42" height="'+H+'" viewBox="0 0 42 '+H+'" aria-hidden="true">'+yAxis+'</svg><div class="chartWrap weightPlotScroll"><svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+xAxisLine+xTicks+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg></div></div>';
   const plot=box.querySelector('.weightPlotScroll');if(plot)plot.scrollLeft=plot.scrollWidth;
-  if(containerId==='weightChart'){const range=document.getElementById('weightChartRange');if(range)range.textContent=days.length>30?'Todo o período · role o gráfico':'Últimos 30 dias'}
+  if(containerId==='weightChart'){const range=document.getElementById('weightChartRange');if(range)range.textContent=days.length>30?'Desde o primeiro registro · role o gráfico':'Últimos 30 dias'}
   // Ajuste fino: o gráfico absorve o espaço livre para as ações rápidas
   // terminarem perto da navegação, sem sobra grande nem rolagem.
   if(containerId==='dashboardWeightChart'&&window.innerWidth<=600&&!forcedH){

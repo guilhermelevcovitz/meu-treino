@@ -92,6 +92,7 @@ function appAlert(title,message=''){
 function openActionSheet(title, bodyHtml) {
   const dialog = document.getElementById('actionSheet');
   if (!dialog) return;
+  dialog.style.transform = '';
   document.getElementById('actionSheetTitle').textContent = title;
   document.getElementById('actionSheetBody').innerHTML = bodyHtml;
   if (!dialog.open) dialog.showModal();
@@ -106,4 +107,52 @@ function sheetAction(label, onclick, danger) {
 document.addEventListener('click', event => {
   const dialog = document.getElementById('actionSheet');
   if (dialog && dialog.open && event.target === dialog) closeActionSheet();
+});
+
+/* Folha com alça arrasta de verdade: puxar para baixo além do limiar fecha;
+   soltar antes volta para o lugar. Vale para a folha de ações e para o
+   seletor de exercício, que compartilham o mesmo padrão visual. */
+function makeSheetDraggable(sheet, handle, close) {
+  if (!sheet || !handle || handle.dataset.dragReady) return;
+  handle.dataset.dragReady = 'true';
+  let startY = null, deltaY = 0, pointerId = null;
+  handle.addEventListener('pointerdown', event => {
+    if (event.button !== undefined && event.button !== 0) return;
+    startY = event.clientY; deltaY = 0; pointerId = event.pointerId;
+    sheet.classList.add('sheetDragging');
+    try { handle.setPointerCapture(pointerId); } catch {}
+  });
+  handle.addEventListener('pointermove', event => {
+    if (startY === null || event.pointerId !== pointerId) return;
+    deltaY = Math.max(0, event.clientY - startY);
+    sheet.style.transform = 'translateY(' + deltaY + 'px)';
+  });
+  const finish = event => {
+    if (startY === null || (event && event.pointerId !== pointerId)) return;
+    const shouldClose = deltaY > 72;
+    startY = null; pointerId = null;
+    sheet.classList.remove('sheetDragging');
+    if (shouldClose) {
+      sheet.style.transform = '';
+      close();
+    } else {
+      sheet.style.transform = '';
+    }
+    deltaY = 0;
+  };
+  handle.addEventListener('pointerup', finish);
+  handle.addEventListener('pointercancel', finish);
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const actionSheet = document.getElementById('actionSheet');
+  if (actionSheet) {
+    makeSheetDraggable(actionSheet, actionSheet.querySelector('.sheetHandle'), closeActionSheet);
+    makeSheetDraggable(actionSheet, document.getElementById('actionSheetTitle'), closeActionSheet);
+  }
+  const picker = document.getElementById('exercisePicker');
+  const pickerSheet = picker?.querySelector('.sheet');
+  if (pickerSheet) {
+    makeSheetDraggable(pickerSheet, pickerSheet.querySelector('.sheetHandle'), () => closeExercisePicker());
+    makeSheetDraggable(pickerSheet, pickerSheet.querySelector('.sheetHeader'), () => closeExercisePicker());
+  }
 });
