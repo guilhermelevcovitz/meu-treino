@@ -109,7 +109,7 @@ function drawChart(containerId='weightChart',forcedH){
     const tabs=document.querySelector('.tabs');
     const tabsH=tabs?tabs.getBoundingClientRect().height:78;
     const docTop=box.getBoundingClientRect().top+window.scrollY;
-    weightH=Math.round(Math.max(120,Math.min(230,viewportH-tabsH-docTop-64)));
+    weightH=Math.round(Math.max(120,viewportH-tabsH-docTop-54));
   }
   const H=forcedH||(containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(52,Math.min(150,52+(viewportH-740)*.75))):148):weightH);
   const L=6,R=12,T=H<90?10:18,B=H<90?24:34;
