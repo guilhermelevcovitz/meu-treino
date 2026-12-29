@@ -2042,3 +2042,4 @@ h2.pageTitle{min-height:52px;display:flex;align-items:center;padding:6px 14px;fo
 #page-activities>.panel:last-of-type{margin-top:24px}
 #page-activities .activityForm{padding-bottom:22px}
 #page-home{min-height:0}
+#page-home{display:block}
