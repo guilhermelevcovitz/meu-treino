@@ -111,7 +111,7 @@ function drawChart(containerId='weightChart',forcedH){
     const docTop=box.getBoundingClientRect().top+window.scrollY;
     const panel=box.closest('.panel');const delta=panel?(viewportH-tabsH-16)-(panel.getBoundingClientRect().bottom+window.scrollY):0;const curH=box.getBoundingClientRect().height;weightH=Math.round(Math.max(120,curH>50?curH+delta:viewportH-tabsH-docTop-57));
   }
-  const H=forcedH||(containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(52,Math.min(150,52+(viewportH-740)*.75))):148):weightH);
+  const H=forcedH||(containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(52,Math.min(300,52+(viewportH-740)*.75))):148):weightH);
   const L=6,R=12,T=H<90?10:18,B=H<90?24:34;
   const dayStep=Math.max(8,Math.min(20,(widthAvailable-L-R)/30));
   const W=Math.max(widthAvailable,L+(days.length-1)*dayStep+R);
@@ -144,7 +144,7 @@ function drawChart(containerId='weightChart',forcedH){
     const tabs=document.querySelector('.tabs');
     if(actions&&tabs){
       const gap=tabs.getBoundingClientRect().top-actions.getBoundingClientRect().bottom;
-      const banner=document.querySelector('#activeWorkoutShortcut');const minH=banner&&!banner.classList.contains('hidden')?96:44;const target=Math.round(Math.max(minH,Math.min(190,H+gap-16)));
+      const banner=document.querySelector('#activeWorkoutShortcut');const minH=banner&&!banner.classList.contains('hidden')?96:44;const target=Math.round(Math.max(minH,Math.min(340,H+gap-16)));
       if(Math.abs(target-H)>8||gap<16&&target!==H)drawChart(containerId,target);
     }
   }
