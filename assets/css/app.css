@@ -13,7 +13,7 @@
   --gap-title:10px;
   --space-bottom:16px;
   --title-height:20px;
-  --space-below-fold:calc(var(--space-block) + var(--space-bottom));
+  --space-below-fold:var(--space-bottom);
 }
 
 [data-theme=dark] {
@@ -2050,5 +2050,14 @@ main>section>*{margin-top:0!important;margin-bottom:0!important}
 .panel>.row:first-child>b,.panel>.row:first-child .grow>b{display:flex;align-items:center;height:var(--title-height)}
 
 .panel.activeWorkoutShortcut>.row:first-child{height:auto}
-#page-weight>.panel:last-of-type{margin-top:var(--space-below-fold)!important}
 .belowFold{margin-top:var(--space-below-fold)!important}
+#page-catalog,#page-activity-catalog{height:calc(100dvh - 179px)}
+.catalogListPanel{flex:1;display:flex;flex-direction:column;min-height:0}
+.catalogListScroll{flex:1;max-height:none;min-height:0}
+#calendarMonths{display:flex;flex-direction:column;gap:var(--space-block)}
+#calendarMonths>*{margin:0!important}
+#page-calendar .activityLegend{margin-top:var(--space-block)}
+#page-exercises{height:calc(100dvh - 179px)}
+#page-exercises>.panel:has(#routines){flex:1;display:flex;flex-direction:column;min-height:0}
+.routinesInside{flex:1;max-height:none;min-height:0}
+#exercisePicker{z-index:60}

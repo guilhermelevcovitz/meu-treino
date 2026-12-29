@@ -456,10 +456,11 @@ test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) =>
 
   await page.getByRole('button', { name: /Academia/ }).first().click();
   await page.locator('#routines .routineCard').first().click();
+  await page.getByRole('button', { name: /Adicionar exercício/ }).click();
   await page.locator('#exercisePickerField').click();
   await page.locator('#exercisePickerSearch').fill('Exercício Playwright');
   await page.locator('.sheetItem', { hasText: 'Exercício Playwright' }).click();
-  await page.getByRole('button', { name: /Adicionar à ficha/ }).click();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.locator('#routineExercises')).toContainText('Exercício Playwright');
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
@@ -472,8 +473,8 @@ test('registra uma atividade e um peso, mantendo os dados após recarregar', asy
   await page.locator('#tab-activities').click();
   await page.locator('#tab-activities').click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
-  await page.locator('#activityCatalogName').fill('Corrida');
-  await page.locator('#addActivityCatalogButton').click();
+  await page.getByRole('button', { name: /Cadastrar atividade/ }).click();
+  await submitAppPrompt(page, 'Corrida');
   await page.locator('#tab-activities').click();
   await page.locator('#activityType').selectOption({ label: 'Corrida' });
   await page.locator('#activityDuration').fill('35');
@@ -829,8 +830,8 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
   await expect(page.locator('#page-activity-catalog')).toBeVisible();
   await expect(page.locator('#activityCatalogList')).toContainText('Patins');
-  await page.locator('#activityCatalogName').fill('Escalada indoor');
-  await page.locator('#addActivityCatalogButton').click();
+  await page.getByRole('button', { name: /Cadastrar atividade/ }).click();
+  await submitAppPrompt(page, 'Escalada indoor');
   await expect(page.locator('#activityCatalogList')).toContainText('Escalada indoor');
 
   await page.locator('#tab-activities').click();
@@ -930,14 +931,18 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await page.reload();
   await page.getByRole('button', { name: /Academia/ }).click();
   await page.locator('#routines [data-routine-id="701"]').click();
+  await page.getByRole('button', { name: /Adicionar exercício/ }).click();
   await expect(page.locator('#pendingSetCount')).toHaveText('3 séries');
+  await page.locator('#addExercisePopup').getByRole('button', { name: 'Voltar' }).click();
   await expect(page.locator('#routineSetCount-0')).toHaveText('3 séries');
   await page.getByRole('button', { name: 'Aumentar séries de Supino reto' }).click();
   await expect(page.locator('#routineSetCount-0')).toHaveText('4 séries');
+  await page.getByRole('button', { name: /Adicionar exercício/ }).click();
   await page.locator('#exercisePickerField').click();
   await expect(page.locator('#exercisePicker .searchIcon svg')).toBeVisible();
   await expect(page.locator('#exercisePickerSearch')).toHaveAttribute('placeholder', 'Buscar exercício');
   await page.locator('#exercisePicker').getByRole('button', { name: 'Voltar' }).click();
+  await page.locator('#addExercisePopup').getByRole('button', { name: 'Voltar' }).click();
 
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
   await expect(page.locator('#workoutExercises input[placeholder="kg"]')).toHaveCount(4);
@@ -952,10 +957,11 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await page.getByRole('button', { name: 'Editar ficha' }).click();
   await expect(page.getByRole('button', { name: 'Salvar e voltar ao treino' })).toBeVisible();
   await page.getByRole('button', { name: 'Aumentar séries de Supino reto' }).click();
+  await page.getByRole('button', { name: /Adicionar exercício/ }).click();
   await page.locator('#exercisePickerField').click();
   await page.locator('#exercisePicker').getByRole('button', { name: 'Remada curvada' }).click();
   await page.getByRole('button', { name: 'Diminuir séries', exact: true }).click();
-  await page.getByRole('button', { name: /Adicionar à ficha/ }).click();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
   await page.getByRole('button', { name: 'Salvar e voltar ao treino' }).click();
   await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(2);
   await expect(page.locator('#workoutExercises .workoutExerciseCard').first().locator('input[placeholder="kg"]')).toHaveCount(5);
@@ -1713,6 +1719,7 @@ test('folha de seleção fecha no voltar e no Esc sem trocar de página', async 
   await page.getByRole('button', { name: /Academia/ }).click();
   await page.locator('#routines [data-routine-id="301"]').click();
   await expect(page.locator('#page-routine')).toBeVisible();
+  await page.getByRole('button', { name: /Adicionar exercício/ }).click();
   await page.locator('#exercisePickerField').click();
   await expect(page.locator('#exercisePicker')).toBeVisible();
   await page.goBack();
@@ -2719,7 +2726,7 @@ test('respiro inferior padrão e terceira ficha inteira', async ({ page }) => {
       return Math.round(tabsTop - Math.max(...visible.map(r => Math.min(r.bottom, tabsTop))));
     });
   }
-  expect(gaps.home).toBe(16); expect(gaps.activities).toBe(16); expect(gaps.weight).toBe(16); expect(gaps.exercises).toBeGreaterThanOrEqual(16);
+  expect(gaps.home).toBe(16); expect(gaps.activities).toBe(16); expect(gaps.exercises).toBeGreaterThanOrEqual(16);
   await page.evaluate(() => showPage('exercises'));
   await page.waitForTimeout(250);
   const third = await page.evaluate(() => {

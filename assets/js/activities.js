@@ -13,23 +13,15 @@ function renderActivityCatalogCount(){
   const counter=document.getElementById('activityCatalogCount');
   if(counter)counter.textContent=db.activityCatalog.length;
 }
-function addActivityCatalogItem(){
-  const input=document.getElementById('activityCatalogName');
-  const name=input.value.trim();
-  if(!name){toast('Informe o nome da atividade');input.focus();return}
-  if(db.activityCatalog.some(item=>exerciseKey(item.name)===exerciseKey(name))){
-    toast('Esta atividade já existe no catálogo');
-    input.focus();
-    return;
-  }
+async function createCatalogActivity(){
+  const n=await appPrompt('Cadastrar atividade',{label:'Nome da atividade',confirmText:'Salvar'});
+  if(n===null)return;
+  const name=n.trim();
+  if(!name){await appAlert('Nome inválido','O nome da atividade não pode ficar vazio.');return}
+  if(db.activityCatalog.some(item=>exerciseKey(item.name)===exerciseKey(name))){toast('Esta atividade já existe no catálogo');return}
   db.activityCatalog.push({id:Date.now(),name,createdAt:new Date().toISOString()});
-  saveDB();
-  input.value='';
-  renderActivityCatalog();
-  renderActivityCatalogCount();
-  renderActivityTypeOptions(name);
-  toast('Atividade adicionada ao catálogo');
-  input.focus();
+  saveDB();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions(name);
+  toast('Atividade cadastrada no catálogo');
 }
 async function editActivityCatalogItem(id){
   const item=db.activityCatalog.find(entry=>String(entry.id)===String(id));
@@ -80,7 +72,7 @@ function renderActivityCatalog(){
   if(counter)counter.textContent=items.length+' de '+db.activityCatalog.length+' atividades';
   list.innerHTML=items.length?items.map(item=>{
     const uses=db.activities.filter(activity=>exerciseKey(activity.type)===exerciseKey(item.name)).length;
-    return `<div class="catalogRow" data-activity-catalog-id="${esc(item.id)}"><span class="grow catalogRowName"><b>${esc(item.name)}</b></span><span class="pill">${plural(uses,'registro','registros')}</span><button type="button" class="dotsBtn" aria-label="Ações da atividade ${esc(item.name)}" onclick="openActivityCatalogActions(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">${dotsIcon}</button></div>`;
+    return `<div class="catalogRow" data-activity-catalog-id="${esc(item.id)}"><span class="grow catalogRowName"><b>${esc(item.name)}</b></span><button type="button" class="dotsBtn" aria-label="Ações da atividade ${esc(item.name)}" onclick="openActivityCatalogActions(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">${dotsIcon}</button></div>`;
   }).join(''):'<div class="empty">Nenhuma atividade encontrada. Cadastre uma atividade acima.</div>';
 }
 function resetActivityForm(){
