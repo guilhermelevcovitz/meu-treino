@@ -77,7 +77,7 @@ for (const asset of [
   './assets/js/data-tools.js?v=23',
   './assets/js/cloud-sync.js?v=13',
   './manifest.webmanifest?v=50',
-  './assets/img/meu-treino-logo.svg?v=49'
+  './assets/img/meu-treino-logo.svg?v=50'
 ]) {
   if (!html.includes(asset)) fail(`Versão de recurso ausente no index.html: ${asset}`);
   if (!serviceWorker.includes(`'${asset}'`)) fail(`Versão não incluída no cache offline: ${asset}`);
