@@ -1925,3 +1925,32 @@ button.dangerOutline:active{background:color-mix(in srgb,var(--danger) 10%,trans
 .workoutCancelEnd{margin-top:var(--space-3)}
 .sheetItem{min-height:52px}
 #weightChartRange{margin-left:12px;text-align:right;white-space:nowrap;font-size:12px}
+
+/* Ajustes 28/12/2026 (1.10.1): voltar dentro do card do título, sempre.
+   O card é a linha inteira; título, voltar e ação moram dentro dele. */
+.pageTitleRow{background:var(--soft);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:12px;padding:5px 6px 5px 2px;gap:2px;min-height:60px}
+.pageTitleRow .pageTitle{background:transparent;border:0;border-radius:0;min-height:0;padding:8px 4px;font-size:21px;line-height:1.15}
+.pageTitleRow .backBtn{margin-left:0;border-radius:10px}
+.pageTitleRow .backBtn:active{background:rgba(40,103,232,.12)}
+.headerIconBtn{flex:0 0 48px;width:48px;height:48px;min-height:48px;padding:0;background:transparent;border:0;border-radius:10px;color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.headerIconBtn:active{background:rgba(40,103,232,.12)}
+.headerIconBtn svg{width:22px;height:22px}
+.pageTitleRow .headerAction{margin-right:2px}
+
+/* Histórico da ficha no padrão das tabelas: linha inteira clicável,
+   só a data e o chevron; dia da semana e horário dentro dos detalhes. */
+.historyItem{padding:0}
+.historyRowButton{display:grid;grid-template-columns:1fr 24px;gap:8px;align-items:center;min-height:52px;padding:10px 2px;font-weight:600}
+.historyRowButton .tableChevron{transition:transform .18s ease}
+.historyRowButton[aria-expanded="true"] .tableChevron{transform:rotate(90deg)}
+.historyDetails{padding:2px 2px 10px}
+.historyStamp{margin-top:2px}
+
+/* Folha arrastável de verdade no toque: zona de arraste alta em volta da
+   alça e do título/cabeçalho, sem rolagem do navegador disputando o gesto. */
+.sheetHandle{height:26px;width:72px;background:transparent;margin:0 auto 2px;position:relative;touch-action:none}
+.sheetHandle::after{content:"";position:absolute;left:50%;top:8px;transform:translateX(-50%);width:36px;height:4px;border-radius:2px;background:var(--line)}
+#actionSheetTitle{padding:2px 0 8px;margin-bottom:0;touch-action:none}
+.sheetHeader{touch-action:none}
+.actionSheet,.sheet{will-change:transform;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.sheetDragging{transition:none!important;user-select:none;-webkit-user-select:none}
