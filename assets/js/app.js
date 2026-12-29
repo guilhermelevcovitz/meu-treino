@@ -32,8 +32,8 @@ function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(C
 /* Navegação e fichas de treino */
 let currentPage='login';
 function fitRoutinesList(){const el=document.getElementById('routines');if(!el)return;const cards=el.querySelectorAll('.routineCard');if(cards.length>3&&cards[0].offsetHeight>0){let h=0;for(let i=0;i<3;i++)h+=cards[i].offsetHeight;el.style.maxHeight=(h+20)+'px'}else el.style.maxHeight=''}
-function fitActivitiesGap(){const form=document.getElementById('activityFormPanel');const tabs=document.querySelector('.tabs');if(!form||!tabs||form.offsetParent===null)return;form.style.paddingBottom='22px';const gap=tabs.getBoundingClientRect().top-form.getBoundingClientRect().bottom;form.style.paddingBottom=(22+Math.max(0,gap-16))+'px'}
-document.addEventListener('DOMContentLoaded',()=>document.getElementById('activityOptional')?.addEventListener('toggle',()=>requestAnimationFrame(fitActivitiesGap)));
+function fitActivitiesGap(){const form=document.getElementById('activityFormPanel');const tabs=document.querySelector('.tabs');if(!form||!tabs||form.offsetParent===null)return;const open=document.getElementById('activityOptional')?.open;form.style.paddingBottom='14px';if(open){const gap=tabs.getBoundingClientRect().top-form.getBoundingClientRect().bottom;form.style.paddingBottom=(14+Math.max(0,gap-16))+'px'}}
+document.getElementById('activityOptional')?.addEventListener('toggle',()=>requestAnimationFrame(fitActivitiesGap));
 function showPage(p,fromPopState=false){
   document.getElementById('exercisePicker')?.classList.add('hidden');
   const target=document.getElementById('page-'+p);
