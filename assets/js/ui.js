@@ -1,4 +1,4 @@
-function toast(t,actionLabel,action){let e=document.createElement('div');e.className='toast';let span=document.createElement('span');span.textContent=t;e.append(span);if(actionLabel&&action){let b=document.createElement('button');b.type='button';b.className='toastAction';b.textContent=actionLabel;b.onclick=()=>{e.remove();action()};e.append(b)}document.body.append(e);setTimeout(()=>e.remove(),action?6000:1800)}
+function toast(t,actionLabel,action){let e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.setAttribute('aria-live','polite');let span=document.createElement('span');span.textContent=t;e.append(span);if(actionLabel&&action){let b=document.createElement('button');b.type='button';b.className='toastAction';b.textContent=actionLabel;b.onclick=()=>{e.remove();action()};e.append(b)}document.body.append(e);setTimeout(()=>e.remove(),action?6000:3200)}
 /* Diálogos internos para manter entradas e confirmações no visual do app */
 const appDialogQueue=[];
 let activeAppDialogFinish=null;

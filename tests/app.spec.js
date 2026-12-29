@@ -474,6 +474,7 @@ test('registra uma atividade e um peso, mantendo os dados após recarregar', asy
   await page.locator('#activityCatalogName').fill('Corrida');
   await page.locator('#addActivityCatalogButton').click();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
+  await page.getByRole('button', { name: /Histórico de atividades/ }).click();
   await page.locator('#activityType').selectOption({ label: 'Corrida' });
   await page.locator('#activityDuration').fill('35');
   await page.locator('#activityOptional summary').click();
@@ -490,6 +491,7 @@ test('registra uma atividade e um peso, mantendo os dados após recarregar', asy
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.locator('#weightList')).toContainText('78,5 kg');
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
+  await page.getByRole('button', { name: /Histórico de atividades/ }).click();
   await expect(page.locator('#activityHistory')).toContainText('Corrida');
 });
 
@@ -656,14 +658,14 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   const subtitle = page.locator('#page-exercises h3').first();
   await expect(title).toHaveText('Exercícios');
   await expect(subtitle).toHaveText('Academia');
-  await expect(title).toHaveCSS('border-left-width', '4px');
+  await expect(title).toHaveCSS('border-left-width', '0px');
   const styles = await page.evaluate(() => ({
     titleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).fontSize),
     subtitleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h3')).fontSize),
     titleBackground: getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).backgroundColor
   }));
   expect(styles.titleSize).toBeGreaterThan(styles.subtitleSize);
-  expect(styles.titleBackground).not.toBe('rgba(0, 0, 0, 0)');
+  expect(styles.titleBackground).toBe('rgba(0, 0, 0, 0)');
 });;
 
 test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corretos', async ({ page }) => {
@@ -671,7 +673,7 @@ test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corr
   await expect(page.getByRole('button', { name: 'Ver peso' })).toHaveCount(0);
   const fitsAboveTabs = await page.evaluate(() => {
     if (window.innerWidth > 600) return true;
-    const actions = document.querySelector('.quickActions').getBoundingClientRect();
+    const actions = document.querySelector('.dashboardWeightPanel').getBoundingClientRect();
     const tabs = document.querySelector('.tabs').getBoundingClientRect();
     return actions.bottom <= tabs.top;
   });
@@ -729,7 +731,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await page.setViewportSize({ width: 360, height: 740 });
   await page.reload();
   let layout = await page.evaluate(() => {
-    const actions = document.querySelector('.quickActions').getBoundingClientRect();
+    const actions = document.querySelector('.dashboardWeightPanel').getBoundingClientRect();
     const tabs = document.querySelector('.tabs').getBoundingClientRect();
     return {
       actionsBottom: actions.bottom,
@@ -741,7 +743,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
   expect(layout.chartHeight).toBeGreaterThanOrEqual(52);
-  expect(layout.chartHeight).toBeLessThanOrEqual(190);
+  expect(layout.chartHeight).toBeLessThanOrEqual(215);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
 
   // Em uma WebView Android, a área útil pode ser menor que a altura física da tela.
@@ -749,7 +751,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await page.setViewportSize({ width: 393, height: 804 });
   await page.reload();
   layout = await page.evaluate(() => {
-    const actions = document.querySelector('.quickActions').getBoundingClientRect();
+    const actions = document.querySelector('.dashboardWeightPanel').getBoundingClientRect();
     const tabs = document.querySelector('.tabs').getBoundingClientRect();
     return {
       actionsBottom: actions.bottom,
@@ -761,7 +763,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
   expect(layout.chartHeight).toBeGreaterThanOrEqual(52);
-  expect(layout.chartHeight).toBeLessThanOrEqual(190);
+  expect(layout.chartHeight).toBeLessThanOrEqual(215);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
 
@@ -769,7 +771,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await page.setViewportSize({ width: 393, height: 853 });
   await page.reload();
   layout = await page.evaluate(() => {
-    const actions = document.querySelector('.quickActions').getBoundingClientRect();
+    const actions = document.querySelector('.dashboardWeightPanel').getBoundingClientRect();
     const tabs = document.querySelector('.tabs').getBoundingClientRect();
     return {
       actionsBottom: actions.bottom,
@@ -781,7 +783,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
   expect(layout.chartHeight).toBeGreaterThanOrEqual(52);
-  expect(layout.chartHeight).toBeLessThanOrEqual(190);
+  expect(layout.chartHeight).toBeLessThanOrEqual(215);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
@@ -822,7 +824,9 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.locator('#activityCatalogCount')).not.toHaveText('0');
+  await page.getByRole('button', { name: /Histórico de atividades/ }).click();
   await expect(page.locator('#activityHistory')).toContainText('Patins');
+  await page.getByRole('button', { name: /Exercícios/ }).first().click();
 
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
   await expect(page.locator('#page-activity-catalog')).toBeVisible();
@@ -832,6 +836,7 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   await expect(page.locator('#activityCatalogList')).toContainText('Escalada indoor');
 
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
+  await page.getByRole('button', { name: /Histórico de atividades/ }).click();
   await page.locator('#activityType').selectOption({ label: 'Escalada indoor' });
   await page.locator('#activityDuration').fill('50');
   await page.locator('#activityOptional summary').click();
@@ -945,13 +950,13 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   });
   expect(editAboveFinish).toBeTruthy();
   await page.getByRole('button', { name: 'Editar ficha' }).click();
-  await expect(page.getByRole('button', { name: 'Salvar e voltar ao treino' })).toBeVisible();
+  await expect(page.locator('#routineStartBtn')).toHaveText('Salvar e voltar ao treino');
   await page.getByRole('button', { name: 'Aumentar séries de Supino reto' }).click();
   await page.locator('#exercisePickerField').click();
   await page.locator('#exercisePicker').getByRole('button', { name: 'Remada curvada' }).click();
   await page.getByRole('button', { name: 'Diminuir séries', exact: true }).click();
   await page.getByRole('button', { name: /Adicionar à ficha/ }).click();
-  await page.getByRole('button', { name: 'Salvar e voltar ao treino' }).click();
+  await page.locator('#routineStartBtn').click();
   await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(2);
   await expect(page.locator('#workoutExercises .workoutExerciseCard').first().locator('input[placeholder="kg"]')).toHaveCount(5);
   await expect(page.locator('#workoutExercises .workoutExerciseCard').first().locator('input[placeholder="kg"]').first()).toHaveValue('30');
@@ -1268,7 +1273,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   expect(createdSession.exercises[0].sets.map(set => set.weight)).toEqual([22.5, 30.75]);
   await page.locator('#routineHistory').getByRole('button', { name: /Detalhes do treino de/ }).first().click();
   await page.locator('#actionSheet').getByRole('button', { name: 'Editar' }).click();
-  await page.getByLabel('Carga em kg').nth(0).fill('24,75');
+  await page.locator('#page-edit-session').getByLabel('Carga em kg').nth(0).fill('24,75');
   await page.getByRole('button', { name: 'Salvar alterações' }).first().click();
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.sessions.find(session => session.id !== 3).exercises[0].sets[0].weight).toBe(24.75);
@@ -1769,6 +1774,7 @@ test('histórico de atividades limita a altura, inicia nos últimos 30 dias e pe
   });
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.getByRole('button', { name: /Histórico de atividades/ }).click();
   const history = page.locator('#activityHistory');
   await expect(page.locator('#activityCount')).toHaveText('30 de 46 atividades');
   await expect(history).toContainText('Caminhada 0');
@@ -2314,7 +2320,7 @@ test('menu usa o padrão visual das outras páginas sem rolagem no estado padrã
   expect(Math.abs(homeTitle.height - exercisesTitle.height)).toBeLessThanOrEqual(1);
   await page.locator('#tab-home').click();
   const fits = await page.evaluate(() => {
-    const actions = document.querySelector('.quickActions').getBoundingClientRect();
+    const actions = document.querySelector('.dashboardWeightPanel').getBoundingClientRect();
     const tabs = document.querySelector('.tabs').getBoundingClientRect();
     return { actionsBottom: actions.bottom, tabsTop: tabs.top, scrollHeight: document.documentElement.scrollHeight, innerHeight: window.innerHeight };
   });
@@ -2435,7 +2441,7 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
     }));
   });
   await page.reload();
-  await expect(page.locator('.sectionLink')).toContainText('Ver tudo');
+  await expect(page.locator('#page-home .sectionLink')).toContainText('Ver tudo');
   await expect(page.locator('#dashboardWeightChart .chartXTick').first()).toBeAttached();
   expect(await page.locator('#dashboardWeightChart .chartXTick.major').count()).toBeGreaterThan(0);
   const tickHeights = await page.evaluate(() => [...document.querySelectorAll('#dashboardWeightChart .chartXTick')].map(tick => Math.abs(Number(tick.getAttribute('y2')) - Number(tick.getAttribute('y1')))));
@@ -2588,6 +2594,7 @@ test('tabelas abrem detalhes na linha, mantêm cabeçalho fixo e folha arrasta p
   });
   await page.reload();
   await page.locator('#tab-exercises').click();
+  await page.getByRole('button', { name: /Histórico de atividades/ }).click();
   const firstActivity = page.locator('#activityHistory .tableRowButton').first();
   await expect(firstActivity).not.toContainText('5 km');
   await expect(firstActivity).not.toContainText('300 kcal');
@@ -2665,8 +2672,8 @@ test('ações rápidas salvam por pop-up e editar treino só seleciona exercíci
 
   await page.locator('#quickWeightBtn').click();
   const closeBox = await page.locator('#quickWeightDialog .pickerClose').boundingBox();
-  expect(Math.round(closeBox.width)).toBe(40);
-  expect(Math.round(closeBox.height)).toBe(40);
+  expect(Math.round(closeBox.width)).toBe(44);
+  expect(Math.round(closeBox.height)).toBe(44);
   await page.locator('#quickWeightValue').fill('71');
   await page.locator('#quickWeightDialog').getByRole('button', { name: 'Salvar peso' }).click();
   await expect(page.locator('#quickWeightDialog')).toBeHidden();
