@@ -2049,3 +2049,4 @@ main>section>*{margin-top:0!important;margin-bottom:0!important}
 .panel b,.panel h3{line-height:1.25}
 #page-home{min-height:calc(100dvh - 179px)}
 #page-home>*:last-child{margin-top:auto!important}
+.panel>b:first-child{display:flex;align-items:center;height:20px}
