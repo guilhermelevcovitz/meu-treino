@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://vqeyhoectwpkycmnkxix.supabase.co wss://vqeyhoectwpkycmnkxix.supabase.co https://thigngjkmpyulfaujguk.supabase.co wss://thigngjkmpyulfaujguk.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=49" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=113"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=114"></head>
 <body class="auth-pending">
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
@@ -133,7 +133,7 @@
   <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
   <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">Suporte</a>
 </div>
-<div class="muted small appVersion" id="appVersion">Versão 1.10.2</div>
+<div class="muted small appVersion" id="appVersion">Versão 1.11.0</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Catálogo de atividades</h2></div>
@@ -157,7 +157,7 @@
 <div class="panel"><label for="catalogSearch">Buscar exercício</label><input id="catalogSearch" placeholder="Buscar pelo nome" autocomplete="off" oninput="renderCatalog()"><div class="row top"><span class="grow muted small" id="catalogPageCount"></span></div><div id="catalogList" class="catalogListScroll"></div></div>
 </section>
 <section id="page-routine" class="hidden">
-<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="routineTitle" class="pageTitle">Ficha</h2><button type="button" class="headerIconBtn" aria-label="Renomear ficha" title="Renomear ficha" onclick="editRoutineName()"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button></div><button class="full" id="routineStartBtn" onclick="beginWorkout()">▶ Iniciar treino</button><div class="panel top"><div class="muted small sectionLabel">Exercícios desta ficha</div><div id="routineExercises"></div><div class="top"><label>Adicionar exercício</label><button type="button" class="pickerField" id="exercisePickerField" onclick="openExercisePicker()"><span id="exercisePickerLabel" class="muted">Selecione um exercício</span><span aria-hidden="true">▾</span></button><button class="full top" onclick="addRoutineExercise()">+ Adicionar à ficha</button></div></div>
+<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="routineTitle" class="pageTitle">Ficha</h2><button type="button" class="headerIconBtn" aria-label="Renomear ficha" title="Renomear ficha" onclick="editRoutineName()"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button></div><button class="full" id="routineStartBtn" onclick="beginWorkout()">▶ Iniciar treino</button><div class="panel top"><div class="muted small sectionLabel">Exercícios desta ficha</div><div id="routineExercises"></div><div class="top"><label>Adicionar exercício</label><button type="button" class="pickerField" id="exercisePickerField" onclick="openExercisePicker()"><span id="exercisePickerLabel" class="muted">Selecione um exercício</span><span aria-hidden="true">▾</span></button><div class="setCountRow"><span id="pendingSetCountLabel">Séries</span><div class="stepper" role="group" aria-labelledby="pendingSetCountLabel"><button type="button" aria-label="Diminuir séries" onclick="changePendingSetCount(-1)">−</button><span id="pendingSetCount" aria-live="polite">3 séries</span><button type="button" aria-label="Aumentar séries" onclick="changePendingSetCount(1)">+</button></div></div><button class="full top" onclick="addRoutineExercise()">+ Adicionar à ficha</button></div></div>
 <div class="panel top"><div class="row"><b class="grow">Histórico desta ficha</b><span class="pill" id="routineSessionCount">0 treinos</span></div><div class="historyFilters top" id="routineHistoryFilters">
   <div class="historyDateFields hidden">
     <div><label for="routineHistoryStart">De</label><input id="routineHistoryStart" type="date" onchange="historyCustomChanged('routine')"></div>
@@ -308,17 +308,17 @@
   </form>
 </dialog>
 <script src="./assets/vendor/supabase-2.120.0.js" defer></script>
-<script src="./assets/js/core.js?v=9" defer></script>
-<script src="./assets/js/ui.js?v=7" defer></script>
-<script src="./assets/js/charts.js?v=82" defer></script>
-<script src="./assets/js/activities.js?v=10" defer></script>
-<script src="./assets/js/data-tools.js?v=6" defer></script>
-<script src="./assets/js/app.js?v=92" defer></script>
+<script src="./assets/js/core.js?v=10" defer></script>
+<script src="./assets/js/ui.js?v=8" defer></script>
+<script src="./assets/js/charts.js?v=83" defer></script>
+<script src="./assets/js/activities.js?v=11" defer></script>
+<script src="./assets/js/data-tools.js?v=7" defer></script>
+<script src="./assets/js/app.js?v=93" defer></script>
 <script src="./assets/js/cloud-sync.js?v=13" defer></script><div id="exercisePicker" class="sheetOverlay hidden" onclick="if(event.target===this)closeExercisePicker()">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Selecionar exercício">
     <div class="sheetHandle"></div>
     <div class="row sheetHeader"><b class="grow">Selecionar exercício</b><button type="button" class="secondary sheetBackBtn" onclick="closeExercisePicker()">Voltar</button></div>
-    <input id="exercisePickerSearch" class="top" placeholder="🔍 Buscar exercício" autocomplete="off" oninput="renderExercisePickerList()">
+    <div class="searchField top"><span class="searchIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><input id="exercisePickerSearch" placeholder="Buscar exercício" autocomplete="off" oninput="renderExercisePickerList()"></div>
     <div id="exercisePickerList" class="sheetList top"></div>
   </div>
 </div>

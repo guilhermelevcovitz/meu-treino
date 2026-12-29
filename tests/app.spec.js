@@ -925,7 +925,17 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.locator('#routines [data-routine-id="701"]').click();
+  await expect(page.locator('#pendingSetCount')).toHaveText('3 séries');
+  await expect(page.locator('#routineSetCount-0')).toHaveText('3 séries');
+  await page.getByRole('button', { name: 'Aumentar séries de Supino reto' }).click();
+  await expect(page.locator('#routineSetCount-0')).toHaveText('4 séries');
+  await page.locator('#exercisePickerField').click();
+  await expect(page.locator('#exercisePicker .searchIcon svg')).toBeVisible();
+  await expect(page.locator('#exercisePickerSearch')).toHaveAttribute('placeholder', 'Buscar exercício');
+  await page.locator('#exercisePicker').getByRole('button', { name: 'Voltar' }).click();
+
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+  await expect(page.locator('#workoutExercises input[placeholder="kg"]')).toHaveCount(4);
 
   const card = page.locator('#workoutExercises .workoutExerciseCard');
   await expect(card).toContainText('Maior carga registrada');
@@ -945,7 +955,7 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 11/12/2026');
   await expect(card.locator('.sethead')).toContainText('Hoje · kg');
   await expect(card.locator('.sethead')).toContainText('Hoje · reps');
-  await expect(card.locator('.reference')).toHaveCount(3);
+  await expect(card.locator('.reference')).toHaveCount(4);
   await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
   await expect(card.locator('.reference').nth(0)).toContainText('12 reps');
 
@@ -961,8 +971,8 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(page.locator('#refModeExercise')).toHaveAttribute('aria-checked', 'true');
   await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
   await expect(card.locator('.previousSessionDate')).toHaveText('Data do treino anterior: 11/12/2026');
-  await expect(card.locator('input[placeholder="kg"]')).toHaveCount(3);
-  await expect(card.locator('input[placeholder="reps"]')).toHaveCount(3);
+  await expect(card.locator('input[placeholder="kg"]')).toHaveCount(4);
+  await expect(card.locator('input[placeholder="reps"]')).toHaveCount(4);
 });
 
 test('histórico do exercício abre durante o treino e mostra data, ficha e séries sem alterar o rascunho', async ({ page }) => {
