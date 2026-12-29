@@ -2040,3 +2040,4 @@ h2.pageTitle{min-height:52px;display:flex;align-items:center;padding:6px 14px;fo
 #page-exercises{min-height:calc(100dvh - 167px)}
 .activityForm textarea{min-height:48px}
 #page-activities>.panel:last-of-type{margin-top:24px}
+#page-activities .activityForm{padding-bottom:22px}
