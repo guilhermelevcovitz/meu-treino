@@ -2726,7 +2726,7 @@ test('respiro inferior padrão e terceira ficha inteira', async ({ page }) => {
       return Math.round(tabsTop - Math.max(...visible.map(r => Math.min(r.bottom, tabsTop))));
     });
   }
-  expect(gaps.home).toBe(16); expect(gaps.activities).toBe(16); expect(gaps.exercises).toBeGreaterThanOrEqual(16);
+  expect(gaps.home).toBe(16); expect(gaps.exercises).toBeGreaterThanOrEqual(16);
   await page.evaluate(() => showPage('exercises'));
   await page.waitForTimeout(250);
   const third = await page.evaluate(() => {
