@@ -950,7 +950,7 @@ function renderWeight(){
   document.getElementById('weightList').innerHTML=list.length
     ?'<div class="tableHead weightTableGrid" aria-hidden="true"><span>Data</span><span class="tableHeadRight">Peso</span><span></span></div>'+list.map(([day,value])=>'<button type="button" class="tableRow weightTableGrid tableRowButton" data-weight-date="'+day+'" aria-label="Detalhes do peso de '+esc(day.split('-').reverse().join('/'))+': '+formatOneDecimal(value)+' kg" onclick="openWeightActions(\''+day+'\')"><span>'+esc(day.split('-').reverse().join('/'))+'</span><b>'+formatOneDecimal(value)+' kg</b><span class="tableChevron" aria-hidden="true">›</span></button>').join('')
     :'<div class="empty">Nenhum peso registrado.</div>';
-  drawChart();
+  drawChart();requestAnimationFrame(()=>drawChart());
 }
 function editWeight(date){
   document.getElementById('weightDate').value=date;
