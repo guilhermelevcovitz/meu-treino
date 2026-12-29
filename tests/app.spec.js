@@ -470,6 +470,7 @@ test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) =>
 
 test('registra uma atividade e um peso, mantendo os dados após recarregar', async ({ page }) => {
   await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#tab-activities').click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
   await page.locator('#activityCatalogName').fill('Corrida');
   await page.locator('#addActivityCatalogButton').click();
@@ -824,6 +825,7 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   await expect(page.locator('#activityCatalogCount')).not.toHaveText('0');
   await expect(page.locator('#activityHistory')).toContainText('Patins');
 
+  await page.locator('#tab-activities').click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
   await expect(page.locator('#page-activity-catalog')).toBeVisible();
   await expect(page.locator('#activityCatalogList')).toContainText('Patins');
@@ -853,6 +855,7 @@ test('excluir atividade do catálogo funciona com ID da interface e preserva reg
   })));
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#tab-activities').click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
 
   const unusedRow = page.locator('#activityCatalogList [data-activity-catalog-id="7002"]');
@@ -885,6 +888,7 @@ test('renomear modalidade preserva histórico e não recria o nome antigo ao rec
   })));
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#tab-activities').click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
   const runningRow = page.locator('#activityCatalogList .catalogRow').filter({ hasText: 'Corrida' }).first();
   await runningRow.getByRole('button', { name: /Ações da atividade/ }).click();
@@ -894,6 +898,7 @@ test('renomear modalidade preserva histórico e não recria o nome antigo ao rec
   expect(stored.activities[0]).toMatchObject({ type: 'Corrida leve', duration: 25, distance: 3, calories: 200, notes: 'Leve' });
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
+  await page.locator('#tab-activities').click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
   const catalogNames = await page.locator('#activityCatalogList .catalogRow b').allTextContents();
   expect(catalogNames).toContain('Corrida leve');
