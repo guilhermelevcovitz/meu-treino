@@ -12,6 +12,8 @@
   --pad-card:14px;
   --gap-title:10px;
   --space-bottom:16px;
+  --title-height:20px;
+  --space-below-fold:calc(var(--space-block) + var(--space-bottom));
 }
 
 [data-theme=dark] {
@@ -2038,14 +2040,15 @@ main>section.hidden{display:none}
 main>section>*{margin-top:0!important;margin-bottom:0!important}
 .panel{padding:var(--pad-card)}
 .panel>:first-child{margin-top:0}
-#page-activities>.panel:last-of-type,#page-weight>.panel:last-of-type{margin-top:calc(var(--space-block) + var(--space-bottom))!important}
 .activityForm textarea{height:44px;min-height:44px}
 .activityOptional summary{min-height:36px}
 .activityForm .top{margin-top:6px}
-.panel>.row:first-child{height:20px;min-height:0;align-items:center}
-.panel>.row:first-child .sectionLink{min-height:20px;height:20px;padding:0}
+.panel>.row:first-child{height:var(--title-height);min-height:0;align-items:center}
+.panel>.row:first-child .sectionLink{min-height:var(--title-height);height:var(--title-height);padding:0}
 .panel b,.panel h3{line-height:1.25}
-.panel>b:first-child{display:flex;align-items:center;height:20px}
-.panel>.row:first-child>b,.panel>.row:first-child .grow>b{display:flex;align-items:center;height:20px}
+.panel>b:first-child{display:flex;align-items:center;height:var(--title-height)}
+.panel>.row:first-child>b,.panel>.row:first-child .grow>b{display:flex;align-items:center;height:var(--title-height)}
 
 .panel.activeWorkoutShortcut>.row:first-child{height:auto}
+#page-weight>.panel:last-of-type{margin-top:var(--space-below-fold)!important}
+.belowFold{margin-top:var(--space-below-fold)!important}
