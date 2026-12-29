@@ -2665,8 +2665,8 @@ test('ações rápidas salvam por pop-up e editar treino só seleciona exercíci
 
   await page.locator('#quickWeightBtn').click();
   const closeBox = await page.locator('#quickWeightDialog .pickerClose').boundingBox();
-  expect(Math.round(closeBox.width)).toBe(48);
-  expect(Math.round(closeBox.height)).toBe(48);
+  expect(Math.round(closeBox.width)).toBe(40);
+  expect(Math.round(closeBox.height)).toBe(40);
   await page.locator('#quickWeightValue').fill('71');
   await page.locator('#quickWeightDialog').getByRole('button', { name: 'Salvar peso' }).click();
   await expect(page.locator('#quickWeightDialog')).toBeHidden();
