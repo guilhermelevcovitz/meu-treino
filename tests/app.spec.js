@@ -656,7 +656,7 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   const subtitle = page.locator('#page-exercises h3').first();
   await expect(title).toHaveText('Exercícios');
   await expect(subtitle).toHaveText('Academia');
-  await expect(title).toHaveCSS('border-left-width', '4px');
+  await expect(title).toHaveCSS('border-left-width', '6px');
   const styles = await page.evaluate(() => ({
     titleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).fontSize),
     subtitleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h3')).fontSize),
