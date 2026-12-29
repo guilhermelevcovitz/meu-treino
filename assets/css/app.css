@@ -2011,3 +2011,7 @@ select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--li
 .routineExerciseName{padding-top:0;flex:none;min-width:0}
 .routineExerciseGrip{margin-top:0;min-height:40px}
 .routineExerciseItem .removeBtn{margin-top:0}
+/* Card de título padronizado no app todo */
+h2.pageTitle{min-height:60px;display:flex;align-items:center;padding:8px 14px;font-size:21px;line-height:1.15;border-left-width:6px}
+.pageTitleRow{min-height:60px}
+.pageTitleRow .pageTitle{font-size:21px;line-height:1.15}
