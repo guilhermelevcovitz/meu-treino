@@ -942,6 +942,7 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(page.locator('#exercisePicker .searchIcon svg')).toBeVisible();
   await expect(page.locator('#exercisePickerSearch')).toHaveAttribute('placeholder', 'Buscar exercício');
   await page.locator('#exercisePicker').getByRole('button', { name: 'Voltar' }).click();
+  await page.locator('#addExercisePopup').getByRole('button', { name: 'Voltar' }).click();
 
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
   await expect(page.locator('#workoutExercises input[placeholder="kg"]')).toHaveCount(4);
