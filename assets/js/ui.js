@@ -218,13 +218,15 @@ function runDelegated(code, el, event) {
     const rawArgs = call[2].trim();
     const args = [];
     if (rawArgs) {
-      const parts = rawArgs.match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|[^,]+/g) || [];
+      const parts = rawArgs.startsWith('{') ? [rawArgs] : (rawArgs.match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|[^,]+/g) || []);
       for (const part of parts) {
         const a = part.trim();
         if (a === 'event') args.push(event);
         else if (a === 'this') args.push(el);
         else if (/^-?\d+(\.\d+)?$/.test(a)) args.push(Number(a));
         else if (/^'.*'$/.test(a) || /^".*"$/.test(a)) args.push(a.slice(1, -1).replace(/\\'/g, "'").replace(/\\"/g, '"'));
+        else if (a.startsWith("this.closest(")) { const m=a.match(/closest\('([^']+)'\)\.dataset\.(\w+)/); args.push(m ? el.closest(m[1])?.dataset[m[2]] : undefined); }
+        else if (a.startsWith('{')) { const obj={}; for (const kv of a.slice(1,-1).split(',')) { const [k,v]=kv.split(':').map(x=>x.trim()); obj[k]=/^'.*'$/.test(v)?v.slice(1,-1):Number(v); } args.push(obj); }
         else if (a === 'true') args.push(true);
         else if (a === 'false') args.push(false);
         else args.push(undefined);
