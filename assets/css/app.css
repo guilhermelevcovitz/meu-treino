@@ -2028,3 +2028,7 @@ h2.pageTitle{min-height:52px;display:flex;align-items:center;padding:6px 14px;fo
 .archivedDetails summary::-webkit-details-marker{display:none}
 .archivedDetails summary::after{content:'▾';float:right}
 .archivedDetails[open] summary::after{content:'▴'}
+/* Formulário de atividade compacto: salvar visível com opcionais abertos */
+.activityForm textarea{min-height:48px}
+.activityOptional summary{min-height:40px}
+.activityForm .top{margin-top:8px}
