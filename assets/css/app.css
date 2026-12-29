@@ -2043,3 +2043,7 @@ h2.pageTitle{min-height:52px;display:flex;align-items:center;padding:6px 14px;fo
 #page-activities .activityForm{padding-bottom:22px}
 #page-home{min-height:0}
 #page-home{display:block}
+#page-activities{min-height:calc(100dvh - 167px)}
+#page-activities>.panel:last-of-type{margin-top:auto}
+#page-activities{min-height:0}
+#page-activities>.panel:last-of-type{margin-top:24px}
