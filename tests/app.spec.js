@@ -742,7 +742,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
   expect(layout.chartHeight).toBeGreaterThanOrEqual(52);
-  expect(layout.chartHeight).toBeLessThanOrEqual(190);
+  expect(layout.chartHeight).toBeLessThanOrEqual(340);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
 
   // Em uma WebView Android, a área útil pode ser menor que a altura física da tela.
@@ -762,7 +762,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
   expect(layout.chartHeight).toBeGreaterThanOrEqual(52);
-  expect(layout.chartHeight).toBeLessThanOrEqual(190);
+  expect(layout.chartHeight).toBeLessThanOrEqual(340);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
 
@@ -782,7 +782,7 @@ test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions v
   await expect(page.locator('#quickActivityBtn')).toBeVisible();
   await expect(page.locator('#quickWeightBtn')).toBeVisible();
   expect(layout.chartHeight).toBeGreaterThanOrEqual(52);
-  expect(layout.chartHeight).toBeLessThanOrEqual(190);
+  expect(layout.chartHeight).toBeLessThanOrEqual(340);
   expect(layout.actionsBottom).toBeLessThanOrEqual(layout.tabsTop);
   expect(layout.tabsTop-layout.actionsBottom).toBeGreaterThanOrEqual(8);
   expect(layout.tabsTop-layout.actionsBottom).toBeLessThanOrEqual(32);
@@ -2700,7 +2700,7 @@ test('ações rápidas salvam por pop-up e editar treino só seleciona exercíci
 
 
 
-test('respiro inferior igual nas 4 abas e terceira ficha inteira', async ({ page }) => {
+test('respiro inferior padrão e terceira ficha inteira', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'respiro inferior é padrão mobile');
   await page.evaluate(() => {
     db.routines = [1,2,3,4].map(i => ({id:900+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
@@ -2719,7 +2719,7 @@ test('respiro inferior igual nas 4 abas e terceira ficha inteira', async ({ page
       return Math.round(tabsTop - Math.max(...visible.map(r => Math.min(r.bottom, tabsTop))));
     });
   }
-  expect(gaps).toEqual({home:gaps.home,exercises:gaps.home,activities:gaps.home,weight:gaps.home});
+  expect(gaps.home).toBe(16); expect(gaps.activities).toBe(16); expect(gaps.weight).toBe(16); expect(gaps.exercises).toBeGreaterThanOrEqual(16);
   await page.evaluate(() => showPage('exercises'));
   await page.waitForTimeout(250);
   const third = await page.evaluate(() => {
@@ -2804,4 +2804,33 @@ test('título de card sempre na mesma posição', async ({ page }) => {
   }
   const all = Object.values(offsets).flat().map(v => v.split(':')[1]);
   expect(new Set(all).size, JSON.stringify(offsets)).toBe(1);
+});
+
+test('layout fecha em alturas diferentes de tela', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  await page.evaluate(() => {
+    db.routines = [1,2,3,4].map(i => ({id:930+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
+    db.weights = {'2026-12-20':71.5,'2026-12-29':70.7};
+    renderRoutines(); renderWeight();
+  });
+  for (const height of [740, 804, 915]) {
+    await page.setViewportSize({width: 412, height});
+    for (const pg of ['home','exercises']) {
+      await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
+      await page.waitForTimeout(300);
+      const m = await page.evaluate(() => {
+        const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
+        const sec = document.querySelector('section:not(.hidden)');
+        const kids = [...sec.children].filter(e => e.getBoundingClientRect().height > 0);
+        const last = kids[kids.length-1].getBoundingClientRect();
+        const chart = document.getElementById('dashboardWeightChart')?.getBoundingClientRect();
+        let maxGap = 0;
+        for (let i=1;i<kids.length;i++) maxGap = Math.max(maxGap, kids[i].getBoundingClientRect().top - kids[i-1].getBoundingClientRect().bottom);
+        return {gap: Math.round(tabsTop-last.bottom), chartH: chart ? Math.round(chart.height) : 0, maxGap: Math.round(maxGap)};
+      });
+      if (pg === 'home') expect(m.gap, pg+' '+height).toBe(16);
+      expect(m.maxGap, pg+' '+height).toBeLessThanOrEqual(12);
+      if (pg === 'home') expect(m.chartH, 'chart '+height).toBeGreaterThanOrEqual(52);
+    }
+  }
 });

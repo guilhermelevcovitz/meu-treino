@@ -2038,8 +2038,6 @@ main>section.hidden{display:none}
 main>section>*{margin-top:0!important;margin-bottom:0!important}
 .panel{padding:var(--pad-card)}
 .panel>:first-child{margin-top:0}
-#page-exercises{min-height:calc(100dvh - 179px)}
-#page-exercises>*:last-child{margin-top:auto!important}
 #page-activities>.panel:last-of-type,#page-weight>.panel:last-of-type{margin-top:calc(var(--space-block) + var(--space-bottom))!important}
 .activityForm textarea{height:44px;min-height:44px}
 .activityOptional summary{min-height:36px}
@@ -2047,8 +2045,6 @@ main>section>*{margin-top:0!important;margin-bottom:0!important}
 .panel>.row:first-child{height:20px;min-height:0;align-items:center}
 .panel>.row:first-child .sectionLink{min-height:20px;height:20px;padding:0}
 .panel b,.panel h3{line-height:1.25}
-#page-home{min-height:calc(100dvh - 179px)}
-#page-home>*:last-child{margin-top:auto!important}
 .panel>b:first-child{display:flex;align-items:center;height:20px}
 .panel>.row:first-child>b,.panel>.row:first-child .grow>b{display:flex;align-items:center;height:20px}
 
