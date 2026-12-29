@@ -2775,3 +2775,9 @@ test('espaçamento entre blocos igual em todas as abas', async ({ page }) => {
     expect(gaps, pg).toEqual(gaps.map(() => 12));
   }
 });
+
+test('logo vetorial em alta qualidade carregado', async ({ page }) => {
+  const logos = await page.evaluate(() => [...document.querySelectorAll('.brandLogo,.loginLogo')].map(i => ({src: i.getAttribute('src'), ok: i.complete && i.naturalWidth >= 500})));
+  expect(logos.length).toBe(2);
+  expect(logos.every(l => l.src.includes('.svg') && l.ok)).toBe(true);
+});

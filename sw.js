@@ -5,7 +5,7 @@ const ASSETS = [
   './index.html',
   './assets/css/app.css?v=130',
   './assets/img/meu-treino-logo.png',
-  './assets/img/meu-treino-logo.svg?v=49',
+  './assets/img/meu-treino-logo.svg?v=50',
   './assets/js/app.js?v=109',
   './assets/js/ui.js?v=24',
   './assets/js/charts.js?v=99',
