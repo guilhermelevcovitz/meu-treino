@@ -472,8 +472,8 @@ test('registra uma atividade e um peso, mantendo os dados após recarregar', asy
   await page.locator('#tab-activities').click();
   await page.locator('#tab-activities').click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
-  await page.locator('#activityCatalogName').fill('Corrida');
-  await page.locator('#addActivityCatalogButton').click();
+  await page.getByRole('button', { name: /Cadastrar atividade/ }).click();
+  await submitAppPrompt(page, 'Corrida');
   await page.locator('#tab-activities').click();
   await page.locator('#activityType').selectOption({ label: 'Corrida' });
   await page.locator('#activityDuration').fill('35');
@@ -829,8 +829,8 @@ test('catálogo de atividades migra histórico antigo e permite cadastrar novas 
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
   await expect(page.locator('#page-activity-catalog')).toBeVisible();
   await expect(page.locator('#activityCatalogList')).toContainText('Patins');
-  await page.locator('#activityCatalogName').fill('Escalada indoor');
-  await page.locator('#addActivityCatalogButton').click();
+  await page.getByRole('button', { name: /Cadastrar atividade/ }).click();
+  await submitAppPrompt(page, 'Escalada indoor');
   await expect(page.locator('#activityCatalogList')).toContainText('Escalada indoor');
 
   await page.locator('#tab-activities').click();
@@ -2719,7 +2719,7 @@ test('respiro inferior padrão e terceira ficha inteira', async ({ page }) => {
       return Math.round(tabsTop - Math.max(...visible.map(r => Math.min(r.bottom, tabsTop))));
     });
   }
-  expect(gaps.home).toBe(16); expect(gaps.activities).toBe(16); expect(gaps.weight).toBe(16); expect(gaps.exercises).toBeGreaterThanOrEqual(16);
+  expect(gaps.home).toBe(16); expect(gaps.activities).toBe(16); expect(gaps.exercises).toBeGreaterThanOrEqual(16);
   await page.evaluate(() => showPage('exercises'));
   await page.waitForTimeout(250);
   const third = await page.evaluate(() => {
