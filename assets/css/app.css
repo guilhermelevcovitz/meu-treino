@@ -13,7 +13,7 @@
   --gap-title:10px;
   --space-bottom:16px;
   --title-height:20px;
-  --space-below-fold:calc(var(--space-block) + var(--space-bottom));
+  --space-below-fold:var(--space-bottom);
 }
 
 [data-theme=dark] {
@@ -2060,3 +2060,4 @@ main>section>*{margin-top:0!important;margin-bottom:0!important}
 #page-exercises{height:calc(100dvh - 179px)}
 #page-exercises>.panel:has(#routines){flex:1;display:flex;flex-direction:column;min-height:0}
 .routinesInside{flex:1;max-height:none;min-height:0}
+#exercisePicker{z-index:60}
