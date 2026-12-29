@@ -8,6 +8,10 @@
   --soft:#eaf0ff;
   --danger:#c0392b;
   --good:#16845b;
+  --space-block:12px;
+  --pad-card:14px;
+  --gap-title:10px;
+  --space-bottom:16px;
 }
 
 [data-theme=dark] {
@@ -2028,38 +2032,24 @@ h2.pageTitle{min-height:52px;display:flex;align-items:center;padding:6px 14px;fo
 .archivedDetails summary::-webkit-details-marker{display:none}
 .archivedDetails summary::after{content:'▾';float:right}
 .archivedDetails[open] summary::after{content:'▴'}
-/* Formulário de atividade compacto: salvar visível com opcionais abertos */
-.activityForm textarea{min-height:48px}
-.activityOptional summary{min-height:40px}
-.activityForm .top{margin-top:8px}
-/* Respiro inferior padrão: último elemento a 12px do menu nas 4 abas */
-#page-home,#page-exercises,#page-activities,#page-weight{display:flex;flex-direction:column;min-height:calc(100dvh - 202px)}
-#page-home>*:last-child,#page-exercises>*:last-child{margin-top:auto}
-#page-activities .activityForm{margin-bottom:0}
-.activityForm textarea{min-height:40px}
-#page-exercises{min-height:calc(100dvh - 167px)}
-.activityForm textarea{min-height:48px}
-#page-activities>.panel:last-of-type{margin-top:24px}
-#page-activities .activityForm{padding-bottom:22px}
-#page-home{min-height:0}
-#page-home{display:block}
-#page-activities{min-height:calc(100dvh - 167px)}
-#page-activities>.panel:last-of-type{margin-top:auto}
-#page-activities{min-height:0}
-#page-activities>.panel:last-of-type{margin-top:24px}
-/* Atividades compacto: card inteiro cabe com respiro, sem buraco ao fechar */
-#page-activities .activityForm{padding:12px 14px}
-#page-activities .activityForm .top{margin-top:6px}
-#page-activities .activityForm textarea{height:44px;min-height:44px}
-#page-activities .activityOptional summary{min-height:36px}
-/* Espaçamento único entre blocos: 12px em todas as páginas */
-main>section{display:flex;flex-direction:column;gap:12px}
-main>section>*{margin-top:0;margin-bottom:0}
+/* Parâmetros únicos de layout: espaçamento, card e título em todo o app */
+main>section{display:flex;flex-direction:column;gap:var(--space-block)}
 main>section.hidden{display:none}
-#page-home{display:flex}
-#page-home>*:last-child{margin-top:0}
 main>section>*{margin-top:0!important;margin-bottom:0!important}
-#page-exercises>*:last-child{margin-top:auto!important}
-#page-activities>.panel:last-of-type{margin-top:24px!important}
-#page-weight>.panel:last-of-type{margin-top:24px!important}
+.panel{padding:var(--pad-card)}
+.panel>:first-child{margin-top:0}
 #page-exercises{min-height:calc(100dvh - 179px)}
+#page-exercises>*:last-child{margin-top:auto!important}
+#page-activities>.panel:last-of-type,#page-weight>.panel:last-of-type{margin-top:calc(var(--space-block) + var(--space-bottom))!important}
+.activityForm textarea{height:44px;min-height:44px}
+.activityOptional summary{min-height:36px}
+.activityForm .top{margin-top:6px}
+.panel>.row:first-child{height:20px;min-height:0;align-items:center}
+.panel>.row:first-child .sectionLink{min-height:20px;height:20px;padding:0}
+.panel b,.panel h3{line-height:1.25}
+#page-home{min-height:calc(100dvh - 179px)}
+#page-home>*:last-child{margin-top:auto!important}
+.panel>b:first-child{display:flex;align-items:center;height:20px}
+.panel>.row:first-child>b,.panel>.row:first-child .grow>b{display:flex;align-items:center;height:20px}
+
+.panel.activeWorkoutShortcut>.row:first-child{height:auto}
