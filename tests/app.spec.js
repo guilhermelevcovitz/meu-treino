@@ -955,14 +955,14 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   });
   expect(editAboveFinish).toBeTruthy();
   await page.getByRole('button', { name: 'Editar ficha' }).click();
-  await expect(page.getByRole('button', { name: 'Salvar e voltar ao treino' })).toBeVisible();
+  await expect(page.locator('#routineStartBtn')).toBeVisible();
   await page.getByRole('button', { name: 'Aumentar séries de Supino reto' }).click();
   await page.getByRole('button', { name: /Adicionar exercício/ }).click();
   await page.locator('#exercisePickerField').click();
   await page.locator('#exercisePicker').getByRole('button', { name: 'Remada curvada' }).click();
   await page.getByRole('button', { name: 'Diminuir séries', exact: true }).click();
   await page.getByRole('button', { name: 'Confirmar' }).click();
-  await page.getByRole('button', { name: 'Salvar e voltar ao treino' }).click();
+  await page.locator('#routineStartBtn').click();
   await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(2);
   await expect(page.locator('#workoutExercises .workoutExerciseCard').first().locator('input[placeholder="kg"]')).toHaveCount(5);
   await expect(page.locator('#workoutExercises .workoutExerciseCard').first().locator('input[placeholder="kg"]').first()).toHaveValue('30');
