@@ -140,11 +140,11 @@ function drawChart(containerId='weightChart',forcedH){
   // Ajuste fino: o gráfico absorve o espaço livre para as ações rápidas
   // terminarem perto da navegação, sem sobra grande nem rolagem.
   if(containerId==='dashboardWeightChart'&&window.innerWidth<=600&&!forcedH){
-    const actions=document.querySelector('.quickActions');
+    const actions=document.querySelector('.dashboardWeightPanel');
     const tabs=document.querySelector('.tabs');
     if(actions&&tabs){
       const gap=tabs.getBoundingClientRect().top-actions.getBoundingClientRect().bottom;
-      const banner=document.querySelector('#activeWorkoutShortcut');const minH=banner&&!banner.classList.contains('hidden')?96:44;const target=Math.round(Math.max(minH,Math.min(190,H+gap-16)));
+      const banner=document.querySelector('#activeWorkoutShortcut');const minH=banner&&!banner.classList.contains('hidden')?96:44;const target=Math.round(Math.max(minH,Math.min(215,H+gap-16)));
       if(Math.abs(target-H)>8||gap<16&&target!==H)drawChart(containerId,target);
     }
   }

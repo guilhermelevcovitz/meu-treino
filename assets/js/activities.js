@@ -152,7 +152,7 @@ function editActivity(id){
   document.getElementById('activityFormTitle').textContent='Editar atividade';
   document.getElementById('saveActivityBtn').textContent='Salvar alterações';
   document.getElementById('cancelActivityEdit').classList.remove('hidden');
-  document.getElementById('activityFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
+  showPage('activities');document.getElementById('activityFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
 }
 function cancelActivityEdit(){resetActivityForm()}
 function deleteActivity(id){const index=db.activities.findIndex(a=>a.id===id);if(index<0)return;const removed=db.activities[index];recordHistorySnapshot('Antes de excluir uma atividade');db.activities=db.activities.filter(a=>a.id!==id);saveDB();renderActivityHistory();renderTrainingDays();if(editingActivityId===id)resetActivityForm();toast('Atividade excluída','Desfazer',()=>{db.activities.splice(Math.min(index,db.activities.length),0,removed);saveDB();renderActivityHistory();renderTrainingDays()})}
