@@ -131,7 +131,9 @@ function drawChart(containerId='weightChart',forcedH){
   const yAxis=ticks.map(value=>'<text x="35" y="'+(y(value)+4)+'" text-anchor="end" fill="var(--muted)" font-size="11">'+formatDecimalInput(value.toFixed(1))+'</text>').join('');
   const pxPerDay=days.length>1?(W-L-R)/(days.length-1):0;
   const labelIndexes=MeuTreinoCore.chartLabelIndexes(days.length,pxPerDay);
-  const labels=labelIndexes.map(index=>'<text x="'+x(index)+'" y="'+(H-9)+'" text-anchor="middle" fill="var(--muted)" font-size="10">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>').join('');
+  const labeled=new Set(labelIndexes);
+  const xTicks=days.map((day,index)=>{const major=labeled.has(index);return '<line x1="'+x(index)+'" x2="'+x(index)+'" y1="'+(H-24)+'" y2="'+(H-(major?16:20))+'" stroke="'+(major?'var(--muted)':'var(--line)')+'" stroke-width="'+(major?1.4:1)+'"/>'}).join('');
+  const labels=labelIndexes.map(index=>{const anchor=index===0?'start':index===days.length-1?'end':'middle';const lx=index===0?x(index)-2:index===days.length-1?x(index)+2:x(index);return '<text x="'+lx+'" y="'+(H-4)+'" text-anchor="'+anchor+'" fill="var(--muted)" font-size="10" font-weight="600">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>'}).join('');
   box.innerHTML='<div class="weightChartLayout"><svg class="weightYAxis" width="42" height="'+H+'" viewBox="0 0 42 '+H+'" aria-hidden="true">'+yAxis+'</svg><div class="chartWrap weightPlotScroll"><svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg></div></div>';
   const plot=box.querySelector('.weightPlotScroll');if(plot)plot.scrollLeft=plot.scrollWidth;
   if(containerId==='weightChart'){const range=document.getElementById('weightChartRange');if(range)range.textContent=days.length>30?'Todo o período · role o gráfico':'Últimos 30 dias'}
