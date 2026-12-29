@@ -32,7 +32,7 @@ function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(C
 /* Navegação e fichas de treino */
 let currentPage='login';
 function fitRoutinesList(){const el=document.getElementById('routines');if(el)el.style.maxHeight=''}
-function fitActivitiesGap(){const form=document.getElementById('activityFormPanel');const tabs=document.querySelector('.tabs');if(!form||!tabs||form.offsetParent===null)return;const open=document.getElementById('activityOptional')?.open;form.style.paddingBottom='14px';const hist=form.nextElementSibling;if(hist)hist.classList.toggle('belowFold',!!open);if(open){const gap=tabs.getBoundingClientRect().top-form.getBoundingClientRect().bottom;form.style.paddingBottom=(14+Math.max(0,gap-16))+'px'}}
+function fitActivitiesGap(){const form=document.getElementById('activityFormPanel');if(form)form.style.paddingBottom='14px'}
 document.getElementById('activityOptional')?.addEventListener('toggle',()=>requestAnimationFrame(fitActivitiesGap));
 function showPage(p,fromPopState=false){
   document.getElementById('exercisePicker')?.classList.add('hidden');
