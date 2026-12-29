@@ -298,10 +298,7 @@ function startRoutineExerciseDrag(event){
       const byId=new Map(currentRoutine.exercises.map(ex=>[Number(ex.id),ex]));
       currentRoutine.exercises=finalIds.map(id=>byId.get(id)).filter(Boolean);
       saveDB();
-      [...drag.list.querySelectorAll('.routineExerciseItem')].forEach((node,index)=>{
-        const pos=node.querySelector('.routineExercisePosition');if(pos)pos.textContent=index+1;
-        node.querySelector('.routineExerciseGrip').setAttribute('aria-label','Reordenar '+currentRoutine.exercises[index].name);
-      });
+      renderRoutine();
       toast('Ordem dos exercícios atualizada');
     }
     if(drag.moved&&navigator.vibrate)navigator.vibrate(12);

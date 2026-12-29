@@ -184,7 +184,7 @@ test('reordenação por arrastar na edição da ficha persiste a ordem sem alter
   await page.mouse.move(to.x+to.width/2,to.y+to.height*0.25,{steps:12});
   await page.mouse.up();
   await expect.poll(names).toEqual(['Desenvolvimento','Supino reto','Remada curvada']);
-  await expect(list.locator('.routineExercisePosition').allTextContents()).resolves.toEqual(['1','2','3']);
+  await expect(list.locator('.stepperCompact > span').allTextContents()).resolves.toEqual(['3 séries','3 séries','3 séries']);
   await expect(list.locator('.routineExerciseItem').last()).toHaveCSS('border-top-width','1px');
   await expect(list.locator('.routineExerciseItem').last()).toHaveCSS('border-right-width','1px');
   const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('meuTreinoDataV2:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')));
