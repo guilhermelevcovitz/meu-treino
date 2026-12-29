@@ -41,12 +41,13 @@ function showPage(p,fromPopState=false){
   const settingsButton=document.getElementById('settingsBtn');
   if(settingsButton){settingsButton.classList.toggle('hidden',p==='login');if(p==='settings')settingsButton.setAttribute('aria-current','page');else settingsButton.removeAttribute('aria-current')}
   document.getElementById('appNavigation')?.classList.toggle('hidden',p==='login');
-  ['login','home','calendar','exercises','routine','workout','weight','analysis','edit-session','catalog','activity-catalog','settings'].forEach(name=>{
+  ['login','home','calendar','exercises','routine','workout','weight','analysis','edit-session','catalog','activity-catalog','activities','settings'].forEach(name=>{
     const section=document.getElementById('page-'+name);
     if(section)section.classList.toggle('hidden',name!==p);
   });
   document.getElementById('tab-home').classList.toggle('active',p==='home'||p==='calendar');
-  document.getElementById('tab-exercises').classList.toggle('active',['exercises','routine','workout','analysis','edit-session','catalog','activity-catalog'].includes(p));
+  document.getElementById('tab-exercises').classList.toggle('active',['exercises','routine','workout','analysis','edit-session','catalog'].includes(p));
+  document.getElementById('tab-activities').classList.toggle('active',['activities','activity-catalog'].includes(p));
   document.getElementById('tab-weight').classList.toggle('active',p==='weight');
 
   if(p==='home'){
