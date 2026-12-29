@@ -1861,3 +1861,4 @@ h2.pageTitle.top{margin-top:8px}
 .tableRow{min-height:52px}
 .activityTableGrid{grid-template-columns:92px 1fr auto 48px;gap:12px}
 .activityTableGrid .tableMain{padding-left:4px}
+.sheetAction.dangerText{color:var(--danger)}

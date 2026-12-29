@@ -1219,6 +1219,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   await loads.nth(1).fill('30.75');
   await page.locator('#workoutExercises input[placeholder="reps"]').nth(1).fill('6');
   await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).first().click();
+  await expect(page.locator('#appDialog')).toBeVisible();
   await page.getByRole('button', { name: 'Finalizar', exact: true }).click();
 
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
@@ -1677,7 +1678,7 @@ test('folha de seleção fecha no voltar e no Esc sem trocar de página', async 
   await page.keyboard.press('Escape');
   await expect(page.locator('#exercisePicker')).toBeHidden();
   await expect(page.locator('#page-routine')).toBeVisible();
-  await expect(page.locator('.workoutFinishBottom')).toHaveCount(1);
+  await expect(page.locator('#page-workout button', { hasText: 'Finalizar treino' })).toHaveCount(2);
   await expect(page.locator('#activityFormPanel')).toHaveJSProperty('tagName', 'DIV');
 });
 
@@ -1957,6 +1958,7 @@ test('menu permite retomar o mesmo treino sem criar uma sessão duplicada', asyn
   await expect(shortcut).toBeVisible();
   await shortcut.getByRole('button', { name: 'Continuar treino' }).click();
   await page.locator('#page-workout').getByRole('button', { name: 'Finalizar treino' }).first().click();
+  await expect(page.locator('#appDialog')).toBeVisible();
   await page.getByRole('button', { name: 'Finalizar', exact: true }).click();
   await page.locator('#tab-home').click();
   await expect(shortcut).toBeHidden();
