@@ -72,7 +72,7 @@ function renderActivityCatalog(){
   if(counter)counter.textContent=items.length+' de '+db.activityCatalog.length+' atividades';
   list.innerHTML=items.length?items.map(item=>{
     const uses=db.activities.filter(activity=>exerciseKey(activity.type)===exerciseKey(item.name)).length;
-    return `<div class="catalogRow" data-activity-catalog-id="${esc(item.id)}"><span class="grow catalogRowName"><b>${esc(item.name)}</b></span><button type="button" class="dotsBtn" aria-label="Ações da atividade ${esc(item.name)}" onclick="openActivityCatalogActions(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">${dotsIcon}</button></div>`;
+    return `<div class="catalogRow" data-activity-catalog-id="${esc(item.id)}"><span class="grow catalogRowName"><b>${esc(item.name)}</b></span><button type="button" class="dotsBtn" aria-label="Ações da atividade ${esc(item.name)}" data-onclick="openActivityCatalogActions(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">${dotsIcon}</button></div>`;
   }).join(''):'<div class="empty">Nenhuma atividade encontrada. Cadastre uma atividade acima.</div>';
 }
 function resetActivityForm(){
@@ -158,7 +158,7 @@ function renderActivityHistory(){
   const box=document.getElementById('activityHistory');
   box.innerHTML=range.invalid
     ?'<div class="empty">A data inicial deve ser anterior à data final.</div>'
-    :list.length?'<div class="tableHead activityTableGrid" aria-hidden="true"><span>Data</span><span>Atividade</span><span>Duração</span><span></span></div>'+list.map(activity=>'<button type="button" class="tableRow activityTableGrid tableRowButton" aria-label="Detalhes de '+esc(activity.type)+' em '+esc(activity.date.split('-').reverse().join('/'))+'" onclick="openActivityActions('+activity.id+')"><span>'+esc(activity.date.split('-').reverse().join('/'))+'</span><span class="tableMain"><b>'+esc(activity.type)+'</b></span><span>'+activity.duration+' min</span><span class="tableChevron" aria-hidden="true">›</span></button>').join('')
+    :list.length?'<div class="tableHead activityTableGrid" aria-hidden="true"><span>Data</span><span>Atividade</span><span>Duração</span><span></span></div>'+list.map(activity=>'<button type="button" class="tableRow activityTableGrid tableRowButton" aria-label="Detalhes de '+esc(activity.type)+' em '+esc(activity.date.split('-').reverse().join('/'))+'" data-onclick="openActivityActions('+activity.id+')"><span>'+esc(activity.date.split('-').reverse().join('/'))+'</span><span class="tableMain"><b>'+esc(activity.type)+'</b></span><span>'+activity.duration+' min</span><span class="tableChevron" aria-hidden="true">›</span></button>').join('')
     :all.length?'<div class="empty">Nenhuma atividade no período selecionado. Ajuste as datas ou exiba desde o primeiro registro.</div>':'<div class="empty">Nenhuma atividade registrada ainda.</div>';
   box.scrollTop=0;
 }

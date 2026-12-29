@@ -19,7 +19,7 @@ function renderHistory(){
   const box=document.getElementById('historyList');
   if(!box)return;
   const list=readHistory();
-  box.innerHTML=list.length?list.map(item=>'<div class="item"><div class="row"><div class="grow"><b>'+esc(item.reason)+'</b><div class="muted small">'+esc(new Date(item.at).toLocaleString('pt-BR'))+'</div></div><button type="button" class="secondary" onclick="restoreHistorySnapshot('+Number(item.id)+')">Restaurar</button><button type="button" class="dangerOutline" onclick="deleteHistorySnapshot('+Number(item.id)+')">Apagar</button></div></div>').join('')
+  box.innerHTML=list.length?list.map(item=>'<div class="item"><div class="row"><div class="grow"><b>'+esc(item.reason)+'</b><div class="muted small">'+esc(new Date(item.at).toLocaleString('pt-BR'))+'</div></div><button type="button" class="secondary" data-onclick="restoreHistorySnapshot('+Number(item.id)+')">Restaurar</button><button type="button" class="dangerOutline" data-onclick="deleteHistorySnapshot('+Number(item.id)+')">Apagar</button></div></div>').join('')
     :'<div class="empty">Nada para recuperar por enquanto.</div>';
 }
 async function restoreHistorySnapshot(id){
