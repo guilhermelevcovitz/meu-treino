@@ -2435,7 +2435,7 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
     }));
   });
   await page.reload();
-  await expect(page.locator('.sectionLink')).toContainText('Ver tudo');
+  await expect(page.locator('#page-home .sectionLink')).toContainText('Ver tudo');
   await expect(page.locator('#dashboardWeightChart .chartXTick').first()).toBeAttached();
   expect(await page.locator('#dashboardWeightChart .chartXTick.major').count()).toBeGreaterThan(0);
   const tickHeights = await page.evaluate(() => [...document.querySelectorAll('#dashboardWeightChart .chartXTick')].map(tick => Math.abs(Number(tick.getAttribute('y2')) - Number(tick.getAttribute('y1')))));
