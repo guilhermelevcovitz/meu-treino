@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://vqeyhoectwpkycmnkxix.supabase.co wss://vqeyhoectwpkycmnkxix.supabase.co https://thigngjkmpyulfaujguk.supabase.co wss://thigngjkmpyulfaujguk.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=49" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=109"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=111"></head>
 <body class="auth-pending">
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
@@ -48,12 +48,12 @@
         <button type="button" class="grow" id="cloudSignInBtn" onclick="cloudSignIn()">Entrar</button>
         <button type="button" class="secondary grow" id="cloudSignUpBtn" onclick="cloudSignUp()">Primeiro acesso</button>
       </div>
-      <button type="button" class="ghost full top" id="cloudResetPasswordBtn" onclick="cloudResetPassword()">Esqueci minha senha</button>
+      <button type="button" class="secondary full top" id="cloudResetPasswordBtn" onclick="cloudResetPassword()">Esqueci minha senha</button>
     </div>
   </div>
 </section>
 <section id="page-home" class="hidden">
-<h2 class="pageTitle">Visão geral</h2><div id="homeOnboarding" class="panel emptyState hidden"><b>Comece por uma ficha</b><div class="muted small top">Crie uma ficha com seus exercícios, inicie o treino e acompanhe suas cargas e seu peso aqui.</div><button class="full top" onclick="createRoutine()">Montar minha ficha</button></div><div id="activeWorkoutShortcut" data-active-workout-shortcut class="panel activeWorkoutShortcut hidden" aria-live="polite"><div class="row"><div class="grow"><b>Treino em andamento</b><div class="muted small top activeWorkoutName" id="activeWorkoutName"></div></div><button type="button" onclick="resumeActiveWorkout()">Continuar treino</button></div></div><div class="panel homeActivityCalendar"><div class="row homeCalendarHeader"><b class="grow">Últimas 3 semanas</b><button type="button" class="sectionLink" onclick="showPage('calendar')">Calendário completo <span aria-hidden="true">›</span></button></div><div class="dayWeekdays" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div id="trainingDays" class="dayGrid" aria-label="Calendário das últimas três semanas"></div><div class="homeCalendarFooter"><div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span></div><span class="pill" id="daysTrainedCount">0 dias</span></div></div>
+<h2 class="pageTitle">Visão geral</h2><div id="homeOnboarding" class="panel emptyState hidden"><b>Comece por uma ficha</b><div class="muted small top">Crie uma ficha com seus exercícios, inicie o treino e acompanhe suas cargas e seu peso aqui.</div><button class="full top" onclick="createRoutine()">Montar minha ficha</button></div><div id="activeWorkoutShortcut" data-active-workout-shortcut class="panel activeWorkoutShortcut hidden" aria-live="polite"><div class="row"><div class="grow"><b>Treino em andamento</b><div class="muted small top activeWorkoutName" id="activeWorkoutName"></div></div><button type="button" onclick="resumeActiveWorkout()">Continuar treino</button></div></div><div class="panel homeActivityCalendar"><div class="row homeCalendarHeader"><b class="grow">Últimas 3 semanas</b><button type="button" class="sectionLink" aria-label="Calendário completo" onclick="showPage('calendar')">Ver tudo <span aria-hidden="true">›</span></button></div><div class="dayWeekdays" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div id="trainingDays" class="dayGrid" aria-label="Calendário das últimas três semanas"></div><div class="homeCalendarFooter"><div class="activityLegend"><span><i class="activityDot" style="background:var(--good)"></i>Academia</span><span><i class="activityDot" style="background:#2878c7"></i>Cardio e esportes</span><span><i class="activityDot" style="background:linear-gradient(135deg,var(--good) 0 50%,#2878c7 50% 100%)"></i>Ambos</span></div><span class="pill" id="daysTrainedCount">0 dias</span></div></div>
 <div class="panel top dashboardWeightPanel"><div class="row"><b class="grow">Evolução do peso</b></div><div id="dashboardWeightChart" class="chartWrap top"></div><div class="legend top weightLegend" id="dashboardWeightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span><span><i class="weightLegendDot repeated"></i>Sem registro</span></div></div>
 
 <div class="quickActions" aria-label="Ações rápidas">
@@ -71,8 +71,7 @@
   </button>
 </div></section>
 <section id="page-calendar" class="hidden">
-<div class="row"><button type="button" class="backBtn" aria-label="Voltar para o menu" onclick="showPage('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"></div></div>
-<h2 class="pageTitle top">Calendário</h2>
+<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para o menu" onclick="showPage('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Calendário</h2></div>
 <div class="panel top">
   <div class="calendarFilters">
     <div class="calendarFilter">
@@ -92,17 +91,19 @@
 <h2 class="pageTitle">Exercícios</h2>
 <h3 class="top">Academia</h3><div id="activeWorkoutShortcutExercises" data-active-workout-shortcut class="panel activeWorkoutShortcut top hidden" aria-live="polite"><div class="row"><div class="grow"><b>Treino em andamento</b><div class="muted small top activeWorkoutName"></div></div><button type="button" onclick="resumeActiveWorkout()">Continuar treino</button></div></div><div class="panel"><div class="row"><div class="grow"><b>Suas fichas</b></div></div><button class="full top" onclick="createRoutine()">+ Criar ficha</button><button class="secondary full top" onclick="showPage('catalog')"><svg class="btnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Catálogo de exercícios · <span id="catalogCount">0</span></button></div><div id="routines"></div><div id="archivedRoutines"></div>
 <div class="panel top"><button class="full analysisEntryButton" onclick="showPage('analysis')"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/></svg><span>Desempenho Geral</span></button></div>
-<hr class="sectionDivider"><h3>Cardio e outras atividades</h3><div class="muted small">Cadastre suas modalidades e registre cada atividade.</div>
-<div class="row top"><button class="secondary full" onclick="showPage('activity-catalog')"><svg class="btnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Catálogo de atividades · <span id="activityCatalogCount">0</span></button></div>
+<hr class="sectionDivider"><h3>Cardio e outras atividades</h3><div class="row top"><button class="secondary full" onclick="showPage('activity-catalog')"><svg class="btnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Catálogo de atividades · <span id="activityCatalogCount">0</span></button></div>
 <div id="activityFormPanel" class="panel activityForm"><b id="activityFormTitle">Registrar atividade</b><div class="top"><label for="activityType">Atividade</label><select id="activityType"><option value="">Selecione uma atividade do catálogo</option></select></div><div class="grid2 top"><div><label for="activityDate">Data</label><input id="activityDate" type="date"></div><div><label for="activityDuration">Duração (minutos)</label><input id="activityDuration" type="number" min="1" step="1" placeholder="Ex.: 45"></div></div><details class="activityOptional top" id="activityOptional"><summary>Mais detalhes (opcional)</summary><div class="grid2 top"><div><label for="activityDistance">Distância (km) (opcional)</label><input id="activityDistance" type="number" min="0" step="0.01" placeholder="Ex.: 5"></div><div><label for="activityCalories">Calorias (kcal) (opcional)</label><input id="activityCalories" type="number" min="0" step="1" placeholder="Ex.: 300"></div></div><div class="top"><label for="activityNotes">Observações (opcional)</label><textarea id="activityNotes"></textarea></div></details><div class="row top"><button class="grow" id="saveActivityBtn" onclick="saveActivity()">Salvar atividade</button><button class="secondary hidden" id="cancelActivityEdit" onclick="cancelActivityEdit()">Cancelar</button></div></div><div class="panel"><div class="row"><b class="grow">Histórico de atividades</b><span class="pill" id="activityCount">0 atividades</span></div><div class="historyFilters top" id="activityHistoryFilters">
   <div class="historyDateFields hidden">
     <div><label for="activityHistoryStart">De</label><input id="activityHistoryStart" type="date" onchange="historyCustomChanged('activity')"></div>
     <div><label for="activityHistoryEnd">Até</label><input id="activityHistoryEnd" type="date" onchange="historyCustomChanged('activity')"></div>
   </div>
-  <div class="segmented historyRange" role="radiogroup" aria-label="Período do histórico">
-    <button type="button" role="radio" aria-checked="true" data-range="30" onclick="setHistoryRange('activity','30')">30 dias</button>
-    <button type="button" role="radio" aria-checked="false" data-range="all" onclick="setHistoryRange('activity','all')">Todo o período</button>
-    <button type="button" role="radio" aria-checked="false" data-range="custom" onclick="setHistoryRange('activity','custom')">Personalizado</button>
+  <div class="historyPeriod">
+    <button type="button" class="pickerField historyPeriodBtn" id="activityHistoryPeriodBtn" aria-haspopup="listbox" aria-expanded="false" onclick="toggleHistoryPeriodMenu('activity')"><span><span class="muted">Período:</span> <b id="activityHistoryPeriodSummary">Últimos 30 dias</b></span><span aria-hidden="true">▾</span></button>
+    <div id="activityHistoryPeriodMenu" class="historyPeriodMenu hidden" role="listbox" aria-label="Período do histórico">
+      <button type="button" role="option" aria-selected="true" data-range="30" onclick="setHistoryRange('activity','30')"><span>Últimos 30 dias</span><span class="historyPeriodCheck" aria-hidden="true">✓</span></button>
+      <button type="button" role="option" aria-selected="false" data-range="all" onclick="setHistoryRange('activity','all')"><span>Desde o primeiro registro</span><span class="historyPeriodCheck" aria-hidden="true">✓</span></button>
+      <button type="button" role="option" aria-selected="false" data-range="custom" onclick="setHistoryRange('activity','custom')"><span>Escolher datas</span><span class="historyPeriodCheck" aria-hidden="true">✓</span></button>
+    </div>
   </div>
 </div>
 <div id="activityHistory" class="historyScroll" aria-live="polite"></div></div>
@@ -118,13 +119,13 @@
   <div id="cloudConflictActions" class="hidden top">
     <div class="muted small">Há versões diferentes dos dados neste aparelho e na nuvem. Nenhuma foi apagada.</div>
     <button type="button" class="secondary full top" onclick="cloudUseRemote()">Carregar versão da nuvem</button>
-    <button type="button" class="danger full top" onclick="cloudUseLocal()">Substituir dados da nuvem pela versão deste aparelho</button>
+    <button type="button" class="dangerOutline full top" onclick="cloudUseLocal()">Substituir dados da nuvem pela versão deste aparelho</button>
   </div>
     <div class="accountActions top"><button type="button" class="accountAction" onclick="exportBackup()"><span>Baixar uma cópia dos meus dados</span></button>
   <input id="backupFile" type="file" accept="application/json,.json" class="hidden" onchange="importBackup(event)">
   <div id="historyList" class="hidden"></div>
   <button type="button" class="accountAction" onclick="cloudSignOut()"><span>Sair da conta</span></button>
-  <button type="button" class="accountAction danger" onclick="cloudDeleteAccount()"><span>Excluir minha conta</span></button></div>
+  <button type="button" class="accountAction dangerText" onclick="cloudDeleteAccount()"><span>Excluir minha conta</span></button></div>
   <div class="muted small top">Seus dados são sincronizados automaticamente quando há conexão com a internet. O treino em andamento permanece neste aparelho.</div>
 </div>
 <div class="dataLinks top">
@@ -132,63 +133,60 @@
   <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
   <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">Suporte</a>
 </div>
-<div class="muted small appVersion" id="appVersion">Versão 1.9.0</div>
+<div class="muted small appVersion" id="appVersion">Versão 1.10.0</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
-<div class="row"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"></div></div>
-<h2 class="pageTitle top">Catálogo de atividades</h2>
-<div class="muted small">Gerencie as modalidades disponíveis no formulário de cardio e outras atividades.</div>
+<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Catálogo de atividades</h2></div>
 <div class="panel top">
   <label for="activityCatalogName">Nome da atividade</label>
   <input id="activityCatalogName" maxlength="60" placeholder="Ex.: Corrida em trilha">
   <button class="full top" id="addActivityCatalogButton" onclick="addActivityCatalogItem()">+ Adicionar atividade</button>
 </div>
 <div class="panel">
-  <label for="activityCatalogSearch">Buscar no catálogo</label>
-  <input id="activityCatalogSearch" placeholder="Nome da atividade" oninput="renderActivityCatalog()">
+  <label for="activityCatalogSearch">Buscar atividade</label>
+  <input id="activityCatalogSearch" placeholder="Buscar pelo nome" autocomplete="off" oninput="renderActivityCatalog()">
   <div class="row top"><span class="grow muted small" id="activityCatalogPageCount"></span></div>
-  <div id="activityCatalogList"></div>
+  <div id="activityCatalogList" class="catalogListScroll"></div>
 </div>
 </section>
 <section id="page-analysis" class="hidden">
-<div class="row"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"></div></div><h2 class="pageTitle top">Desempenho Geral</h2><div class="metricGrid" id="analysisMetrics"></div><div class="panel top"><b>Volume por semana</b><div class="muted small">Soma de peso × repetições dos últimos 8 períodos semanais.</div><div id="weeklyVolume" class="chartWrap top"></div></div><div class="panel"><b>Atividade por ficha</b><div id="routineAnalysis"></div></div><div class="panel"><b>Exercícios mais realizados</b><div id="exerciseAnalysis"></div></div><div class="panel"><b>Evolução por exercício</b><label class="top" for="evolutionExercise">Exercício</label><select id="evolutionExercise" onchange="drawExerciseChart()" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)"></select><label class="top" for="evolutionMode">Visualização</label><select id="evolutionMode" onchange="drawExerciseChart()" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)"><option value="all">Três séries</option><option value="1">Série 1</option><option value="2">Série 2</option><option value="3">Série 3</option><option value="avg">Média simples</option><option value="weighted">Média ponderada por repetições</option></select><div id="exerciseChart" class="exerciseChart top"></div></div>
+<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Desempenho Geral</h2></div><div class="metricGrid" id="analysisMetrics"></div><div class="panel top"><b>Volume por semana</b><div class="muted small">Soma de peso × repetições dos últimos 8 períodos semanais.</div><div id="weeklyVolume" class="chartWrap top"></div></div><div class="panel"><b>Atividade por ficha</b><div id="routineAnalysis"></div></div><div class="panel"><b>Exercícios mais realizados</b><div id="exerciseAnalysis"></div></div><div class="panel"><b>Evolução por exercício</b><label class="top" for="evolutionExercise">Exercício</label><select id="evolutionExercise" onchange="drawExerciseChart()" class="formSelect"></select><label class="top" for="evolutionMode">Visualização</label><select id="evolutionMode" onchange="drawExerciseChart()" class="formSelect"><option value="all">Três séries</option><option value="1">Série 1</option><option value="2">Série 2</option><option value="3">Série 3</option><option value="avg">Média simples</option><option value="weighted">Média ponderada por repetições</option></select><div id="exerciseChart" class="exerciseChart top"></div></div>
 </section>
 <section id="page-catalog" class="hidden">
-<div class="row"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"></div></div>
-<h2 class="pageTitle top">Catálogo de exercícios</h2><div class="muted small">Cadastre cada exercício uma única vez. Depois, selecione-o em qualquer ficha.</div>
-<div class="panel"><label for="catalogSearch">Buscar exercício</label><input id="catalogSearch" placeholder="Nome do exercício" oninput="renderCatalog()"><button class="full top" onclick="createCatalogExercise()">+ Cadastrar exercício</button><div class="row top"><span class="grow muted small" id="catalogPageCount"></span></div><div id="catalogList"></div></div>
+<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Catálogo de exercícios</h2></div><div class="panel"><button class="full" onclick="createCatalogExercise()">+ Cadastrar exercício</button></div>
+<div class="panel"><label for="catalogSearch">Buscar exercício</label><input id="catalogSearch" placeholder="Buscar pelo nome" autocomplete="off" oninput="renderCatalog()"><div class="row top"><span class="grow muted small" id="catalogPageCount"></span></div><div id="catalogList" class="catalogListScroll"></div></div>
 </section>
 <section id="page-routine" class="hidden">
-<div class="row"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"></div><button class="ghost" onclick="editRoutineName()">Renomear</button></div>
-<h2 id="routineTitle" class="pageTitle top">Ficha</h2><button class="full" id="routineStartBtn" style="margin-top:-10px" onclick="beginWorkout()">▶ Iniciar treino</button><div class="panel top"><div class="muted small" style="margin-bottom:10px">Exercícios desta ficha</div><div id="routineExercises"></div><div class="top"><label>Adicionar exercício</label><button type="button" class="pickerField" id="exercisePickerField" onclick="openExercisePicker()"><span id="exercisePickerLabel" class="muted">Selecione um exercício</span><span aria-hidden="true">▾</span></button><button class="full top" onclick="addRoutineExercise()">+ Adicionar à ficha</button><button class="secondary full top" onclick="showPage('catalog')">Gerenciar catálogo</button></div></div>
+<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para exercícios" onclick="showPage('exercises')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="routineTitle" class="pageTitle">Ficha</h2><button type="button" class="secondary headerAction" onclick="editRoutineName()">Renomear</button></div><button class="full" id="routineStartBtn" onclick="beginWorkout()">▶ Iniciar treino</button><div class="panel top"><div class="muted small sectionLabel">Exercícios desta ficha</div><div id="routineExercises"></div><div class="top"><label>Adicionar exercício</label><button type="button" class="pickerField" id="exercisePickerField" onclick="openExercisePicker()"><span id="exercisePickerLabel" class="muted">Selecione um exercício</span><span aria-hidden="true">▾</span></button><button class="full top" onclick="addRoutineExercise()">+ Adicionar à ficha</button></div></div>
 <div class="panel top"><div class="row"><b class="grow">Histórico desta ficha</b><span class="pill" id="routineSessionCount">0 treinos</span></div><div class="historyFilters top" id="routineHistoryFilters">
   <div class="historyDateFields hidden">
     <div><label for="routineHistoryStart">De</label><input id="routineHistoryStart" type="date" onchange="historyCustomChanged('routine')"></div>
     <div><label for="routineHistoryEnd">Até</label><input id="routineHistoryEnd" type="date" onchange="historyCustomChanged('routine')"></div>
   </div>
-  <div class="segmented historyRange" role="radiogroup" aria-label="Período do histórico">
-    <button type="button" role="radio" aria-checked="true" data-range="30" onclick="setHistoryRange('routine','30')">30 dias</button>
-    <button type="button" role="radio" aria-checked="false" data-range="all" onclick="setHistoryRange('routine','all')">Todo o período</button>
-    <button type="button" role="radio" aria-checked="false" data-range="custom" onclick="setHistoryRange('routine','custom')">Personalizado</button>
+  <div class="historyPeriod">
+    <button type="button" class="pickerField historyPeriodBtn" id="routineHistoryPeriodBtn" aria-haspopup="listbox" aria-expanded="false" onclick="toggleHistoryPeriodMenu('routine')"><span><span class="muted">Período:</span> <b id="routineHistoryPeriodSummary">Últimos 30 dias</b></span><span aria-hidden="true">▾</span></button>
+    <div id="routineHistoryPeriodMenu" class="historyPeriodMenu hidden" role="listbox" aria-label="Período do histórico">
+      <button type="button" role="option" aria-selected="true" data-range="30" onclick="setHistoryRange('routine','30')"><span>Últimos 30 dias</span><span class="historyPeriodCheck" aria-hidden="true">✓</span></button>
+      <button type="button" role="option" aria-selected="false" data-range="all" onclick="setHistoryRange('routine','all')"><span>Desde o primeiro registro</span><span class="historyPeriodCheck" aria-hidden="true">✓</span></button>
+      <button type="button" role="option" aria-selected="false" data-range="custom" onclick="setHistoryRange('routine','custom')"><span>Escolher datas</span><span class="historyPeriodCheck" aria-hidden="true">✓</span></button>
+    </div>
   </div>
 </div>
 <div id="routineHistory" class="historyScroll" aria-live="polite"></div></div>
 </section>
 <section id="page-workout" class="hidden">
-<div class="row workoutTopActions"><button type="button" class="backBtn" aria-label="Voltar para a ficha" onclick="showPage('routine')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"></div><button class="ghost dangerText" type="button" onclick="openCancelWorkoutDialog()">Cancelar treino</button></div>
-<h2 id="workoutTitle" class="pageTitle top">Treino</h2><div class="dateMeta" id="workoutStart"></div><div class="dateMeta" id="draftStatus">As alterações são salvas automaticamente neste aparelho.</div>
+<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para a ficha" onclick="showPage('routine')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="workoutTitle" class="pageTitle">Treino</h2></div><div class="dateMeta" id="workoutStart"></div><div class="dateMeta" id="draftStatus">As alterações são salvas automaticamente neste aparelho.</div>
 <button class="full top" onclick="confirmFinishWorkout()">Finalizar treino</button><div class="panel referenceModePanel top">
-  <span class="referenceModeTitle" id="referenceModeLabel">Comparar séries com</span><button type="button" class="infoBtn" aria-label="O que significa comparar séries" onclick="openReferenceInfo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+  <div class="referenceModeHeader"><span class="referenceModeTitle" id="referenceModeLabel">Comparar séries com</span><button type="button" class="infoBtn" aria-label="O que significa comparar séries" onclick="openReferenceInfo()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></div>
   <div class="segmented" role="radiogroup" aria-labelledby="referenceModeLabel">
     <button type="button" role="radio" id="refModeRoutine" aria-checked="false" onclick="setReferenceMode('routine')">Último da ficha</button>
     <button type="button" role="radio" id="refModeExercise" aria-checked="true" onclick="setReferenceMode('exercise')">Último do exercício</button>
   </div>
 </div>
-<div id="workoutExercises"></div><div class="workoutFinishEnd"><span id="workoutProgress" class="workoutProgress" aria-live="polite"></span><button class="full" onclick="confirmFinishWorkout()">Finalizar treino</button></div>
+<div id="workoutExercises"></div><div class="workoutFinishEnd"><span id="workoutProgress" class="workoutProgress" aria-live="polite"></span><button class="full" onclick="confirmFinishWorkout()">Finalizar treino</button><button type="button" class="dangerOutline full workoutCancelEnd" onclick="openCancelWorkoutDialog()">Cancelar treino</button></div>
 </section>
 <section id="page-edit-session" class="hidden">
-<div class="row"><button type="button" class="backBtn" aria-label="Voltar para a ficha" onclick="cancelEditSession()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"></div><button onclick="saveEditedSession()">Salvar alterações</button></div>
-<h2 class="pageTitle top">Editar treino antigo</h2><div class="panel"><label for="editSessionDate">Data e horário do treino</label><input id="editSessionDate" type="datetime-local"></div><div id="editSessionExercises"></div><button class="secondary full top" onclick="addEditedExercise()">+ Adicionar exercício</button><button class="full top" onclick="saveEditedSession()">Salvar alterações</button>
+<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para a ficha" onclick="cancelEditSession()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Editar treino antigo</h2><button type="button" class="headerAction" onclick="saveEditedSession()">Salvar</button></div><div class="panel"><label for="editSessionDate">Data e horário do treino</label><input id="editSessionDate" type="datetime-local"></div><div id="editSessionExercises"></div><button class="secondary full top" onclick="addEditedExercise()">+ Adicionar exercício</button><button class="full top" onclick="saveEditedSession()">Salvar alterações</button>
 </section>
 <section id="page-weight" class="hidden">
 <h2 class="pageTitle">Peso</h2>
@@ -206,7 +204,45 @@
     <button type="button" class="pickerClose" onclick="closeWorkoutPicker()" aria-label="Fechar seleção">×</button>
   </div>
   <div id="workoutPickerList" class="workoutPickerList"></div>
-  <button type="button" class="secondary full pickerCancel" onclick="closeWorkoutPicker()">Cancelar</button>
+  <button type="button" class="secondary full pickerCancel" onclick="closeWorkoutPicker()">Voltar</button>
+</dialog>
+<dialog id="quickWeightDialog" class="workoutPickerDialog quickFormDialog" aria-labelledby="quickWeightTitle">
+  <div class="workoutPickerHeader">
+    <div><h2 id="quickWeightTitle">Registrar peso</h2></div>
+    <button type="button" class="pickerClose" onclick="closeQuickWeight()" aria-label="Fechar registro de peso">×</button>
+  </div>
+  <div class="grid2">
+    <div><label for="quickWeightDate">Data</label><input id="quickWeightDate" type="date"></div>
+    <div><label for="quickWeightValue">Peso (kg)</label><input id="quickWeightValue" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 78,5"></div>
+  </div>
+  <div class="quickFormActions">
+    <button type="button" class="secondary" onclick="closeQuickWeight()">Voltar</button>
+    <button type="button" onclick="saveQuickWeight()">Salvar peso</button>
+  </div>
+</dialog>
+<dialog id="quickActivityDialog" class="workoutPickerDialog quickFormDialog" aria-labelledby="quickActivityTitle">
+  <div class="workoutPickerHeader">
+    <div><h2 id="quickActivityTitle">Registrar atividade</h2></div>
+    <button type="button" class="pickerClose" onclick="closeQuickActivity()" aria-label="Fechar registro de atividade">×</button>
+  </div>
+  <div class="activityForm">
+    <div><label for="quickActivityType">Atividade</label><select id="quickActivityType"><option value="">Selecione uma atividade do catálogo</option></select></div>
+    <div class="grid2 top">
+      <div><label for="quickActivityDate">Data</label><input id="quickActivityDate" type="date"></div>
+      <div><label for="quickActivityDuration">Duração (minutos)</label><input id="quickActivityDuration" type="number" min="1" step="1" placeholder="Ex.: 45"></div>
+    </div>
+    <details class="activityOptional top" id="quickActivityOptional"><summary>Mais detalhes (opcional)</summary>
+      <div class="grid2 top">
+        <div><label for="quickActivityDistance">Distância (km) (opcional)</label><input id="quickActivityDistance" type="number" min="0" step="0.01" placeholder="Ex.: 5"></div>
+        <div><label for="quickActivityCalories">Calorias (kcal) (opcional)</label><input id="quickActivityCalories" type="number" min="0" step="1" placeholder="Ex.: 300"></div>
+      </div>
+      <div class="top"><label for="quickActivityNotes">Observações (opcional)</label><textarea id="quickActivityNotes"></textarea></div>
+    </details>
+  </div>
+  <div class="quickFormActions">
+    <button type="button" class="secondary" onclick="closeQuickActivity()">Voltar</button>
+    <button type="button" onclick="saveQuickActivity()">Salvar</button>
+  </div>
 </dialog>
 <dialog id="replaceWorkoutDialog" class="workoutPickerDialog workoutReplaceDialog" aria-labelledby="replaceWorkoutTitle">
   <div class="workoutPickerHeader">
@@ -255,7 +291,7 @@
   <div id="exerciseHistoryContent" class="exerciseHistoryContent" aria-live="polite"></div>
   <button type="button" class="secondary full pickerCancel" onclick="document.getElementById('exerciseHistoryDialog').close()">Fechar</button>
 </dialog>
-<dialog id="cancelWorkoutDialog" class="workoutPickerDialog workoutReplaceDialog" aria-labelledby="cancelWorkoutTitle"><div class="workoutPickerHeader"><div><h2 id="cancelWorkoutTitle">Cancelar treino?</h2><p>O rascunho deste treino será descartado e não entrará no histórico.</p></div></div><div class="replaceWorkoutActions"><button class="secondary" type="button" onclick="closeCancelWorkoutDialog()">Continuar treino</button><button class="danger" type="button" onclick="confirmCancelWorkout()">Confirmar cancelamento</button></div></dialog>
+<dialog id="cancelWorkoutDialog" class="workoutPickerDialog workoutReplaceDialog" aria-labelledby="cancelWorkoutTitle"><div class="workoutPickerHeader"><div><h2 id="cancelWorkoutTitle">Cancelar treino?</h2><p>O rascunho deste treino será descartado e não entrará no histórico.</p></div></div><div class="replaceWorkoutActions"><button class="secondary" type="button" onclick="closeCancelWorkoutDialog()">Continuar treino</button><button class="dangerOutline" type="button" onclick="confirmCancelWorkout()">Confirmar cancelamento</button></div></dialog>
 <dialog id="appDialog" class="workoutPickerDialog appActionDialog" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
   <div class="workoutPickerHeader">
     <div>
@@ -272,19 +308,19 @@
   </form>
 </dialog>
 <script src="./assets/vendor/supabase-2.120.0.js" defer></script>
-<script src="./assets/js/core.js?v=5" defer></script>
-<script src="./assets/js/ui.js?v=3" defer></script>
-<script src="./assets/js/charts.js?v=78" defer></script>
-<script src="./assets/js/activities.js?v=6" defer></script>
-<script src="./assets/js/data-tools.js?v=2" defer></script>
-<script src="./assets/js/app.js?v=88" defer></script>
+<script src="./assets/js/core.js?v=7" defer></script>
+<script src="./assets/js/ui.js?v=5" defer></script>
+<script src="./assets/js/charts.js?v=80" defer></script>
+<script src="./assets/js/activities.js?v=8" defer></script>
+<script src="./assets/js/data-tools.js?v=4" defer></script>
+<script src="./assets/js/app.js?v=90" defer></script>
 <script src="./assets/js/cloud-sync.js?v=13" defer></script><div id="exercisePicker" class="sheetOverlay hidden" onclick="if(event.target===this)closeExercisePicker()">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Selecionar exercício">
     <div class="sheetHandle"></div>
-    <div class="row"><b class="grow">Selecionar exercício</b><button type="button" class="ghost" onclick="closeExercisePicker()">Fechar</button></div>
+    <div class="row sheetHeader"><b class="grow">Selecionar exercício</b><button type="button" class="secondary sheetBackBtn" onclick="closeExercisePicker()">Voltar</button></div>
     <input id="exercisePickerSearch" class="top" placeholder="🔍 Buscar exercício" autocomplete="off" oninput="renderExercisePickerList()">
     <div id="exercisePickerList" class="sheetList top"></div>
   </div>
 </div>
-<dialog id="actionSheet" class="actionSheet" aria-labelledby="actionSheetTitle"><div class="sheetHandle" aria-hidden="true"></div><b id="actionSheetTitle"></b><div id="actionSheetBody"></div><button type="button" class="sheetCancel" onclick="closeActionSheet()">Cancelar</button></dialog>
+<dialog id="actionSheet" class="actionSheet" aria-labelledby="actionSheetTitle"><div class="sheetHandle" aria-hidden="true"></div><b id="actionSheetTitle"></b><div id="actionSheetBody"></div><button type="button" class="sheetCancel" onclick="closeActionSheet()">Voltar</button></dialog>
 </body></html>

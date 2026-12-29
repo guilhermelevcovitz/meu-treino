@@ -20,6 +20,13 @@ test('formatDecimalInput formata em pt-BR sem agrupar', () => {
   assert.equal(core.formatDecimalInput('abc'), '');
 });
 
+test('formatOneDecimal mantém sempre uma casa decimal', () => {
+  assert.equal(core.formatOneDecimal(71), '71,0');
+  assert.equal(core.formatOneDecimal(71.25), '71,3');
+  assert.equal(core.formatOneDecimal('80,5'), '80,5');
+  assert.equal(core.formatOneDecimal('abc'), '');
+});
+
 test('esc neutraliza HTML e aspas', () => {
   assert.equal(core.esc('<script>alert("x")</script>'), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
   assert.equal(core.esc("a & b 'c'"), 'a &amp; b &#39;c&#39;');
