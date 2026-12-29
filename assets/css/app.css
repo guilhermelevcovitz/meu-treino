@@ -1941,10 +1941,8 @@ button.dangerOutline:active{background:color-mix(in srgb,var(--danger) 10%,trans
    só a data e o chevron; dia da semana e horário dentro dos detalhes. */
 .historyItem{padding:0}
 .historyRowButton{display:grid;grid-template-columns:1fr 24px;gap:8px;align-items:center;min-height:52px;padding:10px 2px;font-weight:600}
-.historyRowButton .tableChevron{transition:transform .18s ease}
-.historyRowButton[aria-expanded="true"] .tableChevron{transform:rotate(90deg)}
-.historyDetails{padding:2px 2px 10px}
-.historyStamp{margin-top:2px}
+.sessionSheetMeta{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:12px}
+.sessionSheetList{margin:0 0 12px}
 
 /* Folha arrastável de verdade no toque: zona de arraste alta em volta da
    alça e do título/cabeçalho, sem rolagem do navegador disputando o gesto. */

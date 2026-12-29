@@ -1236,7 +1236,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   expect(createdSession.date).toBe(createdSession.startedAt);
   expect(createdSession.exercises[0].sets.map(set => set.weight)).toEqual([22.5, 30.75]);
   await page.locator('#routineHistory').getByRole('button', { name: /Detalhes do treino de/ }).first().click();
-  await page.locator('#routineHistory').getByRole('button', { name: 'Editar' }).first().click();
+  await page.locator('#actionSheet').getByRole('button', { name: 'Editar' }).click();
   await page.getByLabel('Carga em kg').nth(0).fill('24,75');
   await page.getByRole('button', { name: 'Salvar alterações' }).first().click();
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
@@ -1244,7 +1244,7 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   await page.locator('#routineHistory').getByRole('button', { name: /Detalhes do treino de/ }).first().click();
   const [report] = await Promise.all([
     page.waitForEvent('popup'),
-    page.locator('#routineHistory').getByRole('button', { name: 'Relatório' }).first().click()
+    page.locator('#actionSheet').getByRole('button', { name: 'Relatório' }).click()
   ]);
   await expect(report.locator('body')).toContainText('24,75 kg');
 });
@@ -2457,7 +2457,17 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
   const historyRowText = (await historyRow.textContent()).trim();
   expect(historyRowText).toMatch(/^\d{2}\/\d{2}\/\d{4}›$/);
   await historyRow.click();
-  await expect(page.locator('#routineHistory .historyStamp')).toContainText('·');
+  await expect(page.locator('#actionSheet')).toBeVisible();
+  await expect(page.locator('#actionSheet .sessionSheetMeta')).toContainText('·');
+  await expect(page.locator('#routineHistory .sessionSheetMeta')).toHaveCount(0);
+  const metaSpacing = await page.evaluate(() => {
+    const title = document.querySelector('#actionSheetTitle').getBoundingClientRect();
+    const meta = document.querySelector('#actionSheet .sessionSheetMeta').getBoundingClientRect();
+    const style = getComputedStyle(document.querySelector('#actionSheet .sessionSheetMeta'));
+    return { gap: meta.top - title.bottom, paddingTop: parseFloat(style.paddingTop) };
+  });
+  expect(metaSpacing.paddingTop).toBeGreaterThanOrEqual(12);
+  await page.locator('#actionSheet').getByRole('button', { name: 'Voltar' }).click();
 
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
   const workoutLayout = await page.evaluate(() => {
@@ -2637,7 +2647,7 @@ test('ações rápidas salvam por pop-up e editar treino só seleciona exercíci
   await page.locator('#tab-exercises').click();
   await page.locator('#routines [data-routine-id="6401"]').click();
   await page.locator('#routineHistory').getByRole('button', { name: /Detalhes do treino de/ }).first().click();
-  await page.locator('#routineHistory').getByRole('button', { name: 'Editar' }).first().click();
+  await page.locator('#actionSheet').getByRole('button', { name: 'Editar' }).click();
   await expect(page.locator('#editSessionExercises input[aria-label="Nome do exercício"]')).toHaveCount(0);
   await page.locator('#editSessionExercises .pickerField').first().click();
   await page.locator('.sheetItem', { hasText: 'Remada' }).click();
