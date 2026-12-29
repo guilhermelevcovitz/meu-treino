@@ -394,18 +394,18 @@ test('calendário inicial mostra três semanas alinhadas aos dias da semana', as
 });
 
 test('favicon e manifesto usam o novo ícone da marca', async ({ page }) => {
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=49');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './assets/img/meu-treino-logo.svg?v=50');
   const manifestResponse = await page.request.get(new URL('./manifest.webmanifest?v=49', page.url()).toString());
   expect(manifestResponse.ok()).toBeTruthy();
   const manifest = await manifestResponse.json();
   expect(manifest.icons).toEqual(expect.arrayContaining([
     expect.objectContaining({
-      src: 'assets/img/meu-treino-logo.svg?v=49',
+      src: 'assets/img/meu-treino-logo.svg?v=50',
       sizes: 'any',
       type: 'image/svg+xml'
     })
   ]));
-  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=49', page.url()).toString());
+  const iconResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=50', page.url()).toString());
   expect(iconResponse.ok()).toBeTruthy();
   expect(await iconResponse.text()).toContain('<svg');
 });
@@ -622,7 +622,7 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   const logo = brand.locator('.brandLogo');
   const appName = brand.locator('h1');
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.svg');
+  await expect(logo).toHaveAttribute('src', './assets/img/meu-treino-logo.svg?v=50');
   const logoLoaded = await logo.evaluate(image => {
     const box = image.getBoundingClientRect();
     return { complete: image.complete, width: box.width, height: box.height, src: image.currentSrc };
@@ -630,7 +630,7 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
   expect(logoLoaded.complete).toBeTruthy();
   expect(logoLoaded.width).toBe(44);
   expect(logoLoaded.height).toBe(44);
-  const logoResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg', page.url()).toString());
+  const logoResponse = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=50', page.url()).toString());
   expect(logoResponse.ok()).toBeTruthy();
   expect(await logoResponse.text()).toContain('<svg');
   await expect(logo).toHaveCSS('border-width', '0px');
@@ -1127,12 +1127,12 @@ test('botão de tema usa ícones Lucide de sol e lua e alterna o tema', async ({
 
 
 test('logo vetorizado preserva as três peças pretas e as duas pontas azuis separadas', async ({ page }) => {
-  const response = await page.request.get(new URL('./assets/img/meu-treino-logo.svg', page.url()).toString());
+  const response = await page.request.get(new URL('./assets/img/meu-treino-logo.svg?v=50', page.url()).toString());
   expect(response.ok()).toBeTruthy();
   const source = await response.text();
   expect((source.match(/class="black-piece"/g) || []).length).toBe(3);
   expect((source.match(/class="blue-piece"/g) || []).length).toBe(2);
-  await expect(page.locator('header .brandLogo')).toHaveAttribute('src', './assets/img/meu-treino-logo.svg');
+  await expect(page.locator('header .brandLogo')).toHaveAttribute('src', './assets/img/meu-treino-logo.svg?v=50');
 });
 
 
