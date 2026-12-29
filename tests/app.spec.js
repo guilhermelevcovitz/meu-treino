@@ -654,13 +654,13 @@ test('exibe a marca ao lado do nome e destaca o título da página', async ({ pa
 
   await page.getByRole('button', { name: /Academia/ }).click();
   const title = page.locator('#page-exercises h2.pageTitle');
-  const subtitle = page.locator('#page-exercises .panel b').first();
+  const subtitle = page.locator('#page-exercises .panel b', { hasText: 'Suas fichas' });
   await expect(title).toHaveText('Academia');
   await expect(subtitle).toHaveText('Suas fichas');
   await expect(title).toHaveCSS('border-left-width', '6px');
   const styles = await page.evaluate(() => ({
     titleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).fontSize),
-    subtitleSize: parseFloat(getComputedStyle(document.querySelector('#page-exercises .panel b')).fontSize),
+    subtitleSize: parseFloat(getComputedStyle([...document.querySelectorAll('#page-exercises .panel b')].find(el=>el.textContent==='Suas fichas')).fontSize),
     titleBackground: getComputedStyle(document.querySelector('#page-exercises h2.pageTitle')).backgroundColor
   }));
   expect(styles.titleSize).toBeGreaterThan(styles.subtitleSize);
@@ -2592,7 +2592,7 @@ test('tabelas abrem detalhes na linha, mantêm cabeçalho fixo e folha arrasta p
     }));
   });
   await page.reload();
-  await page.locator('#tab-exercises').click();
+  await page.locator('#tab-activities').click();
   const firstActivity = page.locator('#activityHistory .tableRowButton').first();
   await expect(firstActivity).not.toContainText('5 km');
   await expect(firstActivity).not.toContainText('300 kcal');
