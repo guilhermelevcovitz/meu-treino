@@ -1,7 +1,7 @@
 /* Atividades físicas, backup e restauração */
 let editingActivityId=null;
-function renderActivityTypeOptions(selectedName=''){
-  const select=document.getElementById('activityType');
+function renderActivityTypeOptions(selectedName='',selectId='activityType'){
+  const select=document.getElementById(selectId);
   if(!select)return;
   const selectedKey=exerciseKey(selectedName);
   const catalog=[...db.activityCatalog].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
@@ -63,12 +63,13 @@ async function deleteActivityCatalogItem(id){
     return;
   }
   if(!await appConfirm('Excluir atividade do catálogo?',{message:'Excluir '+item.name+' do catálogo?',confirmText:'Excluir',tone:'danger'}))return;
+  const index=db.activityCatalog.findIndex(entry=>String(entry.id)===String(id));
   db.activityCatalog=db.activityCatalog.filter(entry=>String(entry.id)!==String(id));
   saveDB();
   renderActivityCatalog();
   renderActivityCatalogCount();
   renderActivityTypeOptions();
-  toast('Atividade excluída do catálogo');
+  toast('Atividade excluída do catálogo','Desfazer',()=>{db.activityCatalog.splice(Math.min(index,db.activityCatalog.length),0,item);saveDB();renderActivityCatalog();renderActivityCatalogCount();renderActivityTypeOptions()});
 }
 function renderActivityCatalog(){
   const list=document.getElementById('activityCatalogList');
@@ -79,7 +80,7 @@ function renderActivityCatalog(){
   if(counter)counter.textContent=items.length+' de '+db.activityCatalog.length+' atividades';
   list.innerHTML=items.length?items.map(item=>{
     const uses=db.activities.filter(activity=>exerciseKey(activity.type)===exerciseKey(item.name)).length;
-    return `<div class="item" data-activity-catalog-id="${esc(item.id)}"><div class="row"><span class="grow"><b>${esc(item.name)}</b></span><span class="pill">${plural(uses,'registro','registros')}</span></div><div class="row top"><button class="secondary grow" onclick="editActivityCatalogItem(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">Editar</button><button class="danger" onclick="deleteActivityCatalogItem(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">Excluir</button></div></div>`;
+    return `<div class="catalogRow" data-activity-catalog-id="${esc(item.id)}"><span class="grow catalogRowName"><b>${esc(item.name)}</b></span><span class="pill">${plural(uses,'registro','registros')}</span><button type="button" class="dotsBtn" aria-label="Ações da atividade ${esc(item.name)}" onclick="openActivityCatalogActions(this.closest('[data-activity-catalog-id]').dataset.activityCatalogId)">${dotsIcon}</button></div>`;
   }).join(''):'<div class="empty">Nenhuma atividade encontrada. Cadastre uma atividade acima.</div>';
 }
 function resetActivityForm(){
@@ -94,30 +95,27 @@ function resetActivityForm(){
   document.getElementById('activityCalories').value='';
   document.getElementById('activityNotes').value='';
 }
-function saveActivity(){
-  const wasEditing=!!editingActivityId;
-  const type=document.getElementById('activityType').value;
-  const date=document.getElementById('activityDate').value;
-  const duration=Number(document.getElementById('activityDuration').value);
-  const distance=document.getElementById('activityDistance').value;
-  const calories=document.getElementById('activityCalories').value;
+function saveActivityData(values,editingId=null){
+  const type=values.type;
+  const date=values.date;
+  const duration=Number(values.duration);
   if(!type||!db.activityCatalog.some(item=>exerciseKey(item.name)===exerciseKey(type))){
     toast('Selecione uma atividade do catálogo');
-    return;
+    return false;
   }
-  if(!date){toast('Informe a data');return}
-  if(!Number.isFinite(duration)||duration<=0){toast('Informe a duração em minutos');return}
+  if(!date){toast('Informe a data');return false}
+  if(!Number.isFinite(duration)||duration<=0){toast('Informe a duração em minutos');return false}
   const item={
-    id:editingActivityId||Date.now(),
+    id:editingId||Date.now(),
     type,
     date,
     duration,
-    distance:distance===''?null:Number(distance),
-    calories:calories===''?null:Number(calories),
-    notes:document.getElementById('activityNotes').value.trim()
+    distance:values.distance===''||values.distance===null||values.distance===undefined?null:Number(values.distance),
+    calories:values.calories===''||values.calories===null||values.calories===undefined?null:Number(values.calories),
+    notes:String(values.notes||'').trim()
   };
-  if(editingActivityId){
-    const index=db.activities.findIndex(activity=>activity.id===editingActivityId);
+  if(editingId){
+    const index=db.activities.findIndex(activity=>activity.id===editingId);
     if(index>=0)db.activities[index]=item;
   }else{
     db.activities.push(item);
@@ -125,6 +123,19 @@ function saveActivity(){
   saveDB();
   renderActivityHistory();
   renderTrainingDays();
+  return true;
+}
+function saveActivity(){
+  const wasEditing=!!editingActivityId;
+  const saved=saveActivityData({
+    type:document.getElementById('activityType').value,
+    date:document.getElementById('activityDate').value,
+    duration:document.getElementById('activityDuration').value,
+    distance:document.getElementById('activityDistance').value,
+    calories:document.getElementById('activityCalories').value,
+    notes:document.getElementById('activityNotes').value
+  },editingActivityId);
+  if(!saved)return;
   resetActivityForm();
   toast(wasEditing?'Atividade atualizada':'Atividade registrada');
 }
@@ -155,10 +166,16 @@ function renderActivityHistory(){
   const box=document.getElementById('activityHistory');
   box.innerHTML=range.invalid
     ?'<div class="empty">A data inicial deve ser anterior à data final.</div>'
-    :list.length?'<div class="tableHead activityTableGrid" aria-hidden="true"><span>Data</span><span>Atividade</span><span>Duração</span><span></span></div>'+list.map(activity=>'<div class="tableRow activityTableGrid"><span>'+esc(activity.date.split('-').reverse().join('/'))+'</span><span class="tableMain"><b>'+esc(activity.type)+'</b>'+((activity.distance!==null&&activity.distance!==undefined)||(activity.calories!==null&&activity.calories!==undefined)||activity.notes?'<small>'+esc([activity.distance!==null&&activity.distance!==undefined?activity.distance+' km':null,activity.calories!==null&&activity.calories!==undefined?activity.calories+' kcal':null,activity.notes||null].filter(Boolean).join(' · '))+'</small>':'')+'</span><span>'+activity.duration+' min</span><button type="button" class="dotsBtn" aria-label="Ações de '+esc(activity.type)+' em '+esc(activity.date.split('-').reverse().join('/'))+'" onclick="openActivityActions('+activity.id+')">'+dotsIcon+'</button></div>').join('')
-    :all.length?'<div class="empty">Nenhuma atividade no período selecionado. Ajuste as datas ou exiba todo o período.</div>':'<div class="empty">Nenhuma atividade registrada ainda.</div>';
+    :list.length?'<div class="tableHead activityTableGrid" aria-hidden="true"><span>Data</span><span>Atividade</span><span>Duração</span><span></span></div>'+list.map(activity=>'<button type="button" class="tableRow activityTableGrid tableRowButton" aria-label="Detalhes de '+esc(activity.type)+' em '+esc(activity.date.split('-').reverse().join('/'))+'" onclick="openActivityActions('+activity.id+')"><span>'+esc(activity.date.split('-').reverse().join('/'))+'</span><span class="tableMain"><b>'+esc(activity.type)+'</b></span><span>'+activity.duration+' min</span><span class="tableChevron" aria-hidden="true">›</span></button>').join('')
+    :all.length?'<div class="empty">Nenhuma atividade no período selecionado. Ajuste as datas ou exiba desde o primeiro registro.</div>':'<div class="empty">Nenhuma atividade registrada ainda.</div>';
   box.scrollTop=0;
 }
 
 
 function openActivityActions(id){const activity=db.activities.find(item=>item.id===id);if(!activity)return;const details=[activity.distance!==null&&activity.distance!==undefined?activity.distance+' km':null,activity.calories!==null&&activity.calories!==undefined?activity.calories+' kcal':null,activity.notes||null].filter(Boolean);openActionSheet(activity.type+' · '+activity.date.split('-').reverse().join('/'),(details.length?'<p class="sheetText">'+esc(details.join(' · '))+'</p>':'<p class="sheetText muted">Sem detalhes opcionais.</p>')+sheetAction('Editar atividade','editActivity('+id+')')+'<div class="sheetDivider"></div>'+sheetAction('Excluir atividade','deleteActivity('+id+')',true))}
+
+function openActivityCatalogActions(id){
+  const item=db.activityCatalog.find(entry=>String(entry.id)===String(id));
+  if(!item)return;
+  openActionSheet(item.name,sheetAction('Editar atividade',"editActivityCatalogItem('"+id+"')")+'<div class="sheetDivider"></div>'+sheetAction('Excluir atividade',"deleteActivityCatalogItem('"+id+"')",true));
+}

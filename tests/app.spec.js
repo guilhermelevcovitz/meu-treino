@@ -376,7 +376,7 @@ test('carrega a tela inicial e navega entre as áreas principais', async ({ page
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await expect(page.getByRole('heading', { name: 'Exercícios' })).toBeVisible();
   await expect(page.locator('#routines')).toBeVisible();
-  await expect(page.locator('#activityHistoryFilters').getByRole('radio', { name: '30 dias' })).toBeVisible();
+  await expect(page.locator('#activityHistoryPeriodBtn')).toContainText('Últimos 30 dias');
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.getByRole('heading', { name: 'Peso' })).toBeVisible();
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
@@ -444,9 +444,14 @@ test('cria uma ficha e cadastra um exercício no catálogo', async ({ page }) =>
   await submitAppPrompt(page, 'Ficha Playwright');
   await expect(page.getByRole('heading', { name: 'Ficha Playwright' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Gerenciar catálogo' }).click();
+  await expect(page.getByRole('button', { name: 'Gerenciar catálogo' })).toHaveCount(0);
+  await page.locator('#tab-exercises').click();
+  await page.getByRole('button', { name: /Catálogo de exercícios/ }).click();
   await page.getByRole('button', { name: /Cadastrar exercício/ }).click();
+  await expect(page.locator('#appDialogConfirm')).toHaveText('Continuar');
   await submitAppPrompt(page, 'Exercício Playwright');
+  await expect(page.locator('#appDialogConfirm')).toHaveText('Salvar');
+  await submitAppPrompt(page, '');
   await expect(page.locator('#catalogList').getByText('Exercício Playwright')).toBeVisible();
 
   await page.getByRole('button', { name: /Exercícios/ }).first().click();
@@ -697,13 +702,14 @@ test('menu mostra três ações rápidas sem rolagem extra e abre os fluxos corr
 
   await page.locator('#tab-home').click();
   await page.locator('#quickActivityBtn').click();
-  await expect(page.locator('#page-exercises')).toBeVisible();
-  await expect(page.locator('#activityFormPanel')).toBeVisible();
+  await expect(page.locator('#quickActivityDialog')).toBeVisible();
+  await expect(page.locator('#page-home')).toBeVisible();
+  await page.locator('#quickActivityDialog').getByRole('button', { name: 'Voltar' }).click();
 
-  await page.locator('#tab-home').click();
   await page.locator('#quickWeightBtn').click();
-  await expect(page.locator('#page-weight')).toBeVisible();
-  await expect(page.locator('#weightValue')).toBeFocused();
+  await expect(page.locator('#quickWeightDialog')).toBeVisible();
+  await expect(page.locator('#page-home')).toBeVisible();
+  await expect(page.locator('#quickWeightValue')).toBeFocused();
 });
 
 test('menu adapta o gráfico ao espaço livre e mantém as três Quick Actions visíveis', async ({ page }) => {
@@ -850,12 +856,14 @@ test('excluir atividade do catálogo funciona com ID da interface e preserva reg
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
 
   const unusedRow = page.locator('#activityCatalogList [data-activity-catalog-id="7002"]');
-  await unusedRow.getByRole('button', { name: 'Excluir' }).click();
+  await unusedRow.getByRole('button', { name: /Ações da atividade/ }).click();
+  await page.locator('#actionSheet').getByRole('button', { name: 'Excluir atividade' }).click();
   await confirmAppDialog(page);
   await expect(page.locator('#activityCatalogList')).not.toContainText('Escalada indoor');
 
   const usedRow = page.locator('#activityCatalogList [data-activity-catalog-id="7001"]');
-  await usedRow.getByRole('button', { name: 'Excluir' }).click();
+  await usedRow.getByRole('button', { name: /Ações da atividade/ }).click();
+  await page.locator('#actionSheet').getByRole('button', { name: 'Excluir atividade' }).click();
   const usageAlert = page.locator('#appDialog');
   await expect(usageAlert).toBeVisible();
   await expect(usageAlert).toContainText('aparece em 1 registro');
@@ -878,15 +886,16 @@ test('renomear modalidade preserva histórico e não recria o nome antigo ao rec
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
-  const runningRow = page.locator('#activityCatalogList .item').filter({ hasText: 'Corrida' }).first();
-  await runningRow.getByRole('button', { name: 'Editar' }).click();
+  const runningRow = page.locator('#activityCatalogList .catalogRow').filter({ hasText: 'Corrida' }).first();
+  await runningRow.getByRole('button', { name: /Ações da atividade/ }).click();
+  await page.locator('#actionSheet').getByRole('button', { name: 'Editar atividade' }).click();
   await submitAppPrompt(page, 'Corrida leve');
   let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.activities[0]).toMatchObject({ type: 'Corrida leve', duration: 25, distance: 3, calories: 200, notes: 'Leve' });
   await page.reload();
   await page.getByRole('button', { name: /Exercícios/ }).click();
   await page.getByRole('button', { name: /Catálogo de atividades/ }).click();
-  const catalogNames = await page.locator('#activityCatalogList .item b').allTextContents();
+  const catalogNames = await page.locator('#activityCatalogList .catalogRow b').allTextContents();
   expect(catalogNames).toContain('Corrida leve');
   expect(catalogNames).not.toContain('Corrida');
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
@@ -1590,7 +1599,7 @@ test('permite excluir um registro antigo de peso e atualiza os dois gráficos', 
   await page.getByRole('button', { name: /Peso/ }).click();
   const row = page.locator('[data-weight-date="'+oldDate+'"]');
   await expect(row).toContainText('81,2 kg');
-  await row.getByRole('button', { name: /Ações do registro/ }).click();
+  await row.click();
   await page.locator('#actionSheet').getByRole('button', { name: 'Excluir registro' }).click();
   await expect(page.locator('.toastAction')).toHaveText('Desfazer');
   await expect(row).toHaveCount(0);
@@ -1737,7 +1746,9 @@ test('histórico de atividades limita a altura, inicia nos últimos 30 dias e pe
   expect(dimensions.height).toBeLessThanOrEqual(322);
   expect(dimensions.overflow).toBe('auto');
   expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.height);
-  await page.locator('#activityHistoryFilters').getByRole('radio', { name: 'Todo o período' }).click();
+  await page.locator('#activityHistoryPeriodBtn').click();
+  await page.locator('#activityHistoryPeriodMenu').getByRole('option', { name: /Desde o primeiro registro/ }).click();
+  await expect(page.locator('#activityHistoryPeriodSummary')).toHaveText('Desde o primeiro registro');
   await expect(page.locator('#activityCount')).toHaveText('46 atividades');
   await expect(history).toContainText('Caminhada antiga');
 });
@@ -1768,7 +1779,9 @@ test('histórico da ficha tem filtro por período e área de rolagem fixa', asyn
   expect(dimensions.height).toBeLessThanOrEqual(322);
   expect(dimensions.overflow).toBe('auto');
   expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.height);
-  await page.locator('#routineHistoryFilters').getByRole('radio', { name: 'Todo o período' }).click();
+  await page.locator('#routineHistoryPeriodBtn').click();
+  await page.locator('#routineHistoryPeriodMenu').getByRole('option', { name: /Desde o primeiro registro/ }).click();
+  await expect(page.locator('#routineHistoryPeriodSummary')).toHaveText('Desde o primeiro registro');
   await expect(page.locator('#routineSessionCount')).toHaveText('43 treinos');
 });
 
@@ -2037,7 +2050,7 @@ test('ações das fichas ficam recolhidas até tocar em Ações', async ({ page 
   const remove = sheet.getByRole('button', { name: 'Excluir ficha' });
   await expect(remove).toBeVisible();
   await expect(remove).toHaveCSS('color', 'rgb(192, 57, 43)');
-  await sheet.getByRole('button', { name: 'Cancelar' }).click();
+  await sheet.getByRole('button', { name: 'Voltar' }).click();
   await expect(sheet).toBeHidden();
 });
 
@@ -2372,4 +2385,239 @@ test('treino destaca o exercício focado, mostra progresso e menu vazio guia o p
   await cards.nth(1).locator('input[placeholder="kg"]').first().click();
   await expect(cards.nth(1)).toHaveCSS('border-color', 'rgb(40, 103, 232)');
   await expect(cards.nth(0)).not.toHaveCSS('border-color', 'rgb(40, 103, 232)');
+});
+
+test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário e gráfico', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => {
+    const today = localDate();
+    const yesterday = localDate(new Date(Date.now() - 86400000));
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [
+        { id: 6101, name: 'Ficha padrão', archived: false, exercises: [{ id: 6102, name: 'Supino' }] },
+        { id: 6103, name: 'Ficha arquivada', archived: true, exercises: [] }
+      ],
+      sessions: [], activities: [], activityCatalog: [{ id: 6104, name: 'Corrida' }],
+      exercises: [{ id: 6102, name: 'Supino', notes: '' }],
+      weights: { [yesterday]: 71, [today]: 71 }
+    }));
+  });
+  await page.reload();
+  await expect(page.locator('.sectionLink')).toContainText('Ver tudo');
+  await expect(page.locator('#dashboardWeightChart .chartXTick').first()).toBeAttached();
+  expect(await page.locator('#dashboardWeightChart .chartXTick.major').count()).toBeGreaterThan(0);
+  const yLabels = await page.locator('#dashboardWeightChart .weightYAxis text').allTextContents();
+  expect(yLabels.length).toBeGreaterThan(0);
+  expect(yLabels.every(label => /^\d+,\d$/.test(label))).toBeTruthy();
+
+  await page.getByRole('button', { name: 'Calendário completo' }).click();
+  const calendarLayout = await page.evaluate(() => {
+    const back = document.querySelector('#page-calendar .backBtn').getBoundingClientRect();
+    const title = document.querySelector('#page-calendar .pageTitle').getBoundingClientRect();
+    const cell = document.querySelector('#page-calendar .calendarMonth .dayCell').getBoundingClientRect();
+    return {
+      centerDiff: Math.abs((back.top + back.height / 2) - (title.top + title.height / 2)),
+      backRight: back.right,
+      titleLeft: title.left,
+      cellHeight: cell.height
+    };
+  });
+  expect(calendarLayout.centerDiff).toBeLessThanOrEqual(1);
+  expect(calendarLayout.titleLeft).toBeGreaterThanOrEqual(calendarLayout.backRight);
+  expect(calendarLayout.cellHeight).toBe(32);
+
+  await page.locator('#tab-exercises').click();
+  await expect(page.locator('#archivedRoutines .archivedRow')).toContainText('Ficha arquivada');
+  await page.locator('#archivedRoutines').getByRole('button', { name: /Ações da ficha arquivada/ }).click();
+  await expect(page.locator('#actionSheet').getByRole('button', { name: 'Restaurar ficha' })).toBeVisible();
+  await page.locator('#actionSheet').getByRole('button', { name: 'Voltar' }).click();
+
+  await page.locator('#routines [data-routine-id="6101"]').click();
+  const routineGap = await page.evaluate(() => {
+    const title = document.querySelector('#page-routine .pageTitleRow').getBoundingClientRect();
+    const start = document.querySelector('#routineStartBtn').getBoundingClientRect();
+    return start.top - title.bottom;
+  });
+  expect(Math.round(routineGap)).toBe(12);
+  await expect(page.getByRole('button', { name: 'Gerenciar catálogo' })).toHaveCount(0);
+
+  await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+  const workoutLayout = await page.evaluate(() => {
+    const panel = document.querySelector('.referenceModePanel').getBoundingClientRect();
+    const info = document.querySelector('.referenceModePanel .infoBtn svg').getBoundingClientRect();
+    const segmented = document.querySelector('.referenceModePanel .segmented').getBoundingClientRect();
+    const finish = [...document.querySelectorAll('#page-workout button')].filter(b => b.textContent.trim() === 'Finalizar treino').at(-1).getBoundingClientRect();
+    const cancel = document.querySelector('.workoutCancelEnd').getBoundingClientRect();
+    return { infoRightGap: panel.right - info.right, segmentedRightGap: panel.right - segmented.right, cancelBelowFinish: cancel.top > finish.bottom };
+  });
+  expect(Math.abs(workoutLayout.infoRightGap - workoutLayout.segmentedRightGap)).toBeLessThanOrEqual(2);
+  expect(workoutLayout.cancelBelowFinish).toBeTruthy();
+  await page.locator('#workoutExercises input[placeholder="kg"]').first().click();
+  const historyButtonStyle = await page.locator('.workoutExerciseHistoryButton').first().evaluate(el => {
+    const style = getComputedStyle(el);
+    return { borderWidth: style.borderTopWidth, background: style.backgroundColor };
+  });
+  expect(historyButtonStyle.borderWidth).toBe('1px');
+  expect(historyButtonStyle.background).not.toBe('rgba(0, 0, 0, 0)');
+
+  await page.locator('#tab-exercises').click();
+  await page.getByRole('button', { name: /Desempenho Geral/ }).click();
+  const metricColors = await page.evaluate(() => ({
+    title: getComputedStyle(document.querySelector('#page-analysis .pageTitle')).backgroundColor,
+    metric: getComputedStyle(document.querySelector('#analysisMetrics .metric')).backgroundColor
+  }));
+  expect(metricColors.metric).not.toBe(metricColors.title);
+});
+
+test('catálogos separam cadastrar de buscar, rolam no card e usam folha de ações', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => {
+    const exercises = Array.from({ length: 24 }, (_, index) => ({ id: 6200 + index, name: 'Exercício ' + String(index + 1).padStart(2, '0'), notes: '' }));
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [{ id: 6250, name: 'Ficha catálogo', archived: false, exercises: [{ id: 6200, name: 'Exercício 01' }] }],
+      sessions: [], activities: [], activityCatalog: [{ id: 6260, name: 'Corrida' }],
+      exercises, weights: {}
+    }));
+  });
+  await page.reload();
+  await page.locator('#tab-exercises').click();
+  await page.getByRole('button', { name: /Catálogo de exercícios/ }).click();
+  const catalogLayout = await page.evaluate(() => {
+    const create = [...document.querySelectorAll('#page-catalog button')].find(b => b.textContent.includes('Cadastrar exercício')).getBoundingClientRect();
+    const search = document.querySelector('#catalogSearch').getBoundingClientRect();
+    const list = document.querySelector('#catalogList');
+    return { createAboveSearch: create.bottom <= search.top, overflow: getComputedStyle(list).overflowY, scrollHeight: list.scrollHeight, clientHeight: list.clientHeight };
+  });
+  expect(catalogLayout.createAboveSearch).toBeTruthy();
+  expect(catalogLayout.overflow).toBe('auto');
+  expect(catalogLayout.scrollHeight).toBeGreaterThan(catalogLayout.clientHeight);
+  const searchTopBefore = await page.locator('#catalogSearch').evaluate(el => el.getBoundingClientRect().top);
+  await page.locator('#catalogList').evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const searchTopAfter = await page.locator('#catalogSearch').evaluate(el => el.getBoundingClientRect().top);
+  expect(Math.abs(searchTopAfter - searchTopBefore)).toBeLessThanOrEqual(1);
+  await page.locator('#catalogList').evaluate(el => { el.scrollTop = 0; });
+  await page.locator('#catalogList .catalogRow').first().getByRole('button', { name: /Ações do exercício/ }).click();
+  await expect(page.locator('#actionSheet').getByRole('button', { name: 'Editar exercício' })).toBeVisible();
+  await expect(page.locator('#actionSheet').getByRole('button', { name: 'Excluir exercício' })).toBeVisible();
+  await page.locator('#actionSheet').getByRole('button', { name: 'Voltar' }).click();
+
+  await page.locator('#tab-exercises').click();
+  await page.locator('#routines [data-routine-id="6250"]').click();
+  await page.locator('#routineExercises').getByRole('button', { name: /Remover Exercício 01/ }).click();
+  await expect(page.locator('#appDialog')).toContainText('Remover exercício da ficha?');
+  await confirmAppDialog(page);
+  await expect(page.locator('#routineExercises')).not.toContainText('Exercício 01');
+  await page.locator('.toastAction').click();
+  await expect(page.locator('#routineExercises')).toContainText('Exercício 01');
+});
+
+test('tabelas abrem detalhes na linha, mantêm cabeçalho fixo e folha arrasta para fechar', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => {
+    const dateAt = offset => localDate(new Date(Date.now() - offset * 86400000));
+    const activities = Array.from({ length: 18 }, (_, index) => ({
+      id: 6300 + index, type: 'Corrida ' + index, date: dateAt(index), duration: 30,
+      distance: index === 0 ? 5 : null, calories: index === 0 ? 300 : null, notes: index === 0 ? 'Leve' : ''
+    }));
+    const weights = {};
+    for (let index = 0; index < 18; index++) weights[dateAt(index)] = index === 0 ? 71 : 71 + index / 10;
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [{ id: 6350, name: 'Ficha folha', archived: false, exercises: [] }],
+      sessions: [], activities, activityCatalog: [{ id: 6360, name: 'Corrida' }],
+      exercises: [], weights
+    }));
+  });
+  await page.reload();
+  await page.locator('#tab-exercises').click();
+  const firstActivity = page.locator('#activityHistory .tableRowButton').first();
+  await expect(firstActivity).not.toContainText('5 km');
+  await expect(firstActivity).not.toContainText('300 kcal');
+  await firstActivity.click();
+  await expect(page.locator('#actionSheet')).toContainText('5 km · 300 kcal · Leve');
+  const handle = await page.locator('#actionSheet .sheetHandle').boundingBox();
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 110, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator('#actionSheet')).toBeHidden();
+
+  const activitySticky = await page.evaluate(() => {
+    const box = document.querySelector('#activityHistory');
+    box.scrollTop = box.scrollHeight;
+    const head = box.querySelector('.tableHead').getBoundingClientRect();
+    const rect = box.getBoundingClientRect();
+    return { diff: Math.abs(head.top - rect.top), position: getComputedStyle(box.querySelector('.tableHead')).position };
+  });
+  expect(activitySticky.position).toBe('sticky');
+  expect(activitySticky.diff).toBeLessThanOrEqual(2);
+
+  await page.locator('#activityHistoryPeriodBtn').click();
+  await page.locator('#activityHistoryPeriodMenu').getByRole('option', { name: /Escolher datas/ }).click();
+  await expect(page.locator('#activityHistoryFilters .historyDateFields')).toBeVisible();
+  const periodOrder = await page.evaluate(() => {
+    const button = document.querySelector('#activityHistoryPeriodBtn').getBoundingClientRect();
+    const fields = document.querySelector('#activityHistoryFilters .historyDateFields').getBoundingClientRect();
+    return fields.top > button.bottom;
+  });
+  expect(periodOrder).toBeTruthy();
+
+  await page.locator('#tab-weight').click();
+  await expect(page.locator('#weightList .tableRowButton').first()).toContainText('71,0 kg');
+  const weightSticky = await page.evaluate(() => {
+    const box = document.querySelector('#weightList');
+    box.scrollTop = box.scrollHeight;
+    const head = box.querySelector('.tableHead').getBoundingClientRect();
+    const rect = box.getBoundingClientRect();
+    return { diff: Math.abs(head.top - rect.top), position: getComputedStyle(box.querySelector('.tableHead')).position };
+  });
+  expect(weightSticky.position).toBe('sticky');
+  expect(weightSticky.diff).toBeLessThanOrEqual(2);
+});
+
+test('ações rápidas salvam por pop-up e editar treino só seleciona exercício cadastrado', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => {
+    const yesterday = new Date(Date.now() - 86400000).toISOString();
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines: [{ id: 6401, name: 'Ficha edição', archived: false, exercises: [{ id: 6402, name: 'Supino' }] }],
+      sessions: [{ id: 6403, routineId: 6401, routineName: 'Ficha edição', startedAt: yesterday, exercises: [{ exerciseId: 6402, name: 'Supino', sets: [{ weight: 20, reps: 10 }] }] }],
+      activities: [], activityCatalog: [{ id: 6404, name: 'Corrida' }],
+      exercises: [{ id: 6402, name: 'Supino', notes: '' }, { id: 6405, name: 'Remada', notes: '' }],
+      weights: {}
+    }));
+  });
+  await page.reload();
+  await page.locator('#quickActivityBtn').click();
+  await expect(page.locator('#quickActivityDialog')).toBeVisible();
+  await page.locator('#quickActivityDuration').fill('25');
+  await page.locator('#quickActivityDialog').getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.locator('#quickActivityDialog')).toBeHidden();
+
+  await page.locator('#quickWeightBtn').click();
+  const closeBox = await page.locator('#quickWeightDialog .pickerClose').boundingBox();
+  expect(Math.round(closeBox.width)).toBe(48);
+  expect(Math.round(closeBox.height)).toBe(48);
+  await page.locator('#quickWeightValue').fill('71');
+  await page.locator('#quickWeightDialog').getByRole('button', { name: 'Salvar peso' }).click();
+  await expect(page.locator('#quickWeightDialog')).toBeHidden();
+  let stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.activities).toHaveLength(1);
+  expect(stored.activities[0]).toMatchObject({ type: 'Corrida', duration: 25 });
+  expect(Object.values(stored.weights)).toContain(71);
+
+  await page.locator('#tab-exercises').click();
+  await page.locator('#routines [data-routine-id="6401"]').click();
+  await page.locator('#routineHistory').getByRole('button', { name: 'Detalhes' }).first().click();
+  await page.locator('#routineHistory').getByRole('button', { name: 'Editar' }).first().click();
+  await expect(page.locator('#editSessionExercises input[aria-label="Nome do exercício"]')).toHaveCount(0);
+  await page.locator('#editSessionExercises .pickerField').first().click();
+  await page.locator('.sheetItem', { hasText: 'Remada' }).click();
+  await expect(page.locator('#editSessionExercises')).toContainText('Remada');
+  await page.getByRole('button', { name: '+ Adicionar exercício' }).click();
+  await page.locator('.sheetItem', { hasText: 'Supino' }).click();
+  await expect(page.locator('#editSessionExercises .pickerField')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.sessions[0].exercises.map(exercise => exercise.name)).toEqual(['Remada', 'Supino']);
+  expect(stored.sessions[0].exercises.map(exercise => exercise.exerciseId)).toEqual([6405, 6402]);
 });
