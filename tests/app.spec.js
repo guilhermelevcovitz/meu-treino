@@ -1235,13 +1235,13 @@ test('aceita vírgula e ponto decimal em peso corporal e cargas, inclusive ao ed
   const createdSession = stored.sessions.find(session => session.id !== 3);
   expect(createdSession.date).toBe(createdSession.startedAt);
   expect(createdSession.exercises[0].sets.map(set => set.weight)).toEqual([22.5, 30.75]);
-  await page.locator('#routineHistory').getByRole('button', { name: 'Detalhes' }).first().click();
+  await page.locator('#routineHistory').getByRole('button', { name: /Detalhes do treino de/ }).first().click();
   await page.locator('#routineHistory').getByRole('button', { name: 'Editar' }).first().click();
   await page.getByLabel('Carga em kg').nth(0).fill('24,75');
   await page.getByRole('button', { name: 'Salvar alterações' }).first().click();
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.sessions.find(session => session.id !== 3).exercises[0].sets[0].weight).toBe(24.75);
-  await page.locator('#routineHistory').getByRole('button', { name: 'Detalhes' }).first().click();
+  await page.locator('#routineHistory').getByRole('button', { name: /Detalhes do treino de/ }).first().click();
   const [report] = await Promise.all([
     page.waitForEvent('popup'),
     page.locator('#routineHistory').getByRole('button', { name: 'Relatório' }).first().click()
@@ -2397,7 +2397,8 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
         { id: 6101, name: 'Ficha padrão', archived: false, exercises: [{ id: 6102, name: 'Supino' }] },
         { id: 6103, name: 'Ficha arquivada', archived: true, exercises: [] }
       ],
-      sessions: [], activities: [], activityCatalog: [{ id: 6104, name: 'Corrida' }],
+      sessions: [{ id: 6105, routineId: 6101, routineName: 'Ficha padrão', date: new Date().toISOString(), startedAt: new Date().toISOString(), exercises: [{ exerciseId: 6102, name: 'Supino', sets: [{ weight: 40, reps: 8 }] }] }],
+      activities: [], activityCatalog: [{ id: 6104, name: 'Corrida' }],
       exercises: [{ id: 6102, name: 'Supino', notes: '' }],
       weights: { [yesterday]: 71, [today]: 71 }
     }));
@@ -2406,6 +2407,8 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
   await expect(page.locator('.sectionLink')).toContainText('Ver tudo');
   await expect(page.locator('#dashboardWeightChart .chartXTick').first()).toBeAttached();
   expect(await page.locator('#dashboardWeightChart .chartXTick.major').count()).toBeGreaterThan(0);
+  const tickHeights = await page.evaluate(() => [...document.querySelectorAll('#dashboardWeightChart .chartXTick')].map(tick => Math.abs(Number(tick.getAttribute('y2')) - Number(tick.getAttribute('y1')))));
+  expect(Math.max(...tickHeights)).toBeLessThanOrEqual(4);
   const yLabels = await page.locator('#dashboardWeightChart .weightYAxis text').allTextContents();
   expect(yLabels.length).toBeGreaterThan(0);
   expect(yLabels.every(label => /^\d+,\d$/.test(label))).toBeTruthy();
@@ -2415,16 +2418,21 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
     const back = document.querySelector('#page-calendar .backBtn').getBoundingClientRect();
     const title = document.querySelector('#page-calendar .pageTitle').getBoundingClientRect();
     const cell = document.querySelector('#page-calendar .calendarMonth .dayCell').getBoundingClientRect();
+    const row = document.querySelector('#page-calendar .pageTitleRow').getBoundingClientRect();
     return {
       centerDiff: Math.abs((back.top + back.height / 2) - (title.top + title.height / 2)),
       backRight: back.right,
       titleLeft: title.left,
-      cellHeight: cell.height
+      cellHeight: cell.height,
+      backInsideCard: back.left >= row.left && back.right <= row.right && back.top >= row.top && back.bottom <= row.bottom,
+      titleInsideCard: title.left >= row.left && title.right <= row.right
     };
   });
   expect(calendarLayout.centerDiff).toBeLessThanOrEqual(1);
   expect(calendarLayout.titleLeft).toBeGreaterThanOrEqual(calendarLayout.backRight);
   expect(calendarLayout.cellHeight).toBe(32);
+  expect(calendarLayout.backInsideCard).toBeTruthy();
+  expect(calendarLayout.titleInsideCard).toBeTruthy();
 
   await page.locator('#tab-exercises').click();
   await expect(page.locator('#archivedRoutines .archivedRow')).toContainText('Ficha arquivada');
@@ -2440,6 +2448,16 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
   });
   expect(Math.round(routineGap)).toBe(12);
   await expect(page.getByRole('button', { name: 'Gerenciar catálogo' })).toHaveCount(0);
+  const renameBtn = page.locator('#page-routine .headerIconBtn');
+  await expect(renameBtn).toHaveAttribute('aria-label', 'Renomear ficha');
+  await expect(renameBtn.locator('svg')).toBeVisible();
+  await expect(page.locator('#page-routine .pageTitleRow')).not.toContainText('Renomear');
+  const historyRow = page.locator('#routineHistory .historyRowButton').first();
+  await expect(historyRow).toBeVisible();
+  const historyRowText = (await historyRow.textContent()).trim();
+  expect(historyRowText).toMatch(/^\d{2}\/\d{2}\/\d{4}›$/);
+  await historyRow.click();
+  await expect(page.locator('#routineHistory .historyStamp')).toContainText('·');
 
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
   const workoutLayout = await page.evaluate(() => {
@@ -2535,9 +2553,20 @@ test('tabelas abrem detalhes na linha, mantêm cabeçalho fixo e folha arrasta p
   await firstActivity.click();
   await expect(page.locator('#actionSheet')).toContainText('5 km · 300 kcal · Leve');
   const handle = await page.locator('#actionSheet .sheetHandle').boundingBox();
+  expect(handle.height).toBeGreaterThanOrEqual(24);
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
-  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 110, { steps: 8 });
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 40, { steps: 8 });
+  await page.waitForTimeout(80);
+  const midTransform = await page.locator('#actionSheet').evaluate(el => el.style.transform);
+  expect(midTransform).toContain('translateY(40px)');
+  await page.mouse.up();
+  await page.waitForTimeout(320);
+  await expect(page.locator('#actionSheet')).toBeVisible();
+  const sheetTitle = await page.locator('#actionSheetTitle').boundingBox();
+  await page.mouse.move(sheetTitle.x + 30, sheetTitle.y + sheetTitle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(sheetTitle.x + 30, sheetTitle.y + sheetTitle.height / 2 + 130, { steps: 10 });
   await page.mouse.up();
   await expect(page.locator('#actionSheet')).toBeHidden();
 
@@ -2607,7 +2636,7 @@ test('ações rápidas salvam por pop-up e editar treino só seleciona exercíci
 
   await page.locator('#tab-exercises').click();
   await page.locator('#routines [data-routine-id="6401"]').click();
-  await page.locator('#routineHistory').getByRole('button', { name: 'Detalhes' }).first().click();
+  await page.locator('#routineHistory').getByRole('button', { name: /Detalhes do treino de/ }).first().click();
   await page.locator('#routineHistory').getByRole('button', { name: 'Editar' }).first().click();
   await expect(page.locator('#editSessionExercises input[aria-label="Nome do exercício"]')).toHaveCount(0);
   await page.locator('#editSessionExercises .pickerField').first().click();
