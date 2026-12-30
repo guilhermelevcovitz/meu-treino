@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com https://vqeyhoectwpkycmnkxix.supabase.co wss://vqeyhoectwpkycmnkxix.supabase.co https://thigngjkmpyulfaujguk.supabase.co wss://thigngjkmpyulfaujguk.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=50" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=144"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=145"></head>
 <body class="auth-pending">
 <div id="bootScreen" class="bootScreen" role="status" aria-label="Carregando"><img class="bootLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="" width="88" height="88"></div>
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
@@ -20,35 +20,42 @@
     <img class="loginLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="Logo Meu Treino" width="88" height="88">
     <h2>Meu Treino</h2>
   </div>
-  <div class="panel loginPanel">
+  <div class="loginPanel">
     <div id="cloudLoginStatus" class="cloudAccountStatus hidden" role="status" aria-live="polite"></div>
     <div id="cloudSdkUnavailable" class="muted small hidden">O serviço de acesso não foi carregado. Confira sua conexão com a internet e recarregue o aplicativo.</div>
     <div id="cloudAuthForm" class="cloudAuthForm">
-      <label for="cloudEmail">E-mail</label>
-      <input id="cloudEmail" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com">
-      <label for="cloudPassword" class="top">Senha</label>
+      <label class="srOnly" for="cloudEmail">E-mail</label>
+      <input id="cloudEmail" type="email" inputmode="email" autocomplete="email" placeholder="E-mail">
+      <label class="srOnly" for="cloudPassword">Senha</label>
       <div class="cloudPasswordField">
-        <input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Sua senha">
+        <input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Senha">
         <button type="button" class="cloudPasswordToggle" id="cloudPasswordToggle" aria-label="Mostrar senha" aria-pressed="false" data-onclick="cloudTogglePassword('cloudPassword', this)">
           <svg class="passwordEyeShow" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
           <svg class="passwordEyeHide hidden" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>
         </button>
       </div>
       <div id="cloudPasswordConfirmField" class="hidden">
-        <label for="cloudPasswordConfirm" class="top">Confirme sua senha</label>
+        <label class="srOnly" for="cloudPasswordConfirm">Confirme sua senha</label>
         <div class="cloudPasswordField">
-          <input id="cloudPasswordConfirm" type="password" autocomplete="new-password" placeholder="Digite a senha novamente">
+          <input id="cloudPasswordConfirm" type="password" autocomplete="new-password" placeholder="Confirme sua senha">
           <button type="button" class="cloudPasswordToggle" id="cloudPasswordConfirmToggle" aria-label="Mostrar confirmação da senha" aria-pressed="false" data-onclick="cloudTogglePassword('cloudPasswordConfirm', this)">
             <svg class="passwordEyeShow" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
             <svg class="passwordEyeHide hidden" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>
           </button>
         </div>
       </div>
+      <label class="rememberRow" for="cloudRemember">
+        <span>Manter conectado</span>
+        <input type="checkbox" id="cloudRemember" class="rememberToggle" checked>
+        <span class="rememberSwitch" aria-hidden="true"></span>
+      </label>
       <div id="cloudCaptcha" class="cloudCaptcha top" aria-label="Verificação de segurança"></div>
       <div class="top cloudAuthButtons">
         <button type="button" class="authPrimary" id="cloudSignInBtn" data-onclick="cloudSignIn()">Entrar</button>
-        <button type="button" class="authLink" id="cloudSignUpBtn" data-onclick="cloudSignUp()">Primeiro acesso? Criar conta</button>
+        <div class="authDivider" aria-hidden="true"><span>ou</span></div>
+        <button type="button" class="googleBtn" id="cloudGoogleBtn" data-onclick="cloudSignInGoogle()"><svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>Continuar com Google</button>
         <button type="button" class="authLink" id="cloudResetPasswordBtn" data-onclick="cloudResetPassword()">Esqueci minha senha</button>
+        <button type="button" class="authLink" id="cloudSignUpBtn" data-onclick="cloudSignUp()">Primeiro acesso? Criar conta</button>
       </div>
     </div>
   </div>
@@ -136,7 +143,7 @@
   <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
   <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">Suporte</a>
 </div>
-<div class="muted small appVersion" id="appVersion">Versão 1.13.21</div>
+<div class="muted small appVersion" id="appVersion">Versão 1.13.22</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para atividades" data-onclick="showPage('activities')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Catálogo de atividades</h2></div>
@@ -315,7 +322,7 @@
 <script src="./assets/js/activities.js?v=41" defer></script>
 <script src="./assets/js/data-tools.js?v=37" defer></script>
 <script src="./assets/js/app.js?v=124" defer></script>
-<script src="./assets/js/cloud-sync.js?v=21" defer></script><div id="exercisePicker" class="sheetOverlay hidden" data-onclick="if(event.target===this)closeExercisePicker()">
+<script src="./assets/js/cloud-sync.js?v=22" defer></script><div id="exercisePicker" class="sheetOverlay hidden" data-onclick="if(event.target===this)closeExercisePicker()">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Selecionar exercício">
     <div class="sheetHandle"></div>
     <div class="row sheetHeader"><b class="grow">Selecionar exercício</b><button type="button" class="secondary sheetBackBtn" data-onclick="closeExercisePicker()">Voltar</button></div>
