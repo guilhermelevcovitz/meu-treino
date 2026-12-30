@@ -3028,21 +3028,20 @@ test('espaçamento genérico segue os parâmetros em todas as abas', async ({ pa
     db.weights = {'2026-12-20':71.5,'2026-12-29':70.7};
     renderRoutines(); renderWeight();
   });
-  // Regra combinada, igual para toda tela: gap entre blocos visíveis da
-  // seção é --space-block; nas telas que fecham a página, o bloco de
-  // fechamento termina --space-bottom acima da navegação. Nenhum assert
-  // específico por tela: os valores esperados são lidos dos parâmetros.
+  // Regra combinada, igual para toda tela: um único parâmetro de
+  // espaçamento, 12px entre blocos e 12px até a navegação nas telas que
+  // fecham a página. Valores fixos do combinado, nunca lidos do CSS que
+  // está sendo testado. Nenhum assert específico por tela.
   const closingPages = ['home','exercises','weight','catalog','activity-catalog'];
-  for (const height of [740, 804, 915, 'tardio']) {
+  for (const height of [740, 804, 852, 915, 'tardio']) {
     await page.setViewportSize({width: 412, height: (height === 'tardio' ? 804 : height)});
     if (height === 'tardio') await page.evaluate(() => { document.querySelector('header').style.paddingTop = '34px'; document.querySelector('.tabs').style.height = '104px'; });
     for (const pg of ['home','exercises','activities','weight','catalog','activity-catalog']) {
       await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
       await page.waitForTimeout(300);
       const m = await page.evaluate(() => {
-        const root = getComputedStyle(document.documentElement);
-        const spaceBlock = parseFloat(root.getPropertyValue('--space-block'));
-        const spaceBottom = parseFloat(root.getPropertyValue('--space-bottom'));
+        const spaceBlock = 12;
+        const spaceBottom = 12;
         const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
         const sec = document.querySelector('section:not(.hidden)');
         const kids = [...sec.children].filter(e => e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== 'none');
