@@ -72,10 +72,10 @@ for (const asset of [
   './assets/css/app.css?v=157',
   './assets/js/app.js?v=131',
   './assets/js/ui.js?v=38',
-  './assets/js/charts.js?v=122',
+  './assets/js/charts.js?v=121',
   './assets/js/activities.js?v=41',
   './assets/js/data-tools.js?v=37',
-  './assets/js/cloud-sync.js?v=28',
+  './assets/js/cloud-sync.js?v=27',
   './manifest.webmanifest?v=50',
   './assets/img/meu-treino-logo.svg?v=50'
 ]) {
