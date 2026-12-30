@@ -7,7 +7,9 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
     const text = message.text();
-    if (message.type() === 'error') {
+    // Único erro esperado: rede desligada no teste offline. Asset 404 e
+    // qualquer outro erro de recurso continuam reprovando.
+    if (message.type() === 'error' && !text.includes('ERR_INTERNET_DISCONNECTED')) {
       pageErrors.push(text);
     }
   });
