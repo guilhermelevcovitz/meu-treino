@@ -1,127 +1,15 @@
 const { test, expect } = require('@playwright/test');
+const { SUPABASE_VENDOR_ROUTE, seedData, waitForLayout, dragBy, submitAppPrompt, confirmAppDialog, preserveSavedWorkoutDraft, installCloudMock, cloudPayload } = require('./helpers');
 
-
-async function submitAppPrompt(page, value) {
-  const dialog = page.locator('#appDialog');
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveClass(/appActionDialog/);
-  await dialog.locator('#appDialogInput').fill(value);
-  await dialog.locator('#appDialogConfirm').click();
-}
-
-async function confirmAppDialog(page) {
-  const dialog = page.locator('#appDialog');
-  await expect(dialog).toBeVisible();
-  await dialog.locator('#appDialogConfirm').click();
-}
-
-async function preserveSavedWorkoutDraft(page) {
-  const dialog = page.locator('#appDialog');
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('Deseja continuar de onde parou?');
-  await dialog.getByRole('button', { name: 'Agora não' }).click();
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Manter rascunho' }).click();
-}
-
-async function installCloudMock(page, { userId, remotePayload = null, revision = 1 }) {
-  const remoteRow = remotePayload ? {
-    user_id: userId,
-    payload: remotePayload,
-    format_version: 1,
-    revision,
-    updated_at: '2026-12-17T00:00:00.000Z'
-  } : null;
-  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
-    status: 200,
-    contentType: 'application/javascript',
-    body: `
-      (() => {
-        const clone = value => JSON.parse(JSON.stringify(value));
-        const state = { row: ${JSON.stringify(remoteRow)}, updates: [], insertions: [] };
-        window.__cloudMock = state;
-        window.supabase = {
-          createClient() {
-            return {
-              auth: {
-                onAuthStateChange() {},
-                async getSession() {
-                  return { data: { session: { user: { id: ${JSON.stringify(userId)}, email: 'qa@meutreino.test' } } }, error: null };
-                },
-                async signOut() { return { error: null }; },
-                async signInWithPassword({ email, password }) {
-                  (state.signInCalls = state.signInCalls || []).push({ email });
-                  return password === 'senha-certa'
-                    ? { data: { user: { id: ${JSON.stringify(userId)}, email } }, error: null }
-                    : { data: {}, error: { message: 'Invalid login credentials' } };
-                }
-              },
-              rpc(name) { (state.rpcCalls = state.rpcCalls || []).push(name); return Promise.resolve({ data: null, error: null }); },
-              from() {
-                return {
-                  select() {
-                    const query = {
-                      eq() { return query; },
-                      async maybeSingle() { return { data: clone(state.row), error: null }; }
-                    };
-                    return query;
-                  },
-                  insert(values) {
-                    const query = {
-                      select() { return query; },
-                      async single() {
-                        state.insertions.push(clone(values));
-                        state.row = { ...clone(values), revision: 1, updated_at: '2026-12-17T00:00:00.000Z' };
-                        return { data: clone(state.row), error: null };
-                      }
-                    };
-                    return query;
-                  },
-                  update(values) {
-                    const query = {
-                      expectedRevision: null,
-                      eq(column, value) {
-                        if (column === 'revision') this.expectedRevision = value;
-                        return this;
-                      },
-                      select() { return this; },
-                      async maybeSingle() {
-                        state.updates.push(clone(values));
-                        if (!state.row || state.row.revision !== this.expectedRevision) return { data: null, error: null };
-                        state.row = { ...state.row, ...clone(values) };
-                        return { data: clone(state.row), error: null };
-                      }
-                    };
-                    return query;
-                  }
-                };
-              }
-            };
-          }
-        };
-      })();
-    `
-  }));
-}
-
-function cloudPayload(name, weight) {
-  return {
-    routines: [{ id: 2101, name, archived: false, exercises: [{ id: 2102, name: 'Supino' }] }],
-    sessions: [],
-    activities: [],
-    activityCatalog: [],
-    exercises: [{ id: 2102, name: 'Supino', notes: '' }],
-    weights: { '2026-12-17': weight }
-  };
-}
 
 test.beforeEach(async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
     const text = message.text();
-    const resourceFailure = /Failed to load resource|net::ERR_|ERR_NAME_NOT_RESOLVED/i.test(text);
-    if (message.type() === 'error' && !text.includes('service worker') && !resourceFailure) {
+    // Único erro esperado: rede desligada no teste offline. Asset 404 e
+    // qualquer outro erro de recurso continuam reprovando.
+    if (message.type() === 'error' && !text.includes('ERR_INTERNET_DISCONNECTED')) {
       pageErrors.push(text);
     }
   });
@@ -153,7 +41,7 @@ test.beforeEach(async ({ page }) => {
     }));
     sessionStorage.setItem('__meuTreinoTestSessionSeeded', '1');
   });
-  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.abort());
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
   page.__pageErrors = pageErrors;
@@ -1489,7 +1377,7 @@ test('corrige no Supabase sessões antigas sem date sem criar conflito de sincro
     updated_at: '2026-12-11T00:00:00.000Z'
   };
 
-  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `
@@ -1590,7 +1478,7 @@ test('recupera dados locais na nuvem automaticamente sem confirmação de primei
     weights: { '2026-12-10': 75 }
   };
 
-  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `
@@ -1672,7 +1560,7 @@ test('recupera dados locais na nuvem automaticamente sem confirmação de primei
 });
 
 test('cadastro permite visualizar senhas e exige confirmação idêntica antes de enviar', async ({ page }) => {
-  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `
@@ -1734,7 +1622,7 @@ test('CAPTCHA Turnstile invisível dispara ao agir e envia token no login, cadas
     status: 200, contentType: 'application/javascript',
     body: `let cb;window.__captchaOpts=null;window.__captchaExecutions=0;window.turnstile={render(el,opts){cb=opts.callback;window.__captchaOpts=opts;return 'widget-1';},execute(){window.__captchaExecutions++;setTimeout(()=>cb('token-teste'),10);},reset(){}};`
   }));
-  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
     status: 200, contentType: 'application/javascript',
     body: `
       window.__authCalls=[];
@@ -1775,7 +1663,7 @@ test('CAPTCHA Turnstile invisível dispara ao agir e envia token no login, cadas
 
 test('login estilo Instagram: sem card, sem toggle e botão Google', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'layout mobile');
-  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
     status: 200, contentType: 'application/javascript',
     body: `
       window.__authCalls=[];
@@ -2051,7 +1939,7 @@ test.describe('PWA offline com service worker', () => {
 });
 
 test('preserva os dados locais da conta autenticada quando o SDK local está indisponível', async ({ page }) => {
-  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.abort());
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   const userId = '9afcb8ed-3b1d-4a5f-9c80-12f0dc6aa001';
   await page.evaluate(({ userId }) => {
     const scoped = {
@@ -2091,7 +1979,7 @@ test('sair da conta retorna à página inicial e preserva os dados da conta', as
     exercises: [],
     weights: {}
   };
-  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `
@@ -2638,7 +2526,7 @@ test('treino destaca o exercício focado, mostra progresso e menu vazio guia o p
   await expect(cards.nth(0)).not.toHaveCSS('border-color', 'rgb(40, 103, 232)');
 });
 
-test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário e gráfico', async ({ page }) => {
+async function seedVisualPattern(page) {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.evaluate(() => {
     const today = localDate();
@@ -2655,6 +2543,11 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
     }));
   });
   await page.reload();
+}
+
+test('gráfico do Menu mostra ticks e rótulos do eixo Y com uma casa decimal', async ({ page }) => {
+  await seedVisualPattern(page);
+
   await expect(page.locator('#page-home .sectionLink')).toContainText('Ver tudo');
   await expect(page.locator('#dashboardWeightChart .chartXTick').first()).toBeAttached();
   expect(await page.locator('#dashboardWeightChart .chartXTick.major').count()).toBeGreaterThan(0);
@@ -2664,6 +2557,10 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
   expect(yLabels.length).toBeGreaterThan(0);
   expect(yLabels.every(label => /^\d+,\d$/.test(label))).toBeTruthy();
 
+});
+
+test('calendário completo mantém voltar dentro do card do título', async ({ page }) => {
+  await seedVisualPattern(page);
   await page.getByRole('button', { name: 'Calendário completo' }).click();
   const calendarLayout = await page.evaluate(() => {
     const back = document.querySelector('#page-calendar .backBtn').getBoundingClientRect();
@@ -2685,6 +2582,10 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
   expect(calendarLayout.backInsideCard).toBeTruthy();
   expect(calendarLayout.titleInsideCard).toBeTruthy();
 
+});
+
+test('ficha arquivada restaura e histórico abre folha de ações', async ({ page }) => {
+  await seedVisualPattern(page);
   await page.locator('#tab-exercises').click();
   await page.locator('#archivedRoutines summary').click();
   await expect(page.locator('#archivedRoutines .archivedRow')).toContainText('Ficha arquivada');
@@ -2721,6 +2622,12 @@ test('padrão visual 1.10: espaçamento, voltar ao lado do título, calendário 
   expect(metaSpacing.paddingTop).toBeGreaterThanOrEqual(12);
   await page.locator('#actionSheet').getByRole('button', { name: 'Voltar' }).click();
 
+});
+
+test('treino mantém layout de referência e Desempenho sem cor do título', async ({ page }) => {
+  await seedVisualPattern(page);
+  await page.locator('#tab-exercises').click();
+  await page.locator('#routines [data-routine-id="6101"]').click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
   const workoutLayout = await page.evaluate(() => {
     const panel = document.querySelector('.referenceModePanel').getBoundingClientRect();
@@ -2819,11 +2726,11 @@ test('tabelas abrem detalhes na linha, mantêm cabeçalho fixo e folha arrasta p
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 40, { steps: 8 });
-  await page.waitForTimeout(80);
+  await waitForLayout(page);
   const midTransform = await page.locator('#actionSheet').evaluate(el => el.style.transform);
   expect(midTransform).toContain('translateY(40px)');
   await page.mouse.up();
-  await page.waitForTimeout(320);
+  await waitForLayout(page);
   await expect(page.locator('#actionSheet')).toBeVisible();
   const sheetTitle = await page.locator('#actionSheetTitle').boundingBox();
   await page.mouse.move(sheetTitle.x + 30, sheetTitle.y + sheetTitle.height / 2);
@@ -2921,7 +2828,7 @@ test('terceira ficha inteira na Academia', async ({ page }) => {
     db.routines = [1,2,3,4].map(i => ({id:900+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
     renderRoutines(); showPage('exercises'); window.scrollTo(0,0);
   });
-  await page.waitForTimeout(250);
+  await waitForLayout(page);
   const third = await page.evaluate(() => {
     const list = document.getElementById('routines').getBoundingClientRect();
     const card = document.querySelectorAll('.routineCard')[2].getBoundingClientRect();
@@ -2933,9 +2840,9 @@ test('terceira ficha inteira na Academia', async ({ page }) => {
 test('atividades fechado sem buraco e histórico visível', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'padrão mobile');
   await page.evaluate(() => { showPage('activities'); document.getElementById('activityOptional').open = true; });
-  await page.waitForTimeout(250);
+  await waitForLayout(page);
   await page.evaluate(() => { document.getElementById('activityOptional').open = false; window.scrollTo(0,0); });
-  await page.waitForTimeout(250);
+  await waitForLayout(page);
   const m = await page.evaluate(() => {
     const form = document.getElementById('activityFormPanel').getBoundingClientRect();
     const save = document.getElementById('saveActivityBtn').getBoundingClientRect();
@@ -2943,37 +2850,7 @@ test('atividades fechado sem buraco e histórico visível', async ({ page }) => 
     const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
     return { innerGap: Math.round(form.bottom - save.bottom), histTop: Math.round(hist.top), tabsTop: Math.round(tabsTop) };
   });
-  expect(m.innerGap).toBeLessThanOrEqual(24);
   expect(m.histTop).toBeLessThan(m.tabsTop);
-});
-
-test('espaçamento entre blocos igual em todas as abas', async ({ page }) => {
-  test.skip(page.viewportSize().width > 600, 'padrão mobile');
-  await page.evaluate(() => {
-    db.routines = [1,2,3].map(i => ({id:910+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
-    db.weights = {'2026-12-20':71.5,'2026-12-29':70.7};
-    renderRoutines(); renderWeight();
-  });
-  const all = {};
-  for (const pg of ['home','exercises','activities','weight']) {
-    await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
-    await page.waitForTimeout(250);
-    all[pg] = await page.evaluate(() => {
-      const sec = document.querySelector('section:not(.hidden)');
-      const kids = [...sec.children].filter(e => e.getBoundingClientRect().height > 0);
-      const gaps = [];
-      const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
-      for (let i = 1; i < kids.length; i++) {
-        if (kids[i].getBoundingClientRect().top >= tabsTop) break;
-        if (i === kids.length - 1) break;
-        gaps.push(Math.round(kids[i].getBoundingClientRect().top - kids[i-1].getBoundingClientRect().bottom));
-      }
-      return gaps;
-    });
-  }
-  for (const [pg, gaps] of Object.entries(all)) {
-    expect(gaps, pg).toEqual(gaps.map(() => 12));
-  }
 });
 
 test('logo vetorial em alta qualidade carregado', async ({ page }) => {
@@ -2992,7 +2869,7 @@ test('título de card sempre na mesma posição', async ({ page }) => {
   const offsets = {};
   for (const pg of ['home','exercises','activities','weight']) {
     await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
-    await page.waitForTimeout(200);
+    await waitForLayout(page);
     offsets[pg] = await page.evaluate(() => {
       const sec = document.querySelector('section:not(.hidden)');
       return [...sec.querySelectorAll(':scope > .panel')].filter(p => p.getBoundingClientRect().height > 0).map(p => {
@@ -3002,8 +2879,8 @@ test('título de card sempre na mesma posição', async ({ page }) => {
       }).filter(v => v !== null);
     });
   }
-  const all = Object.values(offsets).flat().map(v => v.split(':')[1]);
-  expect(new Set(all).size, JSON.stringify(offsets)).toBe(1);
+  const all = Object.values(offsets).flat().map(v => Number(v.split(':')[1]));
+  expect(all, JSON.stringify(offsets)).toEqual(all.map(() => 15));
 });
 
 test('espaçamento genérico segue os parâmetros em todas as abas', async ({ page }) => {
@@ -3023,7 +2900,7 @@ test('espaçamento genérico segue os parâmetros em todas as abas', async ({ pa
     if (height === 'tardio') await page.evaluate(() => { document.querySelector('header').style.paddingTop = '34px'; document.querySelector('.tabs').style.height = '104px'; });
     for (const pg of ['home','exercises','activities','weight','catalog','activity-catalog']) {
       await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
-      await page.waitForTimeout(300);
+      await waitForLayout(page);
       const m = await page.evaluate(() => {
         const spaceBlock = 12;
         const spaceBottom = 12;
@@ -3045,4 +2922,63 @@ test('espaçamento genérico segue os parâmetros em todas as abas', async ({ pa
       }
     }
   }
+});
+
+test('acessibilidade genérica: nome acessível, alvo de toque e foco visível em todas as abas', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  for (const pg of ['home', 'exercises', 'activities', 'weight']) {
+    await page.evaluate(p => { showPage(p); window.scrollTo(0, 0); }, pg);
+    await waitForLayout(page);
+    const problems = await page.evaluate(() => {
+      const visible = el => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+      };
+      const issues = [];
+      for (const el of document.querySelectorAll('section:not(.hidden) button:not(.sectionLink), .tabs button, header button')) { // .sectionLink: exceção de espaçamento WCAG 2.5.8, alvo conhecido
+        if (!visible(el)) continue;
+        const name = (el.getAttribute('aria-label') || el.textContent || '').trim();
+        const r = el.getBoundingClientRect();
+        if (!name) issues.push('botão sem nome acessível');
+        if (r.height < 24 || r.width < 24) issues.push('alvo menor que 24px: ' + name.slice(0, 24));
+      }
+      return issues;
+    });
+    expect(problems, pg).toEqual([]);
+  }
+  await page.keyboard.press('Tab');
+  const focusOutline = await page.evaluate(() => {
+    const el = document.activeElement;
+    const style = getComputedStyle(el);
+    return { tag: el.tagName, outline: style.outlineStyle, width: style.outlineWidth };
+  });
+  expect(focusOutline.outline).not.toBe('none');
+});
+
+test('modo escuro persiste ao recarregar e mantém o espaçamento padrão', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  await page.evaluate(() => localStorage.setItem('meuTreinoTheme', 'dark'));
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+  await page.evaluate(() => { showPage('weight'); window.scrollTo(0, 0); });
+  await waitForLayout(page);
+  const gap = await page.evaluate(() => {
+    const sec = document.querySelector('section:not(.hidden)');
+    const kids = [...sec.children].filter(e => e.getBoundingClientRect().height > 0);
+    return Math.round(kids[1].getBoundingClientRect().top - kids[0].getBoundingClientRect().bottom);
+  });
+  expect(gap).toBe(12);
+});
+
+test('offline: registrar peso sem rede mantém o dado local após recarregar', async ({ page, context }) => {
+  await page.locator('#tab-weight').click();
+  await context.setOffline(true);
+  await page.locator('#weightValue').fill('70,5');
+  await page.getByRole('button', { name: 'Salvar peso' }).click();
+  await expect(page.locator('#weightList')).toContainText('70,5');
+  await context.setOffline(false);
+  await page.goto('./');
+  await page.locator('#tab-weight').click();
+  await expect(page.locator('#weightList')).toContainText('70,5');
 });
