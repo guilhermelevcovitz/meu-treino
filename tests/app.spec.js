@@ -1031,22 +1031,29 @@ test('histórico do exercício abre durante o treino e mostra data, ficha e sér
   const dialog = page.locator('#exerciseHistoryDialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('#exerciseHistoryTitle')).toHaveText('Histórico · Supino reto');
+  await expect(dialog).not.toContainText('Treinos anteriores, fichas e séries registradas.');
+  await expect(dialog.locator('.pickerClose')).toHaveCount(0);
   const records = dialog.locator('.exerciseHistorySession');
   await expect(records).toHaveCount(2);
   await expect(records.nth(0)).toContainText('11/12/2026');
-  await expect(records.nth(0)).toContainText('Ficha: Ficha B');
+  await expect(records.nth(0)).toContainText('Ficha B');
   await expect(records.nth(0)).toContainText('Série 1');
   await expect(records.nth(0)).toContainText('18 kg × 12 reps');
   await expect(records.nth(0)).toContainText('Série 3');
   await expect(records.nth(0)).toContainText('20 kg × 8 reps');
   await expect(records.nth(1)).toContainText('10/12/2026');
-  await expect(records.nth(1)).toContainText('Ficha: Ficha A');
+  await expect(records.nth(1)).toContainText('Ficha A');
   await expect(records.nth(1)).toContainText('25 kg × 8 reps');
 
   await expect(card.locator('input[placeholder="kg"]').first()).toHaveValue('32');
   await expect(card.locator('input[placeholder="reps"]').first()).toHaveValue('9');
   const draftAfter = await page.evaluate(() => localStorage.getItem('meuTreinoWorkoutDraftV1'));
   expect(draftAfter).toBe(draftBefore);
+  await expect(records.nth(0).locator('.exerciseHistoryRoutine')).toHaveText('Ficha B');
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await historyButton.click();
+  await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   const sessions = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')).sessions);
@@ -2691,6 +2698,12 @@ test('treino mantém layout de referência e Desempenho sem cor do título', asy
   });
   expect(Math.abs(workoutLayout.infoRightGap - workoutLayout.segmentedRightGap)).toBeLessThanOrEqual(2);
   expect(workoutLayout.cancelBelowFinish).toBeTruthy();
+  const recordRest = await page.locator('.workoutRecord').first().evaluate(el => {
+    const style = getComputedStyle(el);
+    return { background: style.backgroundColor, border: style.borderTopColor };
+  });
+  expect(recordRest.background).toBe('rgb(234, 240, 255)');
+  expect(recordRest.border).toBe('rgba(0, 0, 0, 0)');
   await page.locator('#workoutExercises input[placeholder="kg"]').first().click();
   const historyButtonStyle = await page.locator('.workoutExerciseHistoryButton').first().evaluate(el => {
     const style = getComputedStyle(el);

@@ -470,7 +470,7 @@ function openExerciseHistory(exerciseIndex){
       const reps=String(set.reps??0);
       return '<div class="exerciseHistorySet"><span>Série '+(index+1)+'</span><strong>'+esc(weight)+' kg × '+esc(reps)+' reps</strong></div>';
     }).join('');
-    return '<article class="exerciseHistorySession"><div class="exerciseHistorySessionHead"><strong class="exerciseHistoryDate">'+esc(date?stampLabel(date):'Data não informada')+'</strong><span class="exerciseHistoryRoutine">Ficha: '+esc(routineName)+'</span></div>'+sets+'</article>';
+    return '<article class="exerciseHistorySession"><div class="exerciseHistorySessionHead"><strong class="exerciseHistoryDate">'+esc(date?stampLabel(date):'Data não informada')+'</strong><span class="exerciseHistoryRoutine">'+esc(routineName)+'</span></div>'+sets+'</article>';
   }).join(''):'<div class="empty">Ainda não há histórico registrado para este exercício.</div>';
   dialog.showModal();
 }

@@ -314,9 +314,9 @@ label {
   gap:4px 8px;
   margin-top:var(--space-block);
   padding:7px 10px;
-  border:1px solid var(--line);
+  border:1px solid transparent;
   border-radius:10px;
-  background:var(--panel);
+  background:var(--soft);
   line-height:1.25;
 }
 .workoutRecordLabel {
@@ -1529,6 +1529,7 @@ button.workoutExerciseHistoryButton{width:44px;height:44px;min-height:44px;paddi
 
 .workoutExerciseCard{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
 .workoutExerciseCard:focus-within{background:var(--soft);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.workoutExerciseCard:focus-within .workoutRecord{background:var(--panel);border-color:var(--line)}
 .workoutProgress{flex:1;color:var(--muted);font-size:13px;font-weight:600}
 .activityOptional summary{display:flex;align-items:center;cursor:pointer;font-weight:650;color:var(--muted);list-style:none}
 .activityOptional summary::-webkit-details-marker{display:none}
