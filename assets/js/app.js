@@ -42,7 +42,7 @@ function showPage(p,fromPopState=false){
   const settingsButton=document.getElementById('settingsBtn');
   if(settingsButton){settingsButton.classList.toggle('hidden',p==='login');if(p==='settings')settingsButton.setAttribute('aria-current','page');else settingsButton.removeAttribute('aria-current')}
   document.getElementById('appNavigation')?.classList.toggle('hidden',p==='login');
-  document.querySelector('header')?.classList.toggle('hidden',p==='login');
+  document.querySelector('header')?.classList.toggle('hidden',p==='login');document.body.classList.toggle('login-active',p==='login');
   ['login','home','calendar','exercises','routine','workout','weight','analysis','edit-session','catalog','activity-catalog','activities','settings'].forEach(name=>{
     const section=document.getElementById('page-'+name);
     if(section)section.classList.toggle('hidden',name!==p);

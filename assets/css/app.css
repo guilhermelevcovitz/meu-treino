@@ -1256,43 +1256,53 @@ body.auth-pending .bootScreen{display:grid;place-items:center;position:fixed;ins
 body.auth-pending header,body.auth-pending main,body.auth-pending #appNavigation{visibility:hidden}
 .bootLogo{width:88px;height:88px;object-fit:contain}
 
-/* Entrada e autenticação */
+/* Entrada e autenticação: tela fixa, sem rolagem, conjunto centralizado */
+body.login-active{height:100dvh;padding-bottom:0;overflow:hidden}
+body.login-active main{height:100dvh;padding:0 13px}
 .loginPage {
   width:min(100%,480px);
-  margin:0 auto 24px;
-  padding-top:clamp(36px,9dvh,84px);
+  height:100%;
+  margin:0 auto;
+  padding:16px 0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:36px;
 }
 .loginIntro {
   display:grid;
   justify-items:center;
-  gap:10px;
-  margin:0 0 clamp(28px,5dvh,44px);
+  gap:8px;
+  margin:0 0 36px;
   text-align:center;
 }
 .loginLogo {
-  width:84px;
-  height:84px;
+  width:76px;
+  height:76px;
   object-fit:contain;
 }
 .loginIntro h2 {
   margin:0;
   color:var(--text);
-  font-size:29px;
+  font-size:28px;
   line-height:1.15;
   font-weight:850;
   letter-spacing:-.7px;
 }
-.loginIntro p {
-  margin:0;
-  color:var(--muted);
-  font-size:14px;
-}
 .loginPanel {
-  padding:20px;
+  padding:18px;
 }
-@media(max-width:380px) {
-  .loginPage{padding-top:28px}
-  .loginIntro{margin-bottom:24px}
+.loginPanel .cloudLoginStatus,.loginPanel #cloudLoginStatus{margin:0 0 var(--space-block)}
+.loginPanel .cloudAuthForm{gap:0}
+.loginPanel label{margin:0 0 5px}
+.loginPanel label.top{margin-top:var(--space-block)}
+.loginPanel .cloudCaptcha{margin-top:var(--space-block)}
+.loginPanel .cloudAuthButtons{margin-top:var(--space-block)}
+@media(max-height:760px){
+  .loginPage{gap:24px}
+  .loginLogo{width:64px;height:64px}
+  .loginIntro h2{font-size:25px}
+  .loginPanel{padding:16px}
 }
 
 /* Histórico do exercício acessível durante o treino */

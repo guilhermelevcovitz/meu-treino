@@ -293,7 +293,7 @@ test('primeira abertura sem sessão mostra página inicial de acesso em vez do a
 
 test('diálogos têm botões alinhados em metades iguais', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'layout mobile');
-  await page.evaluate(() => { window.__dialogResult = appConfirm('Sair da conta?', { confirmText: 'Sair', cancelText: 'Continuar conectado' }); });
+  await page.evaluate(() => { window.__dialogResult = appConfirm('Sair da conta?', { confirmText: 'Sair', cancelText: 'Cancelar' }); });
   const dialog = page.locator('#appDialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('#appDialogMessage')).toBeHidden();
@@ -310,6 +310,40 @@ test('diálogos têm botões alinhados em metades iguais', async ({ page }) => {
   expect(Math.abs(boxes.ch - boxes.oh)).toBeLessThanOrEqual(1);
   expect(boxes.topDiff).toBeLessThanOrEqual(1);
   await dialog.locator('#appDialogCancel').click();
+});
+
+test('login e cadastro cabem na tela sem rolagem em alturas diferentes', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'layout mobile');
+  await page.evaluate(() => { localStorage.removeItem('meu-treino-auth-v1'); });
+  for (const height of [740, 804, 915]) {
+    await page.setViewportSize({ width: 412, height });
+    await page.reload();
+    await expect(page.locator('#page-login')).toBeVisible();
+    await expect(page.locator('#page-login')).not.toContainText('Entre com sua conta usando seu e-mail e senha.');
+    const login = await page.evaluate(() => ({
+      scrollH: document.documentElement.scrollHeight,
+      innerH: window.innerHeight,
+      bodyOverflow: getComputedStyle(document.body).overflow,
+      panelBottom: document.querySelector('.loginPanel').getBoundingClientRect().bottom,
+      introBottom: document.querySelector('.loginIntro').getBoundingClientRect().bottom,
+      panelTop: document.querySelector('.loginPanel').getBoundingClientRect().top
+    }));
+    expect(login.scrollH).toBeLessThanOrEqual(login.innerH + 1);
+    expect(login.bodyOverflow).toBe('hidden');
+    expect(login.panelBottom).toBeLessThanOrEqual(height);
+    expect(login.panelTop - login.introBottom).toBeGreaterThanOrEqual(24);
+    await page.evaluate(() => { document.getElementById('cloudSignUpBtn').disabled = false; });
+    await page.locator('#cloudSignUpBtn').click();
+    await expect(page.locator('#cloudPasswordConfirm')).toBeVisible();
+    await expect(page.locator('#page-login')).not.toContainText('Preencha e confirme sua senha para criar a conta.');
+    const signup = await page.evaluate(() => ({
+      scrollH: document.documentElement.scrollHeight,
+      innerH: window.innerHeight,
+      panelBottom: document.querySelector('.loginPanel').getBoundingClientRect().bottom
+    }));
+    expect(signup.scrollH).toBeLessThanOrEqual(signup.innerH + 1);
+    expect(signup.panelBottom).toBeLessThanOrEqual(height);
+  }
 });
 
 test('abertura com sessão salva não pisca a tela de login', async ({ page }) => {
