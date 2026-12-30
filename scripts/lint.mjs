@@ -18,3 +18,9 @@ if (/\son(click|change|input|keydown|pointerdown)=/.test(html)) { console.error(
 const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
 const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
 if (dup.length) { console.error('index.html: ids duplicados: ' + [...new Set(dup)].join(', ')); process.exit(1); }
+// Espaçamento só pelos parâmetros únicos: nada de medida solta fechando
+// página (ex.: calc(100dvh - 179px)) nem respiro hardcoded no gráfico.
+const css = read2('assets/css/app.css', 'utf8');
+if (/calc\(100dvh\s*-\s*\d/.test(css)) { console.error('app.css: altura de página com medida solta; use --header-height/--tabs-height e os parâmetros de espaçamento'); process.exit(1); }
+const charts = read2('assets/js/charts.js', 'utf8');
+if (/\bgap-\d/.test(charts)) { console.error('charts.js: respiro hardcoded; use spaceBottom()'); process.exit(1); }

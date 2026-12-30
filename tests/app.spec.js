@@ -3041,9 +3041,10 @@ test('layout fecha em alturas diferentes de tela', async ({ page }) => {
         const chart = document.getElementById('dashboardWeightChart')?.getBoundingClientRect();
         let maxGap = 0;
         for (let i=1;i<kids.length;i++) maxGap = Math.max(maxGap, kids[i].getBoundingClientRect().top - kids[i-1].getBoundingClientRect().bottom);
-        return {gap: Math.round(tabsTop-last.bottom), chartH: chart ? Math.round(chart.height) : 0, maxGap: Math.round(maxGap)};
+        return {gap: Math.round(tabsTop-last.bottom), sectionGap: Math.round(tabsTop-sec.getBoundingClientRect().bottom), chartH: chart ? Math.round(chart.height) : 0, maxGap: Math.round(maxGap)};
       });
       if (pg === 'home') expect(m.gap, pg+' '+height).toBe(16);
+      if (pg === 'exercises') expect(m.sectionGap, 'academia respiro inferior '+height).toBe(16);
       if (pg === 'weight') {
         const w = await page.evaluate(() => {
           const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
@@ -3110,11 +3111,12 @@ test('peso recalcula gráfico quando a tela muda depois de assentar', async ({ p
 
   // Chegar à aba vindo de outra página rolada, em largura menor.
   await page.setViewportSize({width: 360, height: 740});
-  await page.evaluate(() => { showPage('home'); window.scrollTo(0, 300); });
+  await page.evaluate(() => { showPage('calendar'); window.scrollTo(0, 300); });
   await page.waitForTimeout(200);
   await page.evaluate(() => showPage('weight'));
   await page.waitForTimeout(300);
   m = await measure();
+  expect(m.scrollY, 'peso abre no topo vindo de página rolada').toBe(0);
   expect(m.gap, 'respiro chegando de página rolada').toBe(16);
   expect(m.listTop, 'lista sem espiar chegando de página rolada').toBeGreaterThanOrEqual(m.tabsTop);
 });
