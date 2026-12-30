@@ -721,7 +721,12 @@
         }
       });
       client.auth.onAuthStateChange(handleAuthEvent);
-      const { data, error } = await client.auth.getSession();
+      const sessionResult = await Promise.race([
+        client.auth.getSession(),
+        new Promise(resolve => setTimeout(() => resolve(null), 3000))
+      ]);
+      if (!sessionResult) throw new Error('Tempo esgotado ao confirmar a sessão.');
+      const { data, error } = sessionResult;
       if (error) throw error;
       if (data.session?.user) await activateUser(data.session.user);
       else {
