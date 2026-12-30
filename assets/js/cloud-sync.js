@@ -635,6 +635,13 @@
     if (!ok) return;
     const typed = await appPrompt('Confirme a exclusão', { label: 'Digite EXCLUIR para confirmar', confirmText: 'Excluir definitivamente' });
     if (typed !== 'EXCLUIR') { toast('Exclusão cancelada'); return; }
+    const password = await appPrompt('Confirme sua senha', { label: 'Senha atual', confirmText: 'Excluir definitivamente', tone: 'danger', inputType: 'password', autocomplete: 'current-password' });
+    if (!password) { toast('Exclusão cancelada'); return; }
+    const { error: authError } = await client.auth.signInWithPassword({ email: currentUser.email, password });
+    if (authError) {
+      await appAlert('Senha incorreta', 'A senha não confere. Nenhum dado foi apagado.');
+      return;
+    }
     const userId = currentUser.id;
     const { error } = await client.rpc('delete_own_account');
     if (error) {
