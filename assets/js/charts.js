@@ -62,6 +62,31 @@ function drawExerciseChart(){
 }
 
 
+function weightBottomGap(){
+  const value=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-bottom'));
+  return Number.isFinite(value)&&value>0?value:16;
+}
+function weightChartTargetHeight(box,currentH){
+  const panel=box.closest('.panel');
+  const tabs=document.querySelector('.tabs');
+  if(!panel||!tabs||panel.getBoundingClientRect().height===0)return null;
+  const panelBottomDoc=panel.getBoundingClientRect().bottom+window.scrollY;
+  const desiredBottomDoc=tabs.getBoundingClientRect().top-weightBottomGap();
+  return Math.max(120,Math.round((currentH+desiredBottomDoc-panelBottomDoc)*10)/10);
+}
+let weightChartSettleFrame=0;
+function scheduleWeightChartSettle(){
+  if(weightChartSettleFrame)return;
+  weightChartSettleFrame=requestAnimationFrame(()=>{
+    weightChartSettleFrame=0;
+    const page=document.getElementById('page-weight');
+    const box=document.getElementById('weightChart');
+    if(!page||page.classList.contains('hidden')||!box||window.innerWidth>600)return;
+    const currentH=box.getBoundingClientRect().height;
+    const target=weightChartTargetHeight(box,currentH);
+    if(target&&Math.abs(target-currentH)>0.5)drawChart('weightChart',target);
+  });
+}
 function drawChart(containerId='weightChart',forcedH){
   const box=document.getElementById(containerId);
   if(!box)return;
@@ -101,15 +126,16 @@ function drawChart(containerId='weightChart',forcedH){
   min=Math.max(0,min-padding);
   max+=padding;
   const widthAvailable=Math.max(200,(box.clientWidth||360)-42);
-  const viewportH=Math.max(window.innerHeight,window.visualViewport?window.visualViewport.height:0);
+  const viewportH=window.innerHeight;
   let weightH=230;
   if(containerId==='weightChart'&&window.innerWidth<=600){
-    // O gráfico da aba Peso cabe inteiro na tela, sem rolagem: a altura
-    // absorve o espaço livre até a navegação inferior (legenda incluída).
-    const tabs=document.querySelector('.tabs');
-    const tabsH=tabs?tabs.getBoundingClientRect().height:78;
-    const docTop=box.getBoundingClientRect().top+window.scrollY;
-    const panel=box.closest('.panel');const delta=panel?(viewportH-tabsH-16)-(panel.getBoundingClientRect().bottom+window.scrollY):0;const curH=box.getBoundingClientRect().height;weightH=Math.round(Math.max(120,curH>50?curH+delta:viewportH-tabsH-docTop-57));
+    // Altura calculada só do layout real desta tela, sem estimativa:
+    // o painel de Evolução termina exatamente --space-bottom acima do
+    // topo da navegação inferior. A navegação é fixa, então o topo dela
+    // em coordenadas da tela é também o alvo em coordenadas do documento
+    // com a página no início, esteja a rolagem onde estiver.
+    const target=weightChartTargetHeight(box,box.getBoundingClientRect().height);
+    if(target)weightH=target;
   }
   const H=forcedH||(containerId==='dashboardWeightChart'?(window.innerWidth<=600?Math.round(Math.max(52,Math.min(300,52+(viewportH-740)*.75))):148):weightH);
   const L=6,R=12,T=H<90?10:18,B=H<90?24:34;
@@ -137,18 +163,10 @@ function drawChart(containerId='weightChart',forcedH){
   const labels=labelIndexes.map(index=>{const anchor=index===0?'start':index===days.length-1?'end':'middle';const lx=index===0?x(index)-2:index===days.length-1?x(index)+2:x(index);return '<text x="'+lx+'" y="'+(H-4)+'" text-anchor="'+anchor+'" fill="var(--muted)" font-size="10" font-weight="600">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>'}).join('');
   box.innerHTML='<div class="weightChartLayout"><svg class="weightYAxis" width="42" height="'+H+'" viewBox="0 0 42 '+H+'" aria-hidden="true">'+yAxis+'</svg><div class="chartWrap weightPlotScroll"><svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+xAxisLine+xTicks+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg></div></div>';
   const plot=box.querySelector('.weightPlotScroll');if(plot)plot.scrollLeft=plot.scrollWidth;
-  // Ajuste fino da aba Peso: mede o painel já desenhado contra o topo real
-  // da navegação e redesenha uma vez para fechar no respiro padrão de 16px,
-  // mesmo quando fonte/safe-area do aparelho diferem da estimativa inicial.
-  if(containerId==='weightChart'&&window.innerWidth<=600&&!forcedH&&window.scrollY===0){
-    const tabs=document.querySelector('.tabs');
-    const panel=box.closest('.panel');
-    if(tabs&&panel){
-      const gap=tabs.getBoundingClientRect().top-panel.getBoundingClientRect().bottom;
-      const target=Math.round(Math.max(120,H+gap-16));
-      if(Math.abs(gap-16)>1&&target!==H)drawChart(containerId,target);
-    }
-  }
+  // Conferência pós-desenho da aba Peso: se algo assentou depois do cálculo
+  // (fonte, safe-area, barra do sistema, rolagem), o próximo frame mede de
+  // novo contra o topo real da navegação e corrige só se saiu do respiro.
+  if(containerId==='weightChart'&&window.innerWidth<=600)scheduleWeightChartSettle();
   // Ajuste fino: o gráfico absorve o espaço livre para as ações rápidas
   // terminarem perto da navegação, sem sobra grande nem rolagem.
   if(containerId==='dashboardWeightChart'&&window.innerWidth<=600&&!forcedH){
@@ -205,3 +223,28 @@ document.addEventListener('scroll',event=>{
   clearTimeout(el.__scrollbarTimer);
   el.__scrollbarTimer=setTimeout(()=>el.classList.remove('is-scrolling'),700);
 },true);
+
+/* A tela de cada aparelho manda: qualquer mudança tardia de altura útil,
+   cabeçalho, formulário ou navegação recalcula o gráfico do Peso a partir
+   do layout real, sem depender de navegar de novo para a aba. */
+function redrawVisibleWeightChart(){
+  const page=document.getElementById('page-weight');
+  if(page&&!page.classList.contains('hidden')&&window.innerWidth<=600)drawChart('weightChart');
+}
+window.addEventListener('resize',redrawVisibleWeightChart);
+window.addEventListener('orientationchange',()=>requestAnimationFrame(redrawVisibleWeightChart));
+window.visualViewport?.addEventListener('resize',scheduleWeightChartSettle);
+document.fonts?.ready.then(scheduleWeightChartSettle).catch(()=>{});
+document.fonts?.addEventListener?.('loadingdone',scheduleWeightChartSettle);
+if('ResizeObserver' in window){
+  const weightLayoutObserver=new ResizeObserver(scheduleWeightChartSettle);
+  [document.querySelector('header'),document.querySelector('.tabs'),
+   document.querySelector('#page-weight>h2'),
+   document.querySelector('#page-weight>.panel')]
+    .filter(Boolean).forEach(el=>{
+      // border-box: padding/safe-area tardios mudam a altura total sem
+      // mudar a caixa de conteúdo, e é a altura total que desloca o gráfico.
+      try{weightLayoutObserver.observe(el,{box:'border-box'})}
+      catch{weightLayoutObserver.observe(el)}
+    });
+}
