@@ -346,6 +346,30 @@ test('login e cadastro cabem na tela sem rolagem em alturas diferentes', async (
   }
 });
 
+test('primeiro acesso foca e-mail, orientação é neutra e esqueci senha é link discreto', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'layout mobile');
+  await page.evaluate(() => { localStorage.removeItem('meu-treino-auth-v1'); });
+  await page.reload();
+  await expect(page.locator('#page-login')).toBeVisible();
+  await page.evaluate(() => { ['cloudSignUpBtn','cloudResetPasswordBtn'].forEach(id => { document.getElementById(id).disabled = false; }); });
+  const resetBg = await page.locator('#cloudResetPasswordBtn').evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(['rgba(0, 0, 0, 0)', 'transparent']).toContain(resetBg);
+  await page.locator('#cloudResetPasswordBtn').click();
+  const status = page.locator('#cloudLoginStatus');
+  await expect(status).toContainText('Informe o e-mail da sua conta para receber o link.');
+  await expect(status).toHaveAttribute('data-state', 'info');
+  const colors = await status.evaluate(el => ({ color: getComputedStyle(el).color, border: getComputedStyle(el).borderColor, danger: getComputedStyle(document.documentElement).getPropertyValue('--danger').trim() }));
+  expect(colors.color).not.toBe('rgb(196, 38, 38)');
+  await page.evaluate(() => { document.getElementById('cloudSignUpBtn').disabled = false; });
+  await page.locator('#cloudSignUpBtn').click();
+  await expect(page.locator('#cloudPasswordConfirm')).toBeVisible();
+  await expect(page.locator('#cloudEmail')).toBeFocused();
+  await page.evaluate(() => { document.getElementById('cloudSignInBtn').disabled = false; });
+  await page.locator('#cloudSignInBtn').click();
+  await expect(page.locator('#cloudPasswordConfirm')).toBeHidden();
+  await expect(page.locator('#cloudEmail')).toBeFocused();
+});
+
 test('abertura com sessão salva não pisca a tela de login', async ({ page }) => {
   await page.route('**/assets/js/cloud-sync.js*', async route => {
     await new Promise(resolve => setTimeout(resolve, 1500));
