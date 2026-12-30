@@ -1,5 +1,6 @@
 // Helpers únicos da suíte: seed, mock do Supabase, diálogos, arraste e
 // espera por condição de layout. Nenhum teste copia setup nem dorme tempo fixo.
+const { expect } = require('@playwright/test');
 const SUPABASE_VENDOR_ROUTE = '**/assets/vendor/supabase-*.js';
 
 async function seedData(page, data) {
