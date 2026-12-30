@@ -108,3 +108,22 @@ A URL de redirecionamento usada pelo app é calculada a partir da página atual.
 - Configurações de Auth no painel (confirmação de e-mail, redirect URLs, rate limits, SMTP) não estão versionadas no repo; conferir no painel antes de abrir cadastro ao público, junto com CAPTCHA.
 - Pendente: aplicar `20261229190000_hardening.sql` no QAS, validar e só depois aplicar em produção.
 - Nunca testar exclusão de conta em produção; validação só com conta descartável no QAS.
+
+## Login com Google (código pronto, falta credencial)
+
+O app já tem o botão "Continuar com Google" (`signInWithOAuth`, provedor
+`google`), deep link Android `br.com.meutreino.app://auth-callback`
+(intent-filter no manifesto da branch Android, plugins `@capacitor/browser`
+e `@capacitor/app`, troca do código PKCE por sessão no retorno). Para ligar:
+
+1. Google Cloud Console → APIs e serviços → Credenciais → criar ID do
+   cliente OAuth do tipo "Aplicativo da Web". URIs de redirecionamento
+   autorizados: `https://vqeyhoectwpkycmnkxix.supabase.co/auth/v1/callback`
+   (produção) e `https://thigngjkmpyulfaujguk.supabase.co/auth/v1/callback`
+   (QAS). Configurar a tela de consentimento OAuth se ainda não existir.
+2. Supabase (produção e QAS) → Authentication → Providers → Google: ativar e
+   colar Client ID e Client Secret da credencial criada.
+3. Supabase → Authentication → URL Configuration → Redirect URLs: adicionar
+   `br.com.meutreino.app://auth-callback` nos dois projetos.
+4. Testar no site e no APK. Sem os passos 1–3 o botão retorna erro do
+   provedor; e-mail/senha continuam funcionando normalmente.

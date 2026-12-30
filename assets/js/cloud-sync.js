@@ -32,6 +32,25 @@
   const ACTIVITY_INTERVAL_MS = 6 * 60 * 60 * 1000;
   const SAFETY_BACKUP_PREFIX = 'meuTreinoCloudSafetyBackupV1:';
   const REDIRECT_URL = window.location.origin + window.location.pathname;
+  const REMEMBER_KEY = 'meuTreinoRememberSessionV1';
+  const NATIVE_REDIRECT_URL = 'br.com.meutreino.app://auth-callback';
+  const isNativeApp = () => Boolean(window.Capacitor?.isNativePlatform?.());
+  // "Manter conectado": ligado grava a sessão no aparelho; desligado, a
+  // sessão vive só na memória e some ao fechar o app.
+  const memoryAuthStorage = new Map();
+  const rememberSession = () => { try { return localStorage.getItem(REMEMBER_KEY) !== '0'; } catch { return true; } };
+  const authStorage = {
+    getItem: key => rememberSession() ? localStorage.getItem(key) : (memoryAuthStorage.get(key) ?? null),
+    setItem: (key, value) => { if (rememberSession()) safeSetItem(key, value); else memoryAuthStorage.set(key, value); },
+    removeItem: key => { memoryAuthStorage.delete(key); try { localStorage.removeItem(key); } catch {} }
+  };
+  function applyRememberChoice() {
+    const toggle = document.getElementById('cloudRemember');
+    const keep = toggle ? toggle.checked : true;
+    try { localStorage.setItem(REMEMBER_KEY, keep ? '1' : '0'); } catch {}
+    if (!keep) { try { localStorage.removeItem('meu-treino-auth-v1'); } catch {} }
+    return keep;
+  }
 
   let client = null;
   let currentUser = null;
@@ -122,6 +141,7 @@
   const emptyData = () => emptyTrainingData();
 
   function cachedSessionUserId() {
+    if (!rememberSession()) return null;
     try {
       return parseCachedSessionUserId(localStorage.getItem('meu-treino-auth-v1'));
     } catch {
@@ -186,6 +206,10 @@
       signUp.className = signUpMode ? 'authPrimary' : 'authLink';
     }
     if (reset) { reset.disabled = sdkUnavailable; reset.classList.toggle('hidden', signUpMode); }
+    const google = document.getElementById('cloudGoogleBtn');
+    if (google) google.disabled = sdkUnavailable;
+    const remember = document.getElementById('cloudRemember');
+    if (remember && document.activeElement !== remember) remember.checked = rememberSession();
     if (!currentUser) initCaptcha();
   }
 
@@ -559,6 +583,7 @@
     if (!email || !password || !confirmation) return setStatus('Informe e-mail e preencha os dois campos de senha.', 'info');
     if (password.length < 8) return setStatus('Use uma senha com pelo menos 8 caracteres.', 'info');
     if (password !== confirmation) return setStatus('As senhas não coincidem. Confira os dois campos.', 'info');
+    applyRememberChoice();
     toggleBusy(true);
     try {
       const token = await getCaptchaToken();
@@ -596,6 +621,7 @@
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
     if (!email || !password) return setStatus('Informe e-mail e senha.', 'info');
+    applyRememberChoice();
     toggleBusy(true);
     try {
       const token = await getCaptchaToken();
@@ -608,6 +634,50 @@
       toggleBusy(false);
       resetCaptcha();
     }
+  }
+
+  async function signInWithGoogle() {
+    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
+    applyRememberChoice();
+    toggleBusy(true);
+    try {
+      const native = isNativeApp();
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: native ? NATIVE_REDIRECT_URL : REDIRECT_URL,
+          skipBrowserRedirect: native
+        }
+      });
+      if (error) throw error;
+      if (native && data?.url) {
+        const browser = window.Capacitor?.Plugins?.Browser;
+        if (browser?.open) await browser.open({ url: data.url });
+        else window.location.href = data.url;
+      }
+    } catch (error) {
+      setStatus(friendlyError(error), 'warning');
+    } finally {
+      toggleBusy(false);
+    }
+  }
+
+  function initNativeAuthDeepLink() {
+    const app = window.Capacitor?.Plugins?.App;
+    if (!app?.addListener) return;
+    app.addListener('appUrlOpen', async ({ url }) => {
+      if (!url || !url.startsWith(NATIVE_REDIRECT_URL)) return;
+      try { await window.Capacitor?.Plugins?.Browser?.close(); } catch {}
+      try {
+        const code = new URL(url).searchParams.get('code');
+        if (!code || !client) return;
+        const { data, error } = await client.auth.exchangeCodeForSession(code);
+        if (error) throw error;
+        if (data?.user || data?.session?.user) await activateUser(data.user || data.session.user);
+      } catch (error) {
+        setStatus(friendlyError(error), 'warning');
+      }
+    });
   }
 
   async function resetPassword() {
@@ -647,7 +717,7 @@
   }
 
   function toggleBusy(busy) {
-    ['cloudSignInBtn', 'cloudSignUpBtn', 'cloudResetPasswordBtn'].forEach(id => {
+    ['cloudSignInBtn', 'cloudSignUpBtn', 'cloudResetPasswordBtn', 'cloudGoogleBtn'].forEach(id => {
       const button = document.getElementById(id);
       if (button) button.disabled = busy || !client;
     });
@@ -741,6 +811,7 @@
   }
 
   function cachedSessionUser() {
+    if (!rememberSession()) return null;
     const session = readJson('meu-treino-auth-v1');
     return session?.user?.id ? session.user : null;
   }
@@ -784,10 +855,12 @@
           autoRefreshToken: true,
           detectSessionInUrl: true,
           flowType: 'pkce',
-          storageKey: 'meu-treino-auth-v1'
+          storageKey: 'meu-treino-auth-v1',
+          storage: authStorage
         }
       });
       client.auth.onAuthStateChange(handleAuthEvent);
+      initNativeAuthDeepLink();
       const sessionResult = await Promise.race([
         client.auth.getSession(),
         new Promise(resolve => setTimeout(() => resolve(null), 3000))
@@ -823,6 +896,7 @@
     signOut,
     deleteAccount,
     resetPassword,
+    signInWithGoogle,
     resolveUseRemote,
     resolveUseLocal,
     retryConnection,
@@ -856,6 +930,7 @@
   window.cloudSignOut = signOut;
   window.cloudDeleteAccount = deleteAccount;
   window.cloudResetPassword = resetPassword;
+  window.cloudSignInGoogle = signInWithGoogle;
   window.cloudSyncNow = async () => {
     if (!currentUser) return setStatus('Entre na sua conta antes de sincronizar.', 'warning');
     if (!navigator.onLine) return setStatus('Sem conexão. Seus dados continuam salvos neste aparelho.', 'warning');
