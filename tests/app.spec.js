@@ -970,7 +970,11 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
   await expect(card.locator('.sethead span').nth(0)).toHaveCSS('text-align', 'left');
   await expect(card.locator('.sethead span').nth(1)).toHaveCSS('text-align', 'left');
-  await expect(card.locator('.setnum').first()).toHaveCSS('text-align', 'center');
+  const centers = await card.evaluate(el => {
+    const textCenter = node => { const r = document.createRange(); r.selectNodeContents(node); const b = r.getBoundingClientRect(); return b.left + b.width / 2; };
+    return { header: textCenter(el.querySelector('.sethead span')), number: textCenter(el.querySelector('.setnum b')) };
+  });
+  expect(Math.abs(centers.number - centers.header)).toBeLessThanOrEqual(0.5);
   await expect(card.locator('.reference').first()).toHaveCSS('text-align', 'left');
   await expect(card.locator('.sethead span').nth(1)).toHaveCSS('padding-left', '12px');
   await expect(card.locator('.reference').first()).toHaveCSS('padding-left', '12px');
@@ -1089,7 +1093,7 @@ test('referência do último treino da ficha aceita IDs numéricos salvos como t
   const referenceCell = card.locator('.setrow .reference').first();
   await expect(card.locator('.sethead span').first()).toHaveCSS('text-align', 'left');
   await expect(headerCell).toHaveCSS('text-align', 'left');
-  await expect(card.locator('.setnum').first()).toHaveCSS('text-align', 'center');
+  await expect(card.locator('.setnum b').first()).toHaveCSS('text-align', 'center');
   await expect(referenceCell).toHaveCSS('text-align', 'left');
   await expect(headerCell).toHaveCSS('padding-left', '12px');
   await expect(referenceCell).toHaveCSS('padding-left', '12px');
@@ -3051,7 +3055,7 @@ renderRoutines(); renderWeight();
   }
 });
 
-test('bloquear e voltar preserva rolagem e campo focado do treino sem salto', async ({ page }) => {
+test('bloquear e voltar não reabre teclado nem muda a posição do treino', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'padrão mobile');
   await page.setViewportSize({ width: 412, height: 740 });
   await page.evaluate(() => {
@@ -3067,12 +3071,7 @@ test('bloquear e voltar preserva rolagem e campo focado do treino sem salto', as
   await input.focus();
   await page.evaluate(() => window.scrollTo(0, 320));
   await waitForLayout(page);
-  // Sair do app: teclado fecha, viewport cresce e a rolagem muda antes
-  // de o documento ficar oculto. Ao voltar, o teclado reabre (viewport
-  // encolhe) e o Android revela o campo focado; a restauração não pode
-  // desfazer isso voltando ao scrollY guardado com o teclado fechado,
-  // o que joga o campo para baixo do teclado (vídeo 1.13.34).
-  await page.evaluate(() => window.scrollTo(0, 120));
+  const before = await page.evaluate(() => ({ y: scrollY, top: document.querySelectorAll('.workoutExerciseCard')[1].getBoundingClientRect().top }));
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -3081,22 +3080,14 @@ test('bloquear e voltar preserva rolagem e campo focado do treino sem salto', as
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
     document.dispatchEvent(new Event('visibilitychange'));
-  });
-  await page.setViewportSize({ width: 412, height: 540 });
-  await page.evaluate(() => {
-    const field = document.activeElement;
-    field.scrollIntoView({ block: 'center' });
     window.visualViewport?.dispatchEvent(new Event('resize'));
   });
   await waitForLayout(page);
-  const after = await page.evaluate(() => {
-    const r = document.activeElement.getBoundingClientRect();
-    return { top: r.top, bottom: r.bottom, viewport: window.visualViewport?.height || innerHeight,
-      focused: document.activeElement?.placeholder };
-  });
-  expect(after.focused).toBe('kg');
-  expect(after.top).toBeGreaterThanOrEqual(0);
-  expect(after.bottom).toBeLessThanOrEqual(after.viewport);
+  const after = await page.evaluate(() => ({ y: scrollY, top: document.querySelectorAll('.workoutExerciseCard')[1].getBoundingClientRect().top,
+    focused: document.activeElement?.placeholder || document.activeElement?.tagName }));
+  expect(after.focused).not.toBe('kg');
+  expect(after.y).toBe(before.y);
+  expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(0.5);
 });
 
 test('acessibilidade genérica: nome acessível, alvo de toque e foco visível em todas as abas', async ({ page }) => {

@@ -362,10 +362,25 @@ label {
   text-align:center;
 }
 
+/* O número centra no escrito "Série" do cabeçalho, não na coluna: a
+   largura vem do próprio escrito, na fonte do cabeçalho, então o centro
+   acompanha a fonte real do aparelho. */
 .setnum {
-  text-align:center;
+  display:grid;
+  justify-self:start;
   color:var(--muted);
   font-size:13px;
+}
+.setnum > * {
+  grid-area:1 / 1;
+}
+.setnum > span {
+  visibility:hidden;
+  font-size:11px;
+}
+.setnum > b {
+  font-weight:400;
+  text-align:center;
 }
 
 .reference {
