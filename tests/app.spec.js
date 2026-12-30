@@ -3047,6 +3047,42 @@ renderRoutines(); renderWeight();
   }
 });
 
+test('bloquear e voltar preserva rolagem e campo focado do treino sem salto', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  await page.setViewportSize({ width: 412, height: 740 });
+  await page.evaluate(() => {
+    db.routines = [{id:950,name:'Ficha foco',exercises:[1,2,3].map(i=>({id:i,name:'Exercício '+i,setCount:3}))}];
+    db.exercises = [1,2,3].map(i=>({id:i,name:'Exercício '+i,notes:''}));
+    currentRoutine = db.routines[0];
+    workout = {routineId:950,routineName:'Ficha foco',startedAt:new Date().toISOString(),
+      exercises:[1,2,3].map(i=>({exerciseId:i,name:'Exercício '+i,notes:'',sets:[{weight:'',reps:''},{weight:'',reps:''},{weight:'',reps:''}]}))};
+    renderWorkout(); showPage('workout');
+  });
+  await waitForLayout(page);
+  const input = page.locator('#workoutExercises input[placeholder="kg"]').nth(3);
+  await input.focus();
+  await page.evaluate(() => window.scrollTo(0, 320));
+  await waitForLayout(page);
+  const before = await page.evaluate(() => window.scrollY);
+  // Bloquear/sair: app oculta, teclado fecha (viewport cresce) e o
+  // navegador reposiciona a rolagem por conta própria.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.visualViewport?.dispatchEvent(new Event('resize'));
+  });
+  await waitForLayout(page);
+  const after = await page.evaluate(() => ({ y: window.scrollY, focused: document.activeElement?.placeholder }));
+  expect(Math.abs(after.y - before)).toBeLessThanOrEqual(2);
+  expect(after.focused).toBe('kg');
+});
+
 test('acessibilidade genérica: nome acessível, alvo de toque e foco visível em todas as abas', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'padrão mobile');
   for (const pg of ['home', 'exercises', 'activities', 'weight']) {
