@@ -1,14 +1,14 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v145-release';
+const CACHE = 'meu-treino-v146-release';
 const ASSETS = [
   './',
   './index.html',
-  './assets/css/app.css?v=150',
+  './assets/css/app.css?v=151',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg?v=50',
-  './assets/js/app.js?v=126',
+  './assets/js/app.js?v=127',
   './assets/js/ui.js?v=38',
-  './assets/js/charts.js?v=117',
+  './assets/js/charts.js?v=118',
   './assets/js/activities.js?v=41',
   './assets/js/data-tools.js?v=37',
   './assets/js/core.js?v=40',
