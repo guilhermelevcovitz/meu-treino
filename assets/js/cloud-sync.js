@@ -47,6 +47,64 @@
   let initializedUserId = null;
   let readyPromise = Promise.resolve();
   let signUpMode = false;
+  // Turnstile (CAPTCHA). A proteção ainda NÃO está ligada no Supabase:
+  // se o widget falhar (ex.: app Android em origem local, fora do hostname
+  // guilhermelevcovitz.github.io), seguimos sem token para não travar login
+  // legítimo. Antes de ligar no servidor, resolver o Android (hostname
+  // próprio ou widget adicional), senão o login no app será recusado.
+  const TURNSTILE_SITE_KEY = '0x4AAAAAAHJouMjDYuGQHx_B';
+  let captchaToken = null;
+  let captchaWidgetId = null;
+  let captchaWaiters = [];
+  let captchaLoading = false;
+
+  function setCaptchaToken(token) {
+    captchaToken = token || null;
+    const waiters = captchaWaiters;
+    captchaWaiters = [];
+    waiters.forEach(resolve => resolve(captchaToken));
+  }
+
+  function initCaptcha() {
+    const container = document.getElementById('cloudCaptcha');
+    if (!container || captchaWidgetId !== null) return;
+    const render = () => {
+      if (!window.turnstile || captchaWidgetId !== null) return;
+      try {
+        captchaWidgetId = window.turnstile.render(container, {
+          sitekey: TURNSTILE_SITE_KEY,
+          theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+          callback: token => setCaptchaToken(token),
+          'expired-callback': () => setCaptchaToken(null),
+          'error-callback': () => setCaptchaToken(null)
+        });
+      } catch { /* sem token: fluxo segue enquanto a proteção não está ligada */ }
+    };
+    if (window.turnstile) return render();
+    if (captchaLoading) return;
+    captchaLoading = true;
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.onload = render;
+    script.onerror = () => setCaptchaToken(null);
+    document.head.appendChild(script);
+  }
+
+  async function getCaptchaToken() {
+    initCaptcha();
+    if (captchaToken) return captchaToken;
+    // Espera curta pelo token; se não vier, segue sem ele (ver nota acima).
+    return Promise.race([
+      new Promise(resolve => captchaWaiters.push(resolve)),
+      new Promise(resolve => setTimeout(() => resolve(captchaToken), 4000))
+    ]);
+  }
+
+  function resetCaptcha() {
+    setCaptchaToken(null);
+    try { if (window.turnstile && captchaWidgetId !== null) window.turnstile.reset(captchaWidgetId); } catch {}
+  }
 
   const scopedDataKey = userId => DATA_KEY + ':' + userId;
   const scopedDraftKey = userId => DRAFT_KEY + ':' + userId;
@@ -126,6 +184,7 @@
       signUp.textContent = signUpMode ? 'Cadastrar' : 'Primeiro acesso';
     }
     if (reset) reset.disabled = sdkUnavailable;
+    if (!currentUser) initCaptcha();
   }
 
   function renderRestoredData() {
@@ -500,10 +559,11 @@
     if (password !== confirmation) return setStatus('As senhas não coincidem. Confira os dois campos.', 'warning');
     toggleBusy(true);
     try {
+      const token = await getCaptchaToken();
       const { data, error } = await client.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: REDIRECT_URL }
+        options: { emailRedirectTo: REDIRECT_URL, captchaToken: token || undefined }
       });
       if (error) throw error;
       if (data.session) {
@@ -517,6 +577,7 @@
       setStatus(friendlyError(error), 'warning');
     } finally {
       toggleBusy(false);
+      resetCaptcha();
     }
   }
 
@@ -534,13 +595,15 @@
     if (!email || !password) return setStatus('Informe e-mail e senha.', 'warning');
     toggleBusy(true);
     try {
-      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      const token = await getCaptchaToken();
+      const { data, error } = await client.auth.signInWithPassword({ email, password, options: { captchaToken: token || undefined } });
       if (error) throw error;
       await activateUser(data.user || data.session.user);
     } catch (error) {
       setStatus(friendlyError(error), 'warning');
     } finally {
       toggleBusy(false);
+      resetCaptcha();
     }
   }
 
@@ -550,13 +613,15 @@
     if (!email) return setStatus('Informe o e-mail da sua conta para receber o link.', 'warning');
     toggleBusy(true);
     try {
-      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT_URL });
+      const token = await getCaptchaToken();
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT_URL, captchaToken: token || undefined });
       if (error) throw error;
       setStatus('Enviamos um link para redefinir sua senha. Confira a caixa de entrada.', 'success');
     } catch (error) {
       setStatus(friendlyError(error), 'warning');
     } finally {
       toggleBusy(false);
+      resetCaptcha();
     }
   }
 

@@ -1648,6 +1648,41 @@ test('cadastro permite visualizar senhas e exige confirmação idêntica antes d
 });
 
 
+test('CAPTCHA Turnstile envia token no login, cadastro e recuperação', async ({ page }) => {
+  await page.route('**/turnstile/v0/api.js*', route => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `let cb;window.turnstile={render(el,opts){cb=opts.callback;el.textContent='Verificação';setTimeout(()=>cb('token-teste'),10);return 'widget-1';},reset(){setTimeout(()=>cb('token-teste'),10);}};`
+  }));
+  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `
+      window.__authCalls=[];
+      window.supabase={createClient(){return{auth:{
+        onAuthStateChange(){},
+        async getSession(){return{data:{session:null},error:null};},
+        async signInWithPassword(args){window.__authCalls.push(['signIn',args.options?.captchaToken]);return{data:{},error:{message:'Invalid login credentials'}};},
+        async signUp(args){window.__authCalls.push(['signUp',args.options?.captchaToken]);return{data:{session:null},error:null};},
+        async resetPasswordForEmail(email,opts){window.__authCalls.push(['reset',opts?.captchaToken]);return{error:null};}
+      }};}};
+    `
+  }));
+  await page.evaluate(() => { localStorage.removeItem('meu-treino-auth-v1'); localStorage.removeItem('meuTreinoCloudLastUserV1'); });
+  await page.reload();
+  await expect(page.locator('#page-login')).toBeVisible();
+  await expect(page.locator('#cloudCaptcha')).toContainText('Verificação');
+  const panel = page.locator('#page-login');
+  await panel.locator('#cloudEmail').fill('captcha@exemplo.com');
+  await panel.locator('#cloudPassword').fill('SenhaSegura123');
+  await panel.locator('#cloudSignInBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__authCalls)).toContainEqual(['signIn', 'token-teste']);
+  await panel.locator('#cloudResetPasswordBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__authCalls)).toContainEqual(['reset', 'token-teste']);
+  await panel.locator('#cloudSignUpBtn').click();
+  await panel.locator('#cloudPasswordConfirm').fill('SenhaSegura123');
+  await panel.locator('#cloudSignUpBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__authCalls)).toContainEqual(['signUp', 'token-teste']);
+});
+
 test('permite excluir um registro antigo de peso e atualiza os dois gráficos', async ({ page }) => {
   const day = new Date();
   day.setDate(day.getDate()-45);
