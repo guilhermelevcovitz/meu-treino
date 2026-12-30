@@ -3063,24 +3063,36 @@ test('bloquear e voltar preserva rolagem e campo focado do treino sem salto', as
   await input.focus();
   await page.evaluate(() => window.scrollTo(0, 320));
   await waitForLayout(page);
-  const before = await page.evaluate(() => window.scrollY);
-  // Bloquear/sair: app oculta, teclado fecha (viewport cresce) e o
-  // navegador reposiciona a rolagem por conta própria.
+  // Sair do app: teclado fecha, viewport cresce e a rolagem muda antes
+  // de o documento ficar oculto. Ao voltar, o teclado reabre (viewport
+  // encolhe) e o Android revela o campo focado; a restauração não pode
+  // desfazer isso voltando ao scrollY guardado com o teclado fechado,
+  // o que joga o campo para baixo do teclado (vídeo 1.13.34).
+  await page.evaluate(() => window.scrollTo(0, 120));
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await page.setViewportSize({ width: 412, height: 915 });
-  await page.evaluate(() => window.scrollTo(0, 0));
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
     document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.setViewportSize({ width: 412, height: 540 });
+  await page.evaluate(() => {
+    const field = document.activeElement;
+    field.scrollIntoView({ block: 'center' });
     window.visualViewport?.dispatchEvent(new Event('resize'));
   });
   await waitForLayout(page);
-  const after = await page.evaluate(() => ({ y: window.scrollY, focused: document.activeElement?.placeholder }));
-  expect(Math.abs(after.y - before)).toBeLessThanOrEqual(2);
+  const after = await page.evaluate(() => {
+    const r = document.activeElement.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, viewport: window.visualViewport?.height || innerHeight,
+      focused: document.activeElement?.placeholder };
+  });
   expect(after.focused).toBe('kg');
+  expect(after.top).toBeGreaterThanOrEqual(0);
+  expect(after.bottom).toBeLessThanOrEqual(after.viewport);
 });
 
 test('acessibilidade genérica: nome acessível, alvo de toque e foco visível em todas as abas', async ({ page }) => {
