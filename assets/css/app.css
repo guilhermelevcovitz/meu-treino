@@ -13,7 +13,10 @@
   --space-block:12px;
   --pad-card:14px;
   --gap-title:10px;
-  --space-bottom:16px;
+  /* Um único parâmetro de espaçamento: o respiro inferior deriva do
+     espaçamento entre blocos, para tela que fecha a página com outro
+     bloco logo abaixo não espiar nem exigir regra específica. */
+  --space-bottom:var(--space-block);
   --title-height:20px;
   /* Alturas reais do chrome, medidas em runtime (app.js) e usadas pelas
      telas que fecham a página; os valores aqui são só o ponto de partida. */
