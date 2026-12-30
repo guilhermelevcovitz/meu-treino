@@ -1093,7 +1093,7 @@ test('referência do último treino da ficha aceita IDs numéricos salvos como t
   const referenceCell = card.locator('.setrow .reference').first();
   await expect(card.locator('.sethead span').first()).toHaveCSS('text-align', 'left');
   await expect(headerCell).toHaveCSS('text-align', 'left');
-  await expect(card.locator('.setnum').first()).toHaveCSS('text-align', 'center');
+  await expect(card.locator('.setnum b').first()).toHaveCSS('text-align', 'center');
   await expect(referenceCell).toHaveCSS('text-align', 'left');
   await expect(headerCell).toHaveCSS('padding-left', '12px');
   await expect(referenceCell).toHaveCSS('padding-left', '12px');
