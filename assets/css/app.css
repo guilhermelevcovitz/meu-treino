@@ -1308,7 +1308,7 @@ body.login-active main{height:100dvh;padding:0 24px}
 .authDivider{order:1;display:flex;align-items:center;gap:14px;margin:var(--space-block) 0;color:var(--muted);font-size:13px;font-weight:700;text-transform:uppercase}
 .authDivider::before,.authDivider::after{content:"";flex:1;border-top:1px solid var(--line)}
 .googleBtn{order:2;width:100%;min-height:50px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;font-weight:700;box-shadow:none}
-.loginPanel .cloudLoginStatus,.loginPanel #cloudLoginStatus{margin:0 0 var(--space-block)}
+.loginPanel .cloudLoginStatus,.loginPanel #cloudLoginStatus{display:block;width:100%;box-sizing:border-box;margin:0 0 var(--space-block)}
 .loginPanel .cloudAuthForm{gap:0}
 .loginPanel label{margin:0 0 5px}
 .loginPanel label.top{margin-top:var(--space-block)}

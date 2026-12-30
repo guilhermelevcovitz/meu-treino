@@ -1661,6 +1661,58 @@ test('CAPTCHA Turnstile invisível dispara ao agir e envia token no login, cadas
   expect(await page.evaluate(() => window.__captchaExecutions)).toBe(3);
 });
 
+test('login mostra estado ocupado imediato, erro em largura total e cadastro existente sem enumerar', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'layout mobile');
+  await page.route('**/turnstile/v0/api.js*', route => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `let cb;window.turnstile={render(el,opts){cb=opts.callback;return 'widget-1';},execute(){setTimeout(()=>cb('token-teste'),250);},reset(){}};`
+  }));
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `
+      window.supabase={createClient(){return{auth:{
+        onAuthStateChange(){},
+        async getSession(){return{data:{session:null},error:null};},
+        async signInWithPassword(){return{data:{},error:{message:'Invalid login credentials'}};},
+        async signUp(){return{data:{session:null,user:{identities:[]}},error:null};}
+      }};}};
+    `
+  }));
+  await page.evaluate(() => { localStorage.removeItem('meu-treino-auth-v1'); localStorage.removeItem('meuTreinoCloudLastUserV1'); });
+  for (const height of [740, 804, 915]) {
+    await page.setViewportSize({ width: 412, height });
+    await page.reload();
+    const panel = page.locator('#page-login');
+    await panel.locator('#cloudEmail').fill('existente@exemplo.com');
+    await panel.locator('#cloudPassword').fill('SenhaErrada123');
+    await panel.locator('#cloudSignInBtn').click();
+    await expect(panel.locator('#cloudSignInBtn')).toHaveText('Entrando…');
+    await expect(panel.locator('#cloudSignInBtn')).toBeDisabled();
+    await expect(panel.locator('#cloudLoginStatus')).toContainText('E-mail ou senha incorretos.');
+    await expect(panel.locator('#cloudSignInBtn')).toHaveText('Entrar');
+    await expect(panel.locator('#cloudSignInBtn')).toBeEnabled();
+    const boxes = await panel.evaluate(el => {
+      const status = el.querySelector('#cloudLoginStatus').getBoundingClientRect();
+      const email = el.querySelector('#cloudEmail').getBoundingClientRect();
+      return { statusLeft: status.left, statusRight: status.right, emailLeft: email.left, emailRight: email.right,
+        scrollH: document.documentElement.scrollHeight, innerH: window.innerHeight,
+        panelBottom: el.querySelector('.loginPanel').getBoundingClientRect().bottom };
+    });
+    expect(Math.abs(boxes.statusLeft - boxes.emailLeft)).toBeLessThanOrEqual(1);
+    expect(Math.abs(boxes.statusRight - boxes.emailRight)).toBeLessThanOrEqual(1);
+    expect(boxes.scrollH).toBeLessThanOrEqual(boxes.innerH + 1);
+    expect(boxes.panelBottom).toBeLessThanOrEqual(height);
+  }
+  await page.locator('#cloudSignUpBtn').click();
+  await page.locator('#cloudPasswordConfirm').fill('SenhaErrada123');
+  await page.locator('#cloudSignUpBtn').click();
+  await expect(page.locator('#cloudSignUpBtn')).toHaveText('Cadastrando…');
+  await expect(page.locator('#cloudSignUpBtn')).toBeDisabled();
+  await expect(page.locator('#cloudLoginStatus')).toContainText('Se este e-mail já tiver uma conta, entre com sua senha ou use “Esqueci minha senha”.');
+  await expect(page.locator('#cloudLoginStatus')).not.toContainText('Conta criada');
+  await expect(page.locator('#cloudSignUpBtn')).toHaveText('Primeiro acesso? Criar conta');
+});
+
 test('login estilo Instagram: sem card, sem toggle e botão Google', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'layout mobile');
   await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
