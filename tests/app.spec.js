@@ -281,12 +281,35 @@ test('primeira abertura sem sessão mostra página inicial de acesso em vez do a
   await expect(page.locator('#page-login .loginLogo')).toBeVisible();
   await expect(page.locator('#cloudEmail')).toBeVisible();
   await expect(page.locator('#cloudPassword')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Primeiro acesso' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Primeiro acesso? Criar conta' })).toBeDisabled();
+  await expect(page.locator('header')).toBeHidden();
+  await expect(page.locator('#page-login')).not.toContainText('Entrar ou criar uma conta');
   await expect(page.locator('#page-home')).toBeHidden();
   await expect(page.locator('#appNavigation')).toBeHidden();
   await expect(page.locator('#settingsBtn')).toBeHidden();
   await expect(page.locator('#appDialog[open]')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('meuTreinoWorkoutDraftV1'))).not.toBeNull();
+});
+
+test('diálogos têm botões alinhados em metades iguais', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'layout mobile');
+  await page.evaluate(() => { window.__dialogResult = appConfirm('Sair da conta?', { confirmText: 'Sair', cancelText: 'Continuar conectado' }); });
+  const dialog = page.locator('#appDialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('#appDialogMessage')).toBeHidden();
+  const boxes = await dialog.evaluate(el => {
+    const d = el.getBoundingClientRect();
+    const c = el.querySelector('#appDialogCancel').getBoundingClientRect();
+    const ok = el.querySelector('#appDialogConfirm').getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(el).paddingLeft);
+    return { left: c.left - d.left, right: d.right - ok.right, pad, cw: c.width, ow: ok.width, ch: c.height, oh: ok.height, topDiff: Math.abs(c.top - ok.top) };
+  });
+  expect(Math.abs(boxes.left - boxes.pad)).toBeLessThanOrEqual(1);
+  expect(Math.abs(boxes.right - boxes.pad)).toBeLessThanOrEqual(1);
+  expect(Math.abs(boxes.cw - boxes.ow)).toBeLessThanOrEqual(1);
+  expect(Math.abs(boxes.ch - boxes.oh)).toBeLessThanOrEqual(1);
+  expect(boxes.topDiff).toBeLessThanOrEqual(1);
+  await dialog.locator('#appDialogCancel').click();
 });
 
 test('abertura com sessão salva não pisca a tela de login', async ({ page }) => {
