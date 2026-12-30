@@ -325,6 +325,7 @@ label {
   font-weight:600;
 }
 .workoutRecord strong {
+  margin-left:auto;
   font-size:14px;
   color:var(--text);
   font-weight:800;

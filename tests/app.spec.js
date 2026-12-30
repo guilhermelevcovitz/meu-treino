@@ -2708,13 +2708,15 @@ test('treino mantém layout de referência e Desempenho sem cor do título', asy
     const rs = getComputedStyle(record), hs = getComputedStyle(history);
     return { editInsideTitle: edit.top >= title.top && edit.bottom <= title.bottom,
       finishHeight: Math.round(finish.height), finishWidth: Math.round(finish.width), panelWidth: Math.round(panel.width),
-      recordBg: rs.backgroundColor, historyBg: hs.backgroundColor, recordBorder: rs.borderTopColor, historyBorder: hs.borderTopColor };
+      recordBg: rs.backgroundColor, historyBg: hs.backgroundColor, recordBorder: rs.borderTopColor, historyBorder: hs.borderTopColor,
+      recordValueRightGap: Math.round(record.getBoundingClientRect().right - record.querySelector('.workoutRecordDate').getBoundingClientRect().right) };
   });
   expect(optionB.editInsideTitle).toBeTruthy();
   expect(optionB.finishHeight).toBe(48);
   expect(optionB.finishWidth).toBe(optionB.panelWidth);
   expect(optionB.recordBg).toBe(optionB.historyBg);
   expect(optionB.recordBorder).toBe(optionB.historyBorder);
+  expect(optionB.recordValueRightGap).toBeLessThanOrEqual(12);
 
   await page.locator('#tab-exercises').click();
   await page.getByRole('button', { name: /Desempenho Geral/ }).click();
