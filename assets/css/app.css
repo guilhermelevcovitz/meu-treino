@@ -109,7 +109,7 @@ h3 {
 main {
   max-width:720px;
   margin:auto;
-  padding:var(--space-bottom) 13px;
+  padding:var(--space-bottom) 13px 0;
 }
 
 .muted {
@@ -1652,7 +1652,6 @@ button.dangerOutline:active{background:color-mix(in srgb,var(--danger) 10%,trans
 .quickFormActions button{min-height:48px}
 .editedSetRow{grid-template-columns:32px 1fr 1fr 48px;gap:8px;align-items:center}
 .formSelect{width:100%;min-height:48px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
-.workoutCancelEnd{margin-top:var(--space-3)}
 .sheetItem{min-height:52px}
 
 /* Título de página: voltar dentro do card do título, sempre.

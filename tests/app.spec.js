@@ -3003,9 +3003,42 @@ renderRoutines(); renderWeight();
         // (o seguinte, se existe, já nasce atrás dela e aparece ao rolar).
         const closing = [...kids].reverse().find(e => e.getBoundingClientRect().bottom <= tabsTop + 0.5);
         const sectionGap = Math.round(tabsTop - sec.getBoundingClientRect().bottom);
-        return {spaceBlock, spaceBottom, gaps, closingGap: closing ? Math.round(tabsTop - closing.getBoundingClientRect().bottom) : null, sectionGap};
+        // Enumeração automática: todo container visível da tela que empilha
+        // filhos com gap declarado (flex/grid em coluna) é medido irmão a
+        // irmão. Margem duplicada somando sobre o gap reprova aqui, sem
+        // listar bloco a bloco. Exceção só o gap do próprio padrão do
+        // container (escala documentada: 4/8/12/16), nunca soma escondida.
+        const stacked = [];
+        const parents = new Set([sec, ...sec.querySelectorAll('*')]);
+        for (const parent of parents) {
+          const cs = getComputedStyle(parent);
+          if (!['flex','grid'].includes(cs.display)) continue;
+          if (cs.display === 'flex' && !cs.flexDirection.startsWith('column')) continue;
+          const declared = parseFloat(cs.rowGap);
+          if (!(declared > 0)) continue;
+          const children = [...parent.children].filter(e => {
+            const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+            return r.height > 0 && r.width > 0 && s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed';
+          });
+          for (let i=1;i<children.length;i++) {
+            const prev = children[i-1].getBoundingClientRect(), next = children[i].getBoundingClientRect();
+            const overlapX = Math.min(prev.right, next.right) - Math.max(prev.left, next.left);
+            if (next.top < prev.bottom - 1 || overlapX <= 0) continue;
+            stacked.push({parent: (parent.id || parent.className || parent.tagName).toString().slice(0,40),
+              measured: Math.round(next.top - prev.bottom), declared: Math.round(declared)});
+          }
+        }
+        return {spaceBlock, spaceBottom, gaps, stacked, closingGap: closing ? Math.round(tabsTop - closing.getBoundingClientRect().bottom) : null, sectionGap};
       });
       for (const gap of m.gaps) expect(gap, pg+' gap entre blocos '+height).toBe(m.spaceBlock);
+      for (const s of m.stacked) expect(s.measured, pg+' '+s.parent+' gap empilhado '+height).toBe(s.declared);
+      if (pg === 'workout') {
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await waitForLayout(page);
+        const end = await page.evaluate(() => ({gap: document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.workoutCancelEnd').getBoundingClientRect().bottom,
+          scrollable: document.documentElement.scrollHeight > innerHeight + 1}));
+        if (end.scrollable) expect(Math.abs(end.gap - 12), 'workout respiro inferior no fim '+height+' medido '+end.gap).toBeLessThanOrEqual(0.6);
+      }
       if (closingPages.includes(pg)) {
         const bottom = pg === 'exercises' || pg === 'catalog' || pg === 'activity-catalog' ? m.sectionGap : m.closingGap;
         expect(bottom, pg+' respiro inferior '+height).toBe(m.spaceBottom);
