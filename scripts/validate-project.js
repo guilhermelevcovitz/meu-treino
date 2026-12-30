@@ -69,13 +69,13 @@ for (const asset of ['./index.html', './icon-192.png', './icon-512.png']) {
   if (!serviceWorker.includes(`'${asset}'`)) fail(`Arquivo não incluído no cache offline: ${asset}`);
 }
 for (const asset of [
-  './assets/css/app.css?v=146',
+  './assets/css/app.css?v=147',
   './assets/js/app.js?v=124',
   './assets/js/ui.js?v=38',
   './assets/js/charts.js?v=113',
   './assets/js/activities.js?v=41',
   './assets/js/data-tools.js?v=37',
-  './assets/js/cloud-sync.js?v=23',
+  './assets/js/cloud-sync.js?v=24',
   './manifest.webmanifest?v=50',
   './assets/img/meu-treino-logo.svg?v=50'
 ]) {
