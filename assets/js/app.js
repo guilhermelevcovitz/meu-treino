@@ -94,44 +94,18 @@ if('ResizeObserver' in window){
     try{chromeObserver.observe(el,{box:'border-box'})}catch{chromeObserver.observe(el)}
   });
 }
-/* Bloquear o celular ou sair e voltar com campo focado fecha e reabre o
-   teclado, mudando a altura útil. Restaurar o scrollY guardado ao ocultar
-   desfaz a revelação do campo que o Android faz ao reabrir o teclado e
-   joga o campo para baixo dele (vídeo 1.13.34). O padrão correto é só
-   garantir o campo focado visível na altura útil atual, com a menor
-   rolagem necessária, durante a janela de retorno; toque do usuário
-   cancela qualquer ajuste. */
-let returnField=null;
-let returnUntil=0;
-function revealReturnField(){
-  if(!returnField||Date.now()>returnUntil)return;
-  const field=returnField;
-  if(!field.isConnected)return;
-  if(document.activeElement!==field)field.focus({preventScroll:true});
-  const viewport=window.visualViewport;
-  const viewTop=viewport?viewport.offsetTop:0;
-  const viewBottom=viewTop+(viewport?viewport.height:window.innerHeight);
-  const rect=field.getBoundingClientRect();
-  const margin=12;
-  if(rect.bottom>viewBottom-margin)window.scrollBy({top:rect.bottom-(viewBottom-margin),behavior:'instant'});
-  else if(rect.top<viewTop+margin)window.scrollBy({top:rect.top-(viewTop+margin),behavior:'instant'});
-}
-function armReturnReveal(){
-  if(!returnField)return;
-  returnUntil=Date.now()+3000;
-  requestAnimationFrame(revealReturnField);
+/* Bloquear o celular ou sair e voltar com campo focado faz o Android
+   reabrir o teclado e revelar o campo, mudando a posição do card.
+   Tirar o foco ao ocultar impede a reabertura automática: ao voltar,
+   a tela está exatamente onde estava, sem teclado e sem salto. */
+function blurWorkoutFieldOnHide(){
+  const field=document.activeElement;
+  if(field&&field.matches?.('#page-workout input'))field.blur();
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden'){
-    const field=document.activeElement;
-    returnField=field&&field.matches?.('#page-workout input')?field:null;
-  }else armReturnReveal();
+  if(document.visibilityState==='hidden')blurWorkoutFieldOnHide();
 });
-window.visualViewport?.addEventListener('resize',revealReturnField);
-window.addEventListener('resize',revealReturnField);
-window.addEventListener('pageshow',armReturnReveal);
-['pointerdown','touchstart','wheel'].forEach(type=>
-  window.addEventListener(type,()=>{returnUntil=0},{passive:true}));
+window.addEventListener('pagehide',blurWorkoutFieldOnHide);
 history.replaceState({meuTreinoPage:'login'},'',location.href);
 window.addEventListener('popstate',event=>{
   const picker=document.getElementById('exercisePicker');
@@ -808,7 +782,7 @@ function renderWorkout(){
         const prior=previousSets[j];
         const priorDisplay=prior?`<strong>${esc(formatDecimalInput(prior.weight)||'—')} kg</strong>${esc(prior.reps??'—')} reps`:'—';
         return `<div class="setrow">
-          <span class="setnum">${j+1}</span>
+          <span class="setnum"><span aria-hidden="true">Série</span><b>${j+1}</b></span>
           <div class="reference">${priorDisplay}</div>
           <input type="text" inputmode="decimal" autocomplete="off" placeholder="kg" value="${esc(set.weight)}" data-oninput="workout.exercises[${i}].sets[${j}].weight=this.value;persistWorkoutDraft();updateWorkoutProgress();updateExerciseDone(this)">
           <input type="number" min="0" step="1" placeholder="reps" value="${esc(set.reps)}" data-oninput="workout.exercises[${i}].sets[${j}].reps=this.value;persistWorkoutDraft();updateWorkoutProgress();updateExerciseDone(this)">
@@ -846,7 +820,7 @@ function saveWorkout(){
 let editingSession=null;
 /* Edição e relatórios de sessões */
 function editSession(id){let s=db.sessions.find(x=>x.id===id);if(!s)return;editingSession=JSON.parse(JSON.stringify(s));let d=new Date(s.startedAt);document.getElementById('editSessionDate').value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);renderEditedSession();showPage('edit-session')}
-function renderEditedSession(){let el=document.getElementById('editSessionExercises');if(!editingSession)return;el.innerHTML=editingSession.exercises.map((e,i)=>`<div class="panel"><div class="row"><button type="button" class="pickerField grow" aria-label="Exercício selecionado: ${esc(e.name)}. Toque para trocar por outro do catálogo" data-onclick="openExercisePicker({mode:'edit-replace',index:${i}})"><span>${esc(e.name)}</span><span aria-hidden="true">▾</span></button><button type="button" class="dangerOutline" data-onclick="removeEditedExercise(${i})">Remover</button></div>${(e.sets||[]).map((z,j)=>`<div class="setrow editedSetRow"><span class="setnum">${j+1}</span><input type="text" inputmode="decimal" autocomplete="off" aria-label="Carga em kg" placeholder="kg" value="${esc(z.weight??'')}" data-onchange="editingSession.exercises[${i}].sets[${j}].weight=this.value"><input type="number" min="0" step="1" aria-label="Repetições" placeholder="reps" value="${esc(z.reps??'')}" data-onchange="editingSession.exercises[${i}].sets[${j}].reps=this.value"><button type="button" class="removeBtn" aria-label="Remover série ${j+1}" data-onclick="removeEditedSet(${i},${j})">×</button></div>`).join('')}<button class="secondary full top" data-onclick="addEditedSet(${i})">+ Adicionar série</button></div>`).join('')}
+function renderEditedSession(){let el=document.getElementById('editSessionExercises');if(!editingSession)return;el.innerHTML=editingSession.exercises.map((e,i)=>`<div class="panel"><div class="row"><button type="button" class="pickerField grow" aria-label="Exercício selecionado: ${esc(e.name)}. Toque para trocar por outro do catálogo" data-onclick="openExercisePicker({mode:'edit-replace',index:${i}})"><span>${esc(e.name)}</span><span aria-hidden="true">▾</span></button><button type="button" class="dangerOutline" data-onclick="removeEditedExercise(${i})">Remover</button></div>${(e.sets||[]).map((z,j)=>`<div class="setrow editedSetRow"><span class="setnum"><span aria-hidden="true">Série</span><b>${j+1}</b></span><input type="text" inputmode="decimal" autocomplete="off" aria-label="Carga em kg" placeholder="kg" value="${esc(z.weight??'')}" data-onchange="editingSession.exercises[${i}].sets[${j}].weight=this.value"><input type="number" min="0" step="1" aria-label="Repetições" placeholder="reps" value="${esc(z.reps??'')}" data-onchange="editingSession.exercises[${i}].sets[${j}].reps=this.value"><button type="button" class="removeBtn" aria-label="Remover série ${j+1}" data-onclick="removeEditedSet(${i},${j})">×</button></div>`).join('')}<button class="secondary full top" data-onclick="addEditedSet(${i})">+ Adicionar série</button></div>`).join('')}
 function addEditedSet(i){editingSession.exercises[i].sets=editingSession.exercises[i].sets||[];editingSession.exercises[i].sets.push({weight:'',reps:''});renderEditedSession()}
 function removeEditedSet(i,j){editingSession.exercises[i].sets.splice(j,1);renderEditedSession()}
 async function removeEditedExercise(i){if(!await appConfirm('Remover exercício deste treino?',{confirmText:'Remover',tone:'danger'}))return;editingSession.exercises.splice(i,1);renderEditedSession()}
