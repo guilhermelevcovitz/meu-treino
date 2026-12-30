@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com https://vqeyhoectwpkycmnkxix.supabase.co wss://vqeyhoectwpkycmnkxix.supabase.co https://thigngjkmpyulfaujguk.supabase.co wss://thigngjkmpyulfaujguk.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=50" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=141"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=142"></head>
 <body class="auth-pending">
 <div id="bootScreen" class="bootScreen" role="status" aria-label="Carregando"><img class="bootLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="" width="88" height="88"></div>
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
@@ -21,10 +21,9 @@
     <h2>Meu Treino</h2>
   </div>
   <div class="panel loginPanel">
-    <b>Entrar ou criar uma conta</b>
     <div id="cloudLoginStatus" class="cloudAccountStatus top hidden" role="status" aria-live="polite"></div>
     <div id="cloudSdkUnavailable" class="muted small top hidden">O serviço de acesso não foi carregado. Confira sua conexão com a internet e recarregue o aplicativo.</div>
-    <div id="cloudAuthForm" class="cloudAuthForm top">
+    <div id="cloudAuthForm" class="cloudAuthForm">
       <label for="cloudEmail">E-mail</label>
       <input id="cloudEmail" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com">
       <label for="cloudPassword" class="top">Senha</label>
@@ -46,11 +45,11 @@
         </div>
       </div>
       <div id="cloudCaptcha" class="cloudCaptcha top" aria-label="Verificação de segurança"></div>
-      <div class="row top cloudAuthButtons">
-        <button type="button" class="grow" id="cloudSignInBtn" data-onclick="cloudSignIn()">Entrar</button>
-        <button type="button" class="secondary grow" id="cloudSignUpBtn" data-onclick="cloudSignUp()">Primeiro acesso</button>
+      <div class="top cloudAuthButtons">
+        <button type="button" class="authPrimary" id="cloudSignInBtn" data-onclick="cloudSignIn()">Entrar</button>
+        <button type="button" class="authLink" id="cloudSignUpBtn" data-onclick="cloudSignUp()">Primeiro acesso? Criar conta</button>
+        <button type="button" class="authLink" id="cloudResetPasswordBtn" data-onclick="cloudResetPassword()">Esqueci minha senha</button>
       </div>
-      <button type="button" class="secondary full top" id="cloudResetPasswordBtn" data-onclick="cloudResetPassword()">Esqueci minha senha</button>
     </div>
   </div>
 </section>
@@ -137,7 +136,7 @@
   <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
   <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">Suporte</a>
 </div>
-<div class="muted small appVersion" id="appVersion">Versão 1.13.18</div>
+<div class="muted small appVersion" id="appVersion">Versão 1.13.19</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para atividades" data-onclick="showPage('activities')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Catálogo de atividades</h2></div>
@@ -310,13 +309,13 @@
   </form>
 </dialog>
 <script src="./assets/vendor/supabase-2.120.0.js" defer></script>
-<script src="./assets/js/core.js?v=37" defer></script>
-<script src="./assets/js/ui.js?v=35" defer></script>
-<script src="./assets/js/charts.js?v=110" defer></script>
-<script src="./assets/js/activities.js?v=38" defer></script>
-<script src="./assets/js/data-tools.js?v=34" defer></script>
-<script src="./assets/js/app.js?v=121" defer></script>
-<script src="./assets/js/cloud-sync.js?v=18" defer></script><div id="exercisePicker" class="sheetOverlay hidden" data-onclick="if(event.target===this)closeExercisePicker()">
+<script src="./assets/js/core.js?v=38" defer></script>
+<script src="./assets/js/ui.js?v=36" defer></script>
+<script src="./assets/js/charts.js?v=111" defer></script>
+<script src="./assets/js/activities.js?v=39" defer></script>
+<script src="./assets/js/data-tools.js?v=35" defer></script>
+<script src="./assets/js/app.js?v=122" defer></script>
+<script src="./assets/js/cloud-sync.js?v=19" defer></script><div id="exercisePicker" class="sheetOverlay hidden" data-onclick="if(event.target===this)closeExercisePicker()">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Selecionar exercício">
     <div class="sheetHandle"></div>
     <div class="row sheetHeader"><b class="grow">Selecionar exercício</b><button type="button" class="secondary sheetBackBtn" data-onclick="closeExercisePicker()">Voltar</button></div>
