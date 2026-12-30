@@ -48,7 +48,13 @@ async function installCloudMock(page, { userId, remotePayload = null, revision =
                 async getSession() {
                   return { data: { session: { user: { id: ${JSON.stringify(userId)}, email: 'qa@meutreino.test' } } }, error: null };
                 },
-                async signOut() { return { error: null }; }
+                async signOut() { return { error: null }; },
+                async signInWithPassword({ email, password }) {
+                  (state.signInCalls = state.signInCalls || []).push({ email });
+                  return password === 'senha-certa'
+                    ? { data: { user: { id: ${JSON.stringify(userId)}, email } }, error: null }
+                    : { data: {}, error: { message: 'Invalid login credentials' } };
+                }
               },
               rpc(name) { (state.rpcCalls = state.rpcCalls || []).push(name); return Promise.resolve({ data: null, error: null }); },
               from() {
@@ -2374,11 +2380,34 @@ test('exclusão de conta chama o RPC e limpa a conta', async ({ page }) => {
   await page.getByRole('button', { name: 'Excluir minha conta', exact: true }).click();
   await confirmAppDialog(page);
   await submitAppPrompt(page, 'EXCLUIR');
+  await expect(page.locator('#appDialogInput')).toHaveAttribute('type', 'password');
+  await submitAppPrompt(page, 'senha-certa');
   await expect(page.locator('#appDialog')).toContainText('Conta excluída');
   const rpcCalls = await page.evaluate(() => window.__cloudMock.rpcCalls || []);
   expect(rpcCalls).toContain('delete_own_account');
   await page.locator('#appDialogConfirm').click();
   await expect(page.getByRole('button', { name: 'Apagar dados deste aparelho' })).toHaveCount(0);
+});
+
+test('exclusão de conta com senha errada não chama o RPC', async ({ page }) => {
+  const userId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const payload = cloudPayload('Ficha manter', 80);
+  await installCloudMock(page, { userId, remotePayload: payload, revision: 1 });
+  await page.goto('/');
+  await page.evaluate(({ userId, payload }) => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: userId } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', userId);
+    localStorage.setItem('meuTreinoDataV2:' + userId, JSON.stringify(payload));
+  }, { userId, payload });
+  await page.reload();
+  await page.locator('#settingsBtn').click();
+  await page.getByRole('button', { name: 'Excluir minha conta', exact: true }).click();
+  await confirmAppDialog(page);
+  await submitAppPrompt(page, 'EXCLUIR');
+  await submitAppPrompt(page, 'senha-errada');
+  await expect(page.locator('#appDialog')).toContainText('Senha incorreta');
+  const rpcCalls = await page.evaluate(() => window.__cloudMock.rpcCalls || []);
+  expect(rpcCalls).not.toContain('delete_own_account');
 });
 
 test('calendário completo filtra por ano e mês a partir do primeiro registro', async ({ page }) => {
