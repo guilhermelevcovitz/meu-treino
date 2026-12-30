@@ -2694,10 +2694,14 @@ test('treino mantém layout de referência e Desempenho sem cor do título', asy
   await page.locator('#workoutExercises input[placeholder="kg"]').first().click();
   const historyButtonStyle = await page.locator('.workoutExerciseHistoryButton').first().evaluate(el => {
     const style = getComputedStyle(el);
-    return { borderWidth: style.borderTopWidth, background: style.backgroundColor };
+    const r = el.getBoundingClientRect(); return { borderWidth: style.borderTopWidth, background: style.backgroundColor, width: Math.round(r.width), height: Math.round(r.height), label: el.getAttribute('aria-label'), hasIcon: Boolean(el.querySelector('svg')) };
   });
-  expect(historyButtonStyle.borderWidth).toBe('1px');
-  expect(historyButtonStyle.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect(historyButtonStyle.borderWidth).toBe('0px');
+  expect(historyButtonStyle.background).toBe('rgba(0, 0, 0, 0)');
+  expect(historyButtonStyle.width).toBe(44);
+  expect(historyButtonStyle.height).toBe(44);
+  expect(historyButtonStyle.label).toContain('Ver histórico de');
+  expect(historyButtonStyle.hasIcon).toBeTruthy();
   const optionB = await page.evaluate(() => {
     const title = document.querySelector('#page-workout .pageTitleRow').getBoundingClientRect();
     const edit = document.querySelector('.workoutEditBtn').getBoundingClientRect();
@@ -2714,8 +2718,8 @@ test('treino mantém layout de referência e Desempenho sem cor do título', asy
   expect(optionB.editInsideTitle).toBeTruthy();
   expect(optionB.finishHeight).toBe(48);
   expect(optionB.finishWidth).toBe(optionB.panelWidth);
-  expect(optionB.recordBg).toBe(optionB.historyBg);
-  expect(optionB.recordBorder).toBe(optionB.historyBorder);
+  expect(optionB.recordBg).toBe('rgb(255, 255, 255)');
+  expect(optionB.recordBorder).toBe('rgb(227, 232, 237)');
   expect(optionB.recordValueRightGap).toBeLessThanOrEqual(12);
 
   await page.locator('#tab-exercises').click();
