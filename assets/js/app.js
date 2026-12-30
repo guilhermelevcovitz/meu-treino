@@ -94,6 +94,33 @@ if('ResizeObserver' in window){
     try{chromeObserver.observe(el,{box:'border-box'})}catch{chromeObserver.observe(el)}
   });
 }
+/* Bloquear o celular ou sair e voltar com campo focado fecha o teclado,
+   muda a altura útil e o navegador reposiciona a rolagem sozinho, fazendo
+   o card do treino saltar. Ao ocultar, guarda rolagem e campo; ao voltar
+   (e no resize do visualViewport logo depois), restaura os dois sem salto. */
+let scrollSnapshot=null;
+let scrollRestoreUntil=0;
+function restoreScrollSnapshot(){
+  if(!scrollSnapshot||Date.now()>scrollRestoreUntil)return;
+  const {y,field}=scrollSnapshot;
+  if(field&&field.isConnected&&document.activeElement!==field)field.focus({preventScroll:true});
+  if(Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,behavior:'instant'});
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){
+    const field=document.activeElement;
+    scrollSnapshot={y:window.scrollY,field:field&&field.matches?.('#page-workout input')?field:null};
+  }else{
+    scrollRestoreUntil=Date.now()+1200;
+    requestAnimationFrame(restoreScrollSnapshot);
+    setTimeout(restoreScrollSnapshot,120);
+  }
+});
+window.visualViewport?.addEventListener('resize',restoreScrollSnapshot);
+window.addEventListener('pageshow',()=>{
+  scrollRestoreUntil=Date.now()+1200;
+  requestAnimationFrame(restoreScrollSnapshot);
+});
 history.replaceState({meuTreinoPage:'login'},'',location.href);
 window.addEventListener('popstate',event=>{
   const picker=document.getElementById('exercisePicker');
@@ -470,7 +497,7 @@ function openExerciseHistory(exerciseIndex){
       const reps=String(set.reps??0);
       return '<div class="exerciseHistorySet"><span>Série '+(index+1)+'</span><strong>'+esc(weight)+' kg × '+esc(reps)+' reps</strong></div>';
     }).join('');
-    return '<article class="exerciseHistorySession"><div class="exerciseHistorySessionHead"><strong class="exerciseHistoryDate">'+esc(date?stampLabel(date):'Data não informada')+'</strong><span class="exerciseHistoryRoutine">Ficha: '+esc(routineName)+'</span></div>'+sets+'</article>';
+    return '<article class="exerciseHistorySession"><div class="exerciseHistorySessionHead"><strong class="exerciseHistoryDate">'+esc(date?stampLabel(date):'Data não informada')+'</strong><span class="exerciseHistoryRoutine">'+esc(routineName)+'</span></div>'+sets+'</article>';
   }).join(''):'<div class="empty">Ainda não há histórico registrado para este exercício.</div>';
   dialog.showModal();
 }

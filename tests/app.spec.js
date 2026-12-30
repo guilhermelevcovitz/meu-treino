@@ -1031,22 +1031,29 @@ test('histórico do exercício abre durante o treino e mostra data, ficha e sér
   const dialog = page.locator('#exerciseHistoryDialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('#exerciseHistoryTitle')).toHaveText('Histórico · Supino reto');
+  await expect(dialog).not.toContainText('Treinos anteriores, fichas e séries registradas.');
+  await expect(dialog.locator('.pickerClose')).toHaveCount(0);
   const records = dialog.locator('.exerciseHistorySession');
   await expect(records).toHaveCount(2);
   await expect(records.nth(0)).toContainText('11/12/2026');
-  await expect(records.nth(0)).toContainText('Ficha: Ficha B');
+  await expect(records.nth(0)).toContainText('Ficha B');
   await expect(records.nth(0)).toContainText('Série 1');
   await expect(records.nth(0)).toContainText('18 kg × 12 reps');
   await expect(records.nth(0)).toContainText('Série 3');
   await expect(records.nth(0)).toContainText('20 kg × 8 reps');
   await expect(records.nth(1)).toContainText('10/12/2026');
-  await expect(records.nth(1)).toContainText('Ficha: Ficha A');
+  await expect(records.nth(1)).toContainText('Ficha A');
   await expect(records.nth(1)).toContainText('25 kg × 8 reps');
 
   await expect(card.locator('input[placeholder="kg"]').first()).toHaveValue('32');
   await expect(card.locator('input[placeholder="reps"]').first()).toHaveValue('9');
   const draftAfter = await page.evaluate(() => localStorage.getItem('meuTreinoWorkoutDraftV1'));
   expect(draftAfter).toBe(draftBefore);
+  await expect(records.nth(0).locator('.exerciseHistoryRoutine')).toHaveText('Ficha B');
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await historyButton.click();
+  await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   const sessions = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')).sessions);
@@ -2691,6 +2698,12 @@ test('treino mantém layout de referência e Desempenho sem cor do título', asy
   });
   expect(Math.abs(workoutLayout.infoRightGap - workoutLayout.segmentedRightGap)).toBeLessThanOrEqual(2);
   expect(workoutLayout.cancelBelowFinish).toBeTruthy();
+  const recordRest = await page.locator('.workoutRecord').first().evaluate(el => {
+    const style = getComputedStyle(el);
+    return { background: style.backgroundColor, border: style.borderTopColor };
+  });
+  expect(recordRest.background).toBe('rgb(234, 240, 255)');
+  expect(recordRest.border).toBe('rgba(0, 0, 0, 0)');
   await page.locator('#workoutExercises input[placeholder="kg"]').first().click();
   const historyButtonStyle = await page.locator('.workoutExerciseHistoryButton').first().evaluate(el => {
     const style = getComputedStyle(el);
@@ -2990,15 +3003,84 @@ renderRoutines(); renderWeight();
         // (o seguinte, se existe, já nasce atrás dela e aparece ao rolar).
         const closing = [...kids].reverse().find(e => e.getBoundingClientRect().bottom <= tabsTop + 0.5);
         const sectionGap = Math.round(tabsTop - sec.getBoundingClientRect().bottom);
-        return {spaceBlock, spaceBottom, gaps, closingGap: closing ? Math.round(tabsTop - closing.getBoundingClientRect().bottom) : null, sectionGap};
+        // Enumeração automática: todo container visível da tela que empilha
+        // filhos com gap declarado (flex/grid em coluna) é medido irmão a
+        // irmão. Margem duplicada somando sobre o gap reprova aqui, sem
+        // listar bloco a bloco. Exceção só o gap do próprio padrão do
+        // container (escala documentada: 4/8/12/16), nunca soma escondida.
+        const stacked = [];
+        const parents = new Set([sec, ...sec.querySelectorAll('*')]);
+        for (const parent of parents) {
+          const cs = getComputedStyle(parent);
+          if (!['flex','grid'].includes(cs.display)) continue;
+          if (cs.display === 'flex' && !cs.flexDirection.startsWith('column')) continue;
+          const declared = parseFloat(cs.rowGap);
+          if (!(declared > 0)) continue;
+          const children = [...parent.children].filter(e => {
+            const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+            return r.height > 0 && r.width > 0 && s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed';
+          });
+          for (let i=1;i<children.length;i++) {
+            const prev = children[i-1].getBoundingClientRect(), next = children[i].getBoundingClientRect();
+            const overlapX = Math.min(prev.right, next.right) - Math.max(prev.left, next.left);
+            if (next.top < prev.bottom - 1 || overlapX <= 0) continue;
+            stacked.push({parent: (parent.id || parent.className || parent.tagName).toString().slice(0,40),
+              measured: Math.round(next.top - prev.bottom), declared: Math.round(declared)});
+          }
+        }
+        return {spaceBlock, spaceBottom, gaps, stacked, closingGap: closing ? Math.round(tabsTop - closing.getBoundingClientRect().bottom) : null, sectionGap};
       });
       for (const gap of m.gaps) expect(gap, pg+' gap entre blocos '+height).toBe(m.spaceBlock);
+      for (const s of m.stacked) expect(s.measured, pg+' '+s.parent+' gap empilhado '+height).toBe(s.declared);
+      if (pg === 'workout') {
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await waitForLayout(page);
+        const end = await page.evaluate(() => ({gap: document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.workoutCancelEnd').getBoundingClientRect().bottom,
+          scrollable: document.documentElement.scrollHeight > innerHeight + 1}));
+        if (end.scrollable) expect(Math.abs(end.gap - 12), 'workout respiro inferior no fim '+height+' medido '+end.gap).toBeLessThanOrEqual(0.6);
+      }
       if (closingPages.includes(pg)) {
         const bottom = pg === 'exercises' || pg === 'catalog' || pg === 'activity-catalog' ? m.sectionGap : m.closingGap;
         expect(bottom, pg+' respiro inferior '+height).toBe(m.spaceBottom);
       }
     }
   }
+});
+
+test('bloquear e voltar preserva rolagem e campo focado do treino sem salto', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  await page.setViewportSize({ width: 412, height: 740 });
+  await page.evaluate(() => {
+    db.routines = [{id:950,name:'Ficha foco',exercises:[1,2,3].map(i=>({id:i,name:'Exercício '+i,setCount:3}))}];
+    db.exercises = [1,2,3].map(i=>({id:i,name:'Exercício '+i,notes:''}));
+    currentRoutine = db.routines[0];
+    workout = {routineId:950,routineName:'Ficha foco',startedAt:new Date().toISOString(),
+      exercises:[1,2,3].map(i=>({exerciseId:i,name:'Exercício '+i,notes:'',sets:[{weight:'',reps:''},{weight:'',reps:''},{weight:'',reps:''}]}))};
+    renderWorkout(); showPage('workout');
+  });
+  await waitForLayout(page);
+  const input = page.locator('#workoutExercises input[placeholder="kg"]').nth(3);
+  await input.focus();
+  await page.evaluate(() => window.scrollTo(0, 320));
+  await waitForLayout(page);
+  const before = await page.evaluate(() => window.scrollY);
+  // Bloquear/sair: app oculta, teclado fecha (viewport cresce) e o
+  // navegador reposiciona a rolagem por conta própria.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.visualViewport?.dispatchEvent(new Event('resize'));
+  });
+  await waitForLayout(page);
+  const after = await page.evaluate(() => ({ y: window.scrollY, focused: document.activeElement?.placeholder }));
+  expect(Math.abs(after.y - before)).toBeLessThanOrEqual(2);
+  expect(after.focused).toBe('kg');
 });
 
 test('acessibilidade genérica: nome acessível, alvo de toque e foco visível em todas as abas', async ({ page }) => {
