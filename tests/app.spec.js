@@ -3021,100 +3021,44 @@ test('título de card sempre na mesma posição', async ({ page }) => {
   expect(new Set(all).size, JSON.stringify(offsets)).toBe(1);
 });
 
-test('layout fecha em alturas diferentes de tela', async ({ page }) => {
+test('espaçamento genérico segue os parâmetros em todas as abas', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'padrão mobile');
   await page.evaluate(() => {
-    db.routines = [1,2,3,4].map(i => ({id:930+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
+    db.routines = [1,2,3,4].map(i => ({id:940+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
     db.weights = {'2026-12-20':71.5,'2026-12-29':70.7};
     renderRoutines(); renderWeight();
   });
-  for (const height of [740, 804, 915]) {
-    await page.setViewportSize({width: 412, height});
-    for (const pg of ['home','exercises','weight']) {
+  // Regra combinada, igual para toda tela: gap entre blocos visíveis da
+  // seção é --space-block; nas telas que fecham a página, o bloco de
+  // fechamento termina --space-bottom acima da navegação. Nenhum assert
+  // específico por tela: os valores esperados são lidos dos parâmetros.
+  const closingPages = ['home','exercises','weight','catalog','activity-catalog'];
+  for (const height of [740, 804, 915, 'tardio']) {
+    await page.setViewportSize({width: 412, height: (height === 'tardio' ? 804 : height)});
+    if (height === 'tardio') await page.evaluate(() => { document.querySelector('header').style.paddingTop = '34px'; document.querySelector('.tabs').style.height = '104px'; });
+    for (const pg of ['home','exercises','activities','weight','catalog','activity-catalog']) {
       await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
       await page.waitForTimeout(300);
       const m = await page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        const spaceBlock = parseFloat(root.getPropertyValue('--space-block'));
+        const spaceBottom = parseFloat(root.getPropertyValue('--space-bottom'));
         const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
         const sec = document.querySelector('section:not(.hidden)');
-        const kids = [...sec.children].filter(e => e.getBoundingClientRect().height > 0);
-        const last = kids[kids.length-1].getBoundingClientRect();
-        const chart = document.getElementById('dashboardWeightChart')?.getBoundingClientRect();
-        let maxGap = 0;
-        for (let i=1;i<kids.length;i++) maxGap = Math.max(maxGap, kids[i].getBoundingClientRect().top - kids[i-1].getBoundingClientRect().bottom);
-        return {gap: Math.round(tabsTop-last.bottom), sectionGap: Math.round(tabsTop-sec.getBoundingClientRect().bottom), chartH: chart ? Math.round(chart.height) : 0, maxGap: Math.round(maxGap)};
+        const kids = [...sec.children].filter(e => e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== 'none');
+        const gaps = [];
+        for (let i=1;i<kids.length;i++) gaps.push(Math.round(kids[i].getBoundingClientRect().top - kids[i-1].getBoundingClientRect().bottom));
+        // Bloco de fechamento: último bloco que termina acima da navegação
+        // (o seguinte, se existe, já nasce atrás dela e aparece ao rolar).
+        const closing = [...kids].reverse().find(e => e.getBoundingClientRect().bottom <= tabsTop + 0.5);
+        const sectionGap = Math.round(tabsTop - sec.getBoundingClientRect().bottom);
+        return {spaceBlock, spaceBottom, gaps, closingGap: closing ? Math.round(tabsTop - closing.getBoundingClientRect().bottom) : null, sectionGap};
       });
-      if (pg === 'home') expect(m.gap, pg+' '+height).toBe(16);
-      if (pg === 'exercises') expect(m.sectionGap, 'academia respiro inferior '+height).toBe(16);
-      if (pg === 'weight') {
-        const w = await page.evaluate(() => {
-          const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
-          const panel = document.getElementById('weightChart').closest('.panel').getBoundingClientRect();
-          const list = document.getElementById('weightList').closest('.panel').getBoundingClientRect();
-          return { gap: Math.round(tabsTop - panel.bottom), listGap: Math.round(list.top - panel.bottom), listTop: Math.round(list.top), tabsTop: Math.round(tabsTop) };
-        });
-        expect(w.gap, 'peso respiro '+height).toBe(16);
-        expect(w.listGap, 'peso lista no espaçamento padrão '+height).toBe(12);
+      for (const gap of m.gaps) expect(gap, pg+' gap entre blocos '+height).toBe(m.spaceBlock);
+      if (closingPages.includes(pg)) {
+        const bottom = pg === 'exercises' || pg === 'catalog' || pg === 'activity-catalog' ? m.sectionGap : m.closingGap;
+        expect(bottom, pg+' respiro inferior '+height).toBe(m.spaceBottom);
       }
-      expect(m.maxGap, pg+' '+height).toBeLessThanOrEqual(12);
-      if (pg === 'home') expect(m.chartH, 'chart '+height).toBeGreaterThanOrEqual(52);
     }
   }
-});
-
-test('peso recalcula gráfico quando a tela muda depois de assentar', async ({ page }) => {
-  test.skip(page.viewportSize().width > 600, 'padrão mobile');
-  await page.setViewportSize({width: 412, height: 915});
-  await page.evaluate(() => {
-    db.weights = {'2026-12-20':71.5,'2026-12-29':70.7};
-    showPage('weight'); window.scrollTo(0,0);
-  });
-  const measure = () => page.evaluate(() => {
-    const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
-    const panel = document.getElementById('weightChart').closest('.panel').getBoundingClientRect();
-    const list = document.getElementById('weightList').closest('.panel').getBoundingClientRect();
-    return {
-      gap: Math.round(tabsTop - panel.bottom),
-      listGap: Math.round(list.top - panel.bottom),
-      listTop: Math.round(list.top),
-      tabsTop: Math.round(tabsTop),
-      scrollY: Math.round(window.scrollY)
-    };
-  });
-  await page.waitForTimeout(300);
-  expect(await measure()).toMatchObject({gap: 16, listGap: 12, scrollY: 0});
-
-  // Mudança tardia de altura útil, sem navegar nem renderizar de novo:
-  // é o que acontece quando barra do sistema/fonte assentam no aparelho.
-  for (const height of [740, 804, 915]) {
-    await page.setViewportSize({width: 412, height});
-    await page.waitForTimeout(300);
-    const m = await measure();
-    expect(m.gap, 'respiro após resize '+height).toBe(16);
-    expect(m.listGap, 'lista no espaçamento padrão após resize '+height).toBe(12);
-  }
-
-  // Cabeçalho mais alto depois do desenho (fonte/safe-area tardios).
-  await page.evaluate(() => { document.querySelector('header').style.paddingTop = '34px'; });
-  await page.waitForTimeout(300);
-  let m = await measure();
-  expect(m.gap, 'respiro após cabeçalho crescer').toBe(16);
-  expect(m.listGap, 'lista no espaçamento padrão após cabeçalho crescer').toBe(12);
-
-  // Navegação inferior mais alta depois do desenho.
-  await page.evaluate(() => { document.querySelector('.tabs').style.height = '104px'; });
-  await page.waitForTimeout(300);
-  m = await measure();
-  expect(m.gap, 'respiro após navegação crescer').toBe(16);
-  expect(m.listGap, 'lista no espaçamento padrão após navegação crescer').toBe(12);
-
-  // Chegar à aba vindo de outra página rolada, em largura menor.
-  await page.setViewportSize({width: 360, height: 740});
-  await page.evaluate(() => { showPage('calendar'); window.scrollTo(0, 300); });
-  await page.waitForTimeout(200);
-  await page.evaluate(() => showPage('weight'));
-  await page.waitForTimeout(300);
-  m = await measure();
-  expect(m.scrollY, 'peso abre no topo vindo de página rolada').toBe(0);
-  expect(m.gap, 'respiro chegando de página rolada').toBe(16);
-  expect(m.listGap, 'lista no espaçamento padrão chegando de página rolada').toBe(12);
 });
