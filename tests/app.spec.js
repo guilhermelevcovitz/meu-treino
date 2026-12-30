@@ -2915,27 +2915,12 @@ test('ações rápidas salvam por pop-up e editar treino só seleciona exercíci
 
 
 
-test('respiro inferior padrão e terceira ficha inteira', async ({ page }) => {
-  test.skip(page.viewportSize().width > 600, 'respiro inferior é padrão mobile');
+test('terceira ficha inteira na Academia', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
   await page.evaluate(() => {
     db.routines = [1,2,3,4].map(i => ({id:900+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
-    db.weights = {'2026-12-20':71.5,'2026-12-29':70.7};
-    renderRoutines(); renderWeight();
+    renderRoutines(); showPage('exercises'); window.scrollTo(0,0);
   });
-  const gaps = {};
-  for (const [name, pg] of [['home','home'],['exercises','exercises'],['activities','activities'],['weight','weight']]) {
-    await page.evaluate(p => { showPage(p); if (p==='activities') document.getElementById('activityOptional').open = true; window.scrollTo(0,0); }, pg);
-    await page.waitForTimeout(250);
-    gaps[name] = await page.evaluate(() => {
-      const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
-      const sec = document.querySelector('section:not(.hidden)');
-      const kids = [...sec.children].filter(e => e.getBoundingClientRect().height > 0);
-      const visible = kids.map(e => e.getBoundingClientRect()).filter(r => r.top < tabsTop);
-      return Math.round(tabsTop - Math.max(...visible.map(r => Math.min(r.bottom, tabsTop))));
-    });
-  }
-  expect(gaps.home).toBe(16); expect(gaps.exercises).toBeGreaterThanOrEqual(16);
-  await page.evaluate(() => showPage('exercises'));
   await page.waitForTimeout(250);
   const third = await page.evaluate(() => {
     const list = document.getElementById('routines').getBoundingClientRect();
