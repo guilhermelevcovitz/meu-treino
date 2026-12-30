@@ -1729,10 +1729,10 @@ test('cadastro permite visualizar senhas e exige confirmação idêntica antes d
 });
 
 
-test('CAPTCHA Turnstile envia token no login, cadastro e recuperação', async ({ page }) => {
+test('CAPTCHA Turnstile invisível dispara ao agir e envia token no login, cadastro e recuperação', async ({ page }) => {
   await page.route('**/turnstile/v0/api.js*', route => route.fulfill({
     status: 200, contentType: 'application/javascript',
-    body: `let cb;window.turnstile={render(el,opts){cb=opts.callback;el.textContent='Verificação';setTimeout(()=>cb('token-teste'),10);return 'widget-1';},reset(){setTimeout(()=>cb('token-teste'),10);}};`
+    body: `let cb;window.__captchaOpts=null;window.__captchaExecutions=0;window.turnstile={render(el,opts){cb=opts.callback;window.__captchaOpts=opts;return 'widget-1';},execute(){window.__captchaExecutions++;setTimeout(()=>cb('token-teste'),10);},reset(){}};`
   }));
   await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
     status: 200, contentType: 'application/javascript',
@@ -1750,7 +1750,15 @@ test('CAPTCHA Turnstile envia token no login, cadastro e recuperação', async (
   await page.evaluate(() => { localStorage.removeItem('meu-treino-auth-v1'); localStorage.removeItem('meuTreinoCloudLastUserV1'); });
   await page.reload();
   await expect(page.locator('#page-login')).toBeVisible();
-  await expect(page.locator('#cloudCaptcha')).toContainText('Verificação');
+  await expect(page.locator('#cloudCaptcha')).toBeEmpty();
+  expect(await page.locator('#cloudCaptcha').evaluate(el => el.getBoundingClientRect().height)).toBe(0);
+  expect(await page.evaluate(() => window.__captchaExecutions)).toBe(0);
+  const captchaOpts = await page.evaluate(() => ({ size: window.__captchaOpts.size, execution: window.__captchaOpts.execution, appearance: window.__captchaOpts.appearance }));
+  expect(captchaOpts).toEqual({ size: 'invisible', execution: 'execute', appearance: 'interaction-only' });
+  const forgotBox = await page.locator('#cloudResetPasswordBtn').boundingBox();
+  const passwordBox = await page.locator('#cloudPassword').boundingBox();
+  expect(forgotBox.y).toBeGreaterThanOrEqual(passwordBox.y + passwordBox.height);
+  expect(Math.abs((forgotBox.x + forgotBox.width) - (passwordBox.x + passwordBox.width))).toBeLessThanOrEqual(2);
   const panel = page.locator('#page-login');
   await panel.locator('#cloudEmail').fill('captcha@exemplo.com');
   await panel.locator('#cloudPassword').fill('SenhaSegura123');
@@ -1762,6 +1770,7 @@ test('CAPTCHA Turnstile envia token no login, cadastro e recuperação', async (
   await panel.locator('#cloudPasswordConfirm').fill('SenhaSegura123');
   await panel.locator('#cloudSignUpBtn').click();
   await expect.poll(() => page.evaluate(() => window.__authCalls)).toContainEqual(['signUp', 'token-teste']);
+  expect(await page.evaluate(() => window.__captchaExecutions)).toBe(3);
 });
 
 test('login estilo Instagram: sem card, manter conectado e botão Google', async ({ page }) => {

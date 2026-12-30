@@ -1195,7 +1195,7 @@ html[data-theme="light"] .themeIcon [data-theme-icon="light"], html[data-theme="
   color:var(--danger);
   border-color:var(--danger);
 }
-.cloudCaptcha{min-height:65px;display:flex;justify-content:center}
+.cloudCaptcha{min-height:0;height:0;display:flex;justify-content:center;overflow:visible}
 .cloudAuthForm {
   display:grid;
   gap:7px;
@@ -1207,9 +1207,11 @@ html[data-theme="light"] .themeIcon [data-theme-icon="light"], html[data-theme="
   gap:4px;
 }
 .cloudAuthButtons .authPrimary{order:0;width:100%;min-height:52px}
-.cloudAuthButtons .authLink{order:3;align-self:center;min-height:44px;padding:8px 12px;background:transparent;border:0;box-shadow:none;color:var(--accent);font-size:14px;font-weight:650}
-.cloudAuthButtons .authLink:hover,.cloudAuthButtons .authLink:focus-visible,.cloudAuthButtons .authLink:active{background:transparent;box-shadow:none}
-.cloudAuthButtons #cloudResetPasswordBtn{order:3;color:var(--muted);font-weight:600}
+.loginPanel .authLink{min-height:44px;padding:8px 12px;background:transparent;border:0;box-shadow:none;color:var(--accent);font-size:14px;font-weight:650}
+.cloudAuthButtons .authLink{order:3;align-self:center}
+.loginPanel .authLink:hover,.loginPanel .authLink:focus-visible,.loginPanel .authLink:active{background:transparent;box-shadow:none}
+.forgotRow{display:flex;justify-content:flex-end;margin-top:2px}
+.forgotRow .authLink{min-height:36px;padding:6px 2px;color:var(--muted);font-weight:600}
 .cloudUserEmail {
   display:block;
   margin-top:4px;
@@ -1310,7 +1312,6 @@ body.login-active main{height:100dvh;padding:0 24px}
 .loginPanel .cloudAuthForm{gap:0}
 .loginPanel label{margin:0 0 5px}
 .loginPanel label.top{margin-top:var(--space-block)}
-.loginPanel .cloudCaptcha{margin-top:var(--space-block)}
 .loginPanel .cloudAuthButtons{margin-top:var(--space-block)}
 @media(max-height:760px){
   .loginPage{gap:24px}

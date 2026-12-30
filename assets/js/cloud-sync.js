@@ -66,16 +66,15 @@
   let initializedUserId = null;
   let readyPromise = Promise.resolve();
   let signUpMode = false;
-  // Turnstile (CAPTCHA). A proteção ainda NÃO está ligada no Supabase:
-  // se o widget falhar (ex.: app Android em origem local, fora do hostname
-  // guilhermelevcovitz.github.io), seguimos sem token para não travar login
-  // legítimo. Antes de ligar no servidor, resolver o Android (hostname
-  // próprio ou widget adicional), senão o login no app será recusado.
+  // Turnstile invisível: nenhuma caixa na tela. A validação só é disparada
+  // ao tocar em Entrar, Cadastrar ou recuperar senha; se o sistema
+  // desconfiar, o próprio widget apresenta o desafio nesse momento.
   const TURNSTILE_SITE_KEY = '0x4AAAAAAHJouMjDYuGQHx_B';
   let captchaToken = null;
   let captchaWidgetId = null;
   let captchaWaiters = [];
   let captchaLoading = false;
+  let captchaReadyWaiters = [];
 
   function setCaptchaToken(token) {
     captchaToken = token || null;
@@ -84,20 +83,30 @@
     waiters.forEach(resolve => resolve(captchaToken));
   }
 
+  function resolveCaptchaReady() {
+    const waiters = captchaReadyWaiters;
+    captchaReadyWaiters = [];
+    waiters.forEach(resolve => resolve(captchaWidgetId !== null));
+  }
+
   function initCaptcha() {
     const container = document.getElementById('cloudCaptcha');
     if (!container || captchaWidgetId !== null) return;
     const render = () => {
-      if (!window.turnstile || captchaWidgetId !== null) return;
+      if (!window.turnstile || captchaWidgetId !== null) return resolveCaptchaReady();
       try {
         captchaWidgetId = window.turnstile.render(container, {
           sitekey: TURNSTILE_SITE_KEY,
+          size: 'invisible',
+          execution: 'execute',
+          appearance: 'interaction-only',
           theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
           callback: token => setCaptchaToken(token),
           'expired-callback': () => setCaptchaToken(null),
           'error-callback': () => setCaptchaToken(null)
         });
-      } catch { /* sem token: fluxo segue enquanto a proteção não está ligada */ }
+      } catch { captchaWidgetId = null; }
+      resolveCaptchaReady();
     };
     if (window.turnstile) return render();
     if (captchaLoading) return;
@@ -106,17 +115,25 @@
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
     script.async = true;
     script.onload = render;
-    script.onerror = () => setCaptchaToken(null);
+    script.onerror = () => { captchaLoading = false; resolveCaptchaReady(); };
     document.head.appendChild(script);
   }
 
   async function getCaptchaToken() {
     initCaptcha();
-    if (captchaToken) return captchaToken;
-    // Espera curta pelo token; se não vier, segue sem ele (ver nota acima).
+    if (captchaWidgetId === null) {
+      await Promise.race([
+        new Promise(resolve => captchaReadyWaiters.push(resolve)),
+        new Promise(resolve => setTimeout(resolve, 4000))
+      ]);
+    }
+    if (captchaWidgetId === null || !window.turnstile) return null;
+    setCaptchaToken(null);
+    const tokenPromise = new Promise(resolve => captchaWaiters.push(resolve));
+    try { window.turnstile.execute(captchaWidgetId); } catch { return null; }
     return Promise.race([
-      new Promise(resolve => captchaWaiters.push(resolve)),
-      new Promise(resolve => setTimeout(() => resolve(captchaToken), 4000))
+      tokenPromise,
+      new Promise(resolve => setTimeout(() => resolve(captchaToken), 8000))
     ]);
   }
 
@@ -124,6 +141,8 @@
     setCaptchaToken(null);
     try { if (window.turnstile && captchaWidgetId !== null) window.turnstile.reset(captchaWidgetId); } catch {}
   }
+
+  const CAPTCHA_FAIL_MESSAGE = 'Não foi possível concluir a verificação de segurança. Tente novamente.';
 
   const scopedDataKey = userId => DATA_KEY + ':' + userId;
   const scopedDraftKey = userId => DRAFT_KEY + ':' + userId;
@@ -587,6 +606,7 @@
     toggleBusy(true);
     try {
       const token = await getCaptchaToken();
+      if (!token) return setStatus(CAPTCHA_FAIL_MESSAGE, 'info');
       const { data, error } = await client.auth.signUp({
         email,
         password,
@@ -625,6 +645,7 @@
     toggleBusy(true);
     try {
       const token = await getCaptchaToken();
+      if (!token) return setStatus(CAPTCHA_FAIL_MESSAGE, 'info');
       const { data, error } = await client.auth.signInWithPassword({ email, password, options: { captchaToken: token || undefined } });
       if (error) throw error;
       await activateUser(data.user || data.session.user);
@@ -687,6 +708,7 @@
     toggleBusy(true);
     try {
       const token = await getCaptchaToken();
+      if (!token) return setStatus(CAPTCHA_FAIL_MESSAGE, 'info');
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT_URL, captchaToken: token || undefined });
       if (error) throw error;
       setStatus('Enviamos um link para redefinir sua senha. Confira a caixa de entrada.', 'success');
