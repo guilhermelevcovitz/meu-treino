@@ -1758,7 +1758,7 @@ test('CAPTCHA Turnstile invisível dispara ao agir e envia token no login, cadas
   const forgotBox = await page.locator('#cloudResetPasswordBtn').boundingBox();
   const passwordBox = await page.locator('#cloudPassword').boundingBox();
   expect(forgotBox.y).toBeGreaterThanOrEqual(passwordBox.y + passwordBox.height);
-  expect(Math.abs((forgotBox.x + forgotBox.width) - (passwordBox.x + passwordBox.width))).toBeLessThanOrEqual(2);
+  expect(Math.abs(forgotBox.x - passwordBox.x)).toBeLessThanOrEqual(2);
   const panel = page.locator('#page-login');
   await panel.locator('#cloudEmail').fill('captcha@exemplo.com');
   await panel.locator('#cloudPassword').fill('SenhaSegura123');
