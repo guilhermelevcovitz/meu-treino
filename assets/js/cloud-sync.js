@@ -545,14 +545,14 @@
   }
 
   async function signUp() {
-    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     if (!signUpMode) {
       signUpMode = true;
       renderPanel();
-      setStatus('Preencha e confirme sua senha para criar a conta.', 'info');
+      setStatus('', 'info');
       document.getElementById('cloudPasswordConfirm')?.focus();
       return;
     }
+    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
     const confirmation = document.getElementById('cloudPasswordConfirm')?.value || '';
@@ -587,7 +587,7 @@
     if (signUpMode) {
       signUpMode = false;
       renderPanel();
-      setStatus('Entre com sua conta usando seu e-mail e senha.', 'info');
+      setStatus('', 'info');
       return;
     }
     if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
@@ -656,7 +656,7 @@
     if (!currentUser) return;
     const ok = await appConfirm('Sair da conta?', {
       confirmText: 'Sair',
-      cancelText: 'Continuar conectado'
+      cancelText: 'Cancelar'
     });
     if (!ok) return;
     safeSetItem(scopedDataKey(currentUser.id), JSON.stringify(db));
