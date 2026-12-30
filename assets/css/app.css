@@ -1190,6 +1190,7 @@ html[data-theme="light"] .themeIcon [data-theme-icon="light"], html[data-theme="
   color:var(--danger);
   border-color:var(--danger);
 }
+.cloudCaptcha{min-height:65px;display:flex;justify-content:center}
 .cloudAuthForm {
   display:grid;
   gap:7px;
