@@ -289,6 +289,19 @@ test('primeira abertura sem sessão mostra página inicial de acesso em vez do a
   await expect.poll(() => page.evaluate(() => localStorage.getItem('meuTreinoWorkoutDraftV1'))).not.toBeNull();
 });
 
+test('abertura com sessão salva não pisca a tela de login', async ({ page }) => {
+  await page.route('**/assets/js/cloud-sync.js*', async route => {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.reload({ waitUntil: 'commit' });
+  await expect(page.locator('#bootScreen')).toBeVisible();
+  await expect(page.locator('#page-login')).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
+  await expect(page.locator('#bootScreen')).toBeHidden();
+  await expect(page.locator('#page-login')).toBeHidden();
+});
+
 test('configurações mantêm o ícone de engrenagem e não exibem botão extra de retorno', async ({ page }) => {
   const settingsButton = page.locator('#settingsBtn');
   await expect(settingsButton).toBeVisible();

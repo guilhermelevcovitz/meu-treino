@@ -5,8 +5,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://vqeyhoectwpkycmnkxix.supabase.co wss://vqeyhoectwpkycmnkxix.supabase.co https://thigngjkmpyulfaujguk.supabase.co wss://thigngjkmpyulfaujguk.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=50" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=139"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=140"></head>
 <body class="auth-pending">
+<div id="bootScreen" class="bootScreen" role="status" aria-label="Carregando"><img class="bootLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="" width="88" height="88"></div>
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
   <span class="themeIcon" aria-hidden="true">
     <svg data-theme-icon="light" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
@@ -135,7 +136,7 @@
   <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
   <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">Suporte</a>
 </div>
-<div class="muted small appVersion" id="appVersion">Versão 1.13.16</div>
+<div class="muted small appVersion" id="appVersion">Versão 1.13.17</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para atividades" data-onclick="showPage('activities')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Catálogo de atividades</h2></div>
@@ -308,13 +309,13 @@
   </form>
 </dialog>
 <script src="./assets/vendor/supabase-2.120.0.js" defer></script>
-<script src="./assets/js/core.js?v=35" defer></script>
-<script src="./assets/js/ui.js?v=33" defer></script>
-<script src="./assets/js/charts.js?v=108" defer></script>
-<script src="./assets/js/activities.js?v=36" defer></script>
-<script src="./assets/js/data-tools.js?v=32" defer></script>
-<script src="./assets/js/app.js?v=118" defer></script>
-<script src="./assets/js/cloud-sync.js?v=15" defer></script><div id="exercisePicker" class="sheetOverlay hidden" data-onclick="if(event.target===this)closeExercisePicker()">
+<script src="./assets/js/core.js?v=36" defer></script>
+<script src="./assets/js/ui.js?v=34" defer></script>
+<script src="./assets/js/charts.js?v=109" defer></script>
+<script src="./assets/js/activities.js?v=37" defer></script>
+<script src="./assets/js/data-tools.js?v=33" defer></script>
+<script src="./assets/js/app.js?v=120" defer></script>
+<script src="./assets/js/cloud-sync.js?v=17" defer></script><div id="exercisePicker" class="sheetOverlay hidden" data-onclick="if(event.target===this)closeExercisePicker()">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Selecionar exercício">
     <div class="sheetHandle"></div>
     <div class="row sheetHeader"><b class="grow">Selecionar exercício</b><button type="button" class="secondary sheetBackBtn" data-onclick="closeExercisePicker()">Voltar</button></div>

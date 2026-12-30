@@ -32,6 +32,7 @@ function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(C
 /* Navegação e fichas de treino */
 let currentPage='login';
 function showPage(p,fromPopState=false){
+  document.body.classList.remove('auth-pending');
   document.getElementById('exercisePicker')?.classList.add('hidden');
   const target=document.getElementById('page-'+p);
   if(!target)return;

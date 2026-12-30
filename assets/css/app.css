@@ -1237,6 +1237,12 @@ html[data-theme="light"] .themeIcon [data-theme-icon="light"], html[data-theme="
   box-shadow:none;
 }
 
+/* Abertura: tela neutra até a sessão salva ser confirmada, sem piscar o login */
+.bootScreen{display:none}
+body.auth-pending .bootScreen{display:grid;place-items:center;position:fixed;inset:0;background:var(--bg);z-index:100}
+body.auth-pending header,body.auth-pending main,body.auth-pending #appNavigation{visibility:hidden}
+.bootLogo{width:88px;height:88px;object-fit:contain}
+
 /* Entrada e autenticação */
 .loginPage {
   width:min(100%,480px);
