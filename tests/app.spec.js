@@ -3030,7 +3030,7 @@ test('layout fecha em alturas diferentes de tela', async ({ page }) => {
   });
   for (const height of [740, 804, 915]) {
     await page.setViewportSize({width: 412, height});
-    for (const pg of ['home','exercises']) {
+    for (const pg of ['home','exercises','weight']) {
       await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
       await page.waitForTimeout(300);
       const m = await page.evaluate(() => {
@@ -3044,6 +3044,16 @@ test('layout fecha em alturas diferentes de tela', async ({ page }) => {
         return {gap: Math.round(tabsTop-last.bottom), chartH: chart ? Math.round(chart.height) : 0, maxGap: Math.round(maxGap)};
       });
       if (pg === 'home') expect(m.gap, pg+' '+height).toBe(16);
+      if (pg === 'weight') {
+        const w = await page.evaluate(() => {
+          const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
+          const panel = document.getElementById('weightChart').closest('.panel').getBoundingClientRect();
+          const list = document.getElementById('weightList').closest('.panel').getBoundingClientRect();
+          return { gap: Math.round(tabsTop - panel.bottom), listGap: Math.round(list.top - panel.bottom) };
+        });
+        expect(w.gap, 'peso respiro '+height).toBe(16);
+        expect(w.listGap, 'peso lista '+height).toBe(12);
+      }
       expect(m.maxGap, pg+' '+height).toBeLessThanOrEqual(12);
       if (pg === 'home') expect(m.chartH, 'chart '+height).toBeGreaterThanOrEqual(52);
     }
