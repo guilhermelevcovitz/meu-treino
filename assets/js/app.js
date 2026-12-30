@@ -75,7 +75,24 @@ function showPage(p,fromPopState=false){
     renderAnalysis();
   }
 
-  if(changed&&!fromPopState)window.scrollTo({top:0,behavior:'instant'});
+  if(changed)window.scrollTo({top:0,behavior:'instant'});
+}
+/* Parâmetros de chrome medidos da tela real de cada aparelho: cabeçalho e
+   navegação viram --header-height/--tabs-height, e as telas que fecham a
+   página (Peso, catálogos, Academia) derivam a altura só desses parâmetros
+   e dos espaçamentos únicos, sem medida solta por tela. */
+function syncChromeHeights(){
+  const header=document.querySelector('header');
+  const tabs=document.querySelector('.tabs');
+  if(header&&header.getBoundingClientRect().height>0)document.documentElement.style.setProperty('--header-height',header.getBoundingClientRect().height+'px');
+  if(tabs&&tabs.getBoundingClientRect().height>0)document.documentElement.style.setProperty('--tabs-height',tabs.getBoundingClientRect().height+'px');
+}
+syncChromeHeights();
+if('ResizeObserver' in window){
+  const chromeObserver=new ResizeObserver(syncChromeHeights);
+  [document.querySelector('header'),document.querySelector('.tabs')].filter(Boolean).forEach(el=>{
+    try{chromeObserver.observe(el,{box:'border-box'})}catch{chromeObserver.observe(el)}
+  });
 }
 history.replaceState({meuTreinoPage:'login'},'',location.href);
 window.addEventListener('popstate',event=>{
