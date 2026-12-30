@@ -178,12 +178,14 @@
     if (signIn) {
       signIn.disabled = sdkUnavailable;
       signIn.textContent = signUpMode ? 'Já tenho conta' : 'Entrar';
+      signIn.className = signUpMode ? 'authLink' : 'authPrimary';
     }
     if (signUp) {
       signUp.disabled = sdkUnavailable;
-      signUp.textContent = signUpMode ? 'Cadastrar' : 'Primeiro acesso';
+      signUp.textContent = signUpMode ? 'Cadastrar' : 'Primeiro acesso? Criar conta';
+      signUp.className = signUpMode ? 'authPrimary' : 'authLink';
     }
-    if (reset) reset.disabled = sdkUnavailable;
+    if (reset) { reset.disabled = sdkUnavailable; reset.classList.toggle('hidden', signUpMode); }
     if (!currentUser) initCaptcha();
   }
 
@@ -653,7 +655,6 @@
   async function signOut() {
     if (!currentUser) return;
     const ok = await appConfirm('Sair da conta?', {
-      message: 'Seus dados e o treino em andamento serão mantidos. Você poderá entrar novamente quando quiser.',
       confirmText: 'Sair',
       cancelText: 'Continuar conectado'
     });
