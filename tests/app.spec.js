@@ -937,7 +937,7 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await page.locator('#workoutExercises input[placeholder="kg"]').first().fill('30');
   const editAboveFinish = await page.evaluate(() => {
     const buttons = [...document.querySelectorAll('#page-workout button')];
-    const edit = buttons.find(b => b.textContent.trim() === 'Editar ficha').getBoundingClientRect();
+    const edit = buttons.find(b => b.textContent.trim() === 'Editar').getBoundingClientRect();
     const finish = buttons.find(b => b.textContent.trim() === 'Finalizar treino').getBoundingClientRect();
     return edit.bottom <= finish.top;
   });
@@ -1659,6 +1659,58 @@ test('CAPTCHA Turnstile invisível dispara ao agir e envia token no login, cadas
   await panel.locator('#cloudSignUpBtn').click();
   await expect.poll(() => page.evaluate(() => window.__authCalls)).toContainEqual(['signUp', 'token-teste']);
   expect(await page.evaluate(() => window.__captchaExecutions)).toBe(3);
+});
+
+test('login mostra estado ocupado imediato, erro em largura total e cadastro existente sem enumerar', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'layout mobile');
+  await page.route('**/turnstile/v0/api.js*', route => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `let cb;window.turnstile={render(el,opts){cb=opts.callback;return 'widget-1';},execute(){setTimeout(()=>cb('token-teste'),250);},reset(){}};`
+  }));
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `
+      window.supabase={createClient(){return{auth:{
+        onAuthStateChange(){},
+        async getSession(){return{data:{session:null},error:null};},
+        async signInWithPassword(){return{data:{},error:{message:'Invalid login credentials'}};},
+        async signUp(){return{data:{session:null,user:{identities:[]}},error:null};}
+      }};}};
+    `
+  }));
+  await page.evaluate(() => { localStorage.removeItem('meu-treino-auth-v1'); localStorage.removeItem('meuTreinoCloudLastUserV1'); });
+  for (const height of [740, 804, 915]) {
+    await page.setViewportSize({ width: 412, height });
+    await page.reload();
+    const panel = page.locator('#page-login');
+    await panel.locator('#cloudEmail').fill('existente@exemplo.com');
+    await panel.locator('#cloudPassword').fill('SenhaErrada123');
+    await panel.locator('#cloudSignInBtn').click();
+    await expect(panel.locator('#cloudSignInBtn')).toHaveText('Entrando…');
+    await expect(panel.locator('#cloudSignInBtn')).toBeDisabled();
+    await expect(panel.locator('#cloudLoginStatus')).toContainText('E-mail ou senha incorretos.');
+    await expect(panel.locator('#cloudSignInBtn')).toHaveText('Entrar');
+    await expect(panel.locator('#cloudSignInBtn')).toBeEnabled();
+    const boxes = await panel.evaluate(el => {
+      const status = el.querySelector('#cloudLoginStatus').getBoundingClientRect();
+      const email = el.querySelector('#cloudEmail').getBoundingClientRect();
+      return { statusLeft: status.left, statusRight: status.right, emailLeft: email.left, emailRight: email.right,
+        scrollH: document.documentElement.scrollHeight, innerH: window.innerHeight,
+        panelBottom: el.querySelector('.loginPanel').getBoundingClientRect().bottom };
+    });
+    expect(Math.abs(boxes.statusLeft - boxes.emailLeft)).toBeLessThanOrEqual(1);
+    expect(Math.abs(boxes.statusRight - boxes.emailRight)).toBeLessThanOrEqual(1);
+    expect(boxes.scrollH).toBeLessThanOrEqual(boxes.innerH + 1);
+    expect(boxes.panelBottom).toBeLessThanOrEqual(height);
+  }
+  await page.locator('#cloudSignUpBtn').click();
+  await page.locator('#cloudPasswordConfirm').fill('SenhaErrada123');
+  await page.locator('#cloudSignUpBtn').click();
+  await expect(page.locator('#cloudSignUpBtn')).toHaveText('Cadastrando…');
+  await expect(page.locator('#cloudSignUpBtn')).toBeDisabled();
+  await expect(page.locator('#cloudLoginStatus')).toContainText('Se este e-mail já tiver uma conta, entre com sua senha ou use “Esqueci minha senha”.');
+  await expect(page.locator('#cloudLoginStatus')).not.toContainText('Conta criada');
+  await expect(page.locator('#cloudSignUpBtn')).toHaveText('Primeiro acesso? Criar conta');
 });
 
 test('login estilo Instagram: sem card, sem toggle e botão Google', async ({ page }) => {
@@ -2646,6 +2698,25 @@ test('treino mantém layout de referência e Desempenho sem cor do título', asy
   });
   expect(historyButtonStyle.borderWidth).toBe('1px');
   expect(historyButtonStyle.background).not.toBe('rgba(0, 0, 0, 0)');
+  const optionB = await page.evaluate(() => {
+    const title = document.querySelector('#page-workout .pageTitleRow').getBoundingClientRect();
+    const edit = document.querySelector('.workoutEditBtn').getBoundingClientRect();
+    const finish = document.querySelector('.workoutFinishTop').getBoundingClientRect();
+    const panel = document.querySelector('.referenceModePanel').getBoundingClientRect();
+    const record = document.querySelector('.workoutRecord');
+    const history = document.querySelector('.workoutExerciseHistoryButton');
+    const rs = getComputedStyle(record), hs = getComputedStyle(history);
+    return { editInsideTitle: edit.top >= title.top && edit.bottom <= title.bottom,
+      finishHeight: Math.round(finish.height), finishWidth: Math.round(finish.width), panelWidth: Math.round(panel.width),
+      recordBg: rs.backgroundColor, historyBg: hs.backgroundColor, recordBorder: rs.borderTopColor, historyBorder: hs.borderTopColor,
+      recordValueRightGap: Math.round(record.getBoundingClientRect().right - record.querySelector('.workoutRecordDate').getBoundingClientRect().right) };
+  });
+  expect(optionB.editInsideTitle).toBeTruthy();
+  expect(optionB.finishHeight).toBe(48);
+  expect(optionB.finishWidth).toBe(optionB.panelWidth);
+  expect(optionB.recordBg).toBe(optionB.historyBg);
+  expect(optionB.recordBorder).toBe(optionB.historyBorder);
+  expect(optionB.recordValueRightGap).toBeLessThanOrEqual(12);
 
   await page.locator('#tab-exercises').click();
   await page.getByRole('button', { name: /Desempenho Geral/ }).click();
@@ -2888,7 +2959,7 @@ test('espaçamento genérico segue os parâmetros em todas as abas', async ({ pa
   await page.evaluate(() => {
     db.routines = [1,2,3,4].map(i => ({id:940+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
     db.weights = {'2026-12-20':71.5,'2026-12-29':70.7};
-    renderRoutines(); renderWeight();
+renderRoutines(); renderWeight();
   });
   // Regra combinada, igual para toda tela: um único parâmetro de
   // espaçamento, 12px entre blocos e 12px até a navegação nas telas que
@@ -2897,8 +2968,10 @@ test('espaçamento genérico segue os parâmetros em todas as abas', async ({ pa
   const closingPages = ['home','exercises','weight','catalog','activity-catalog'];
   for (const height of [740, 804, 852, 915, 'tardio']) {
     await page.setViewportSize({width: 412, height: (height === 'tardio' ? 804 : height)});
+    await page.evaluate(() => { workout = null; renderActiveWorkoutShortcut(); });
     if (height === 'tardio') await page.evaluate(() => { document.querySelector('header').style.paddingTop = '34px'; document.querySelector('.tabs').style.height = '104px'; });
-    for (const pg of ['home','exercises','activities','weight','catalog','activity-catalog']) {
+    for (const pg of ['home','exercises','activities','weight','catalog','activity-catalog','workout']) {
+      if (pg === 'workout') await page.evaluate(() => { db.exercises = [{id:1,name:'Supino',notes:''}]; currentRoutine = db.routines[0]; workout = {routineId:941,routineName:'Ficha 1',startedAt:new Date().toISOString(),exercises:[{exerciseId:1,name:'Supino',notes:'',sets:[{weight:'',reps:''},{weight:'',reps:''}]}]}; renderWorkout(); });
       await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
       await waitForLayout(page);
       const m = await page.evaluate(() => {
