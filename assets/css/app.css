@@ -1768,3 +1768,8 @@ main>section>*{margin-top:0!important;margin-bottom:0!important}
 .routinesInside{flex:0 1 auto;max-height:none;min-height:0;align-content:start;grid-auto-rows:max-content}
 
 .cloudAuthButtons #cloudSignUpBtn.authLink{order:4}
+
+/* Peso: Evolução fecha a página com respiro --space-bottom até a navegação;
+   Registros fica --space-bottom abaixo dela, começando no topo da navegação,
+   sem espiar. O gap da seção já dá --space-block; entra só a diferença. */
+#page-weight>.weightRecordsPanel{margin-top:calc(var(--space-bottom) - var(--space-block))!important}
