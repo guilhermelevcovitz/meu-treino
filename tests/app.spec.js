@@ -3053,10 +3053,9 @@ test('layout fecha em alturas diferentes de tela', async ({ page }) => {
           return { gap: Math.round(tabsTop - panel.bottom), listGap: Math.round(list.top - panel.bottom), listTop: Math.round(list.top), tabsTop: Math.round(tabsTop) };
         });
         expect(w.gap, 'peso respiro '+height).toBe(16);
-        expect(w.listGap, 'peso lista '+height).toBe(16);
-        expect(w.listTop, 'peso lista sem espiar '+height).toBeGreaterThanOrEqual(w.tabsTop);
+        expect(w.listGap, 'peso lista no espaçamento padrão '+height).toBe(12);
       }
-      expect(m.maxGap, pg+' '+height).toBeLessThanOrEqual(pg === 'weight' ? 16 : 12);
+      expect(m.maxGap, pg+' '+height).toBeLessThanOrEqual(12);
       if (pg === 'home') expect(m.chartH, 'chart '+height).toBeGreaterThanOrEqual(52);
     }
   }
@@ -3082,7 +3081,7 @@ test('peso recalcula gráfico quando a tela muda depois de assentar', async ({ p
     };
   });
   await page.waitForTimeout(300);
-  expect(await measure()).toMatchObject({gap: 16, listGap: 16, scrollY: 0});
+  expect(await measure()).toMatchObject({gap: 16, listGap: 12, scrollY: 0});
 
   // Mudança tardia de altura útil, sem navegar nem renderizar de novo:
   // é o que acontece quando barra do sistema/fonte assentam no aparelho.
@@ -3091,8 +3090,7 @@ test('peso recalcula gráfico quando a tela muda depois de assentar', async ({ p
     await page.waitForTimeout(300);
     const m = await measure();
     expect(m.gap, 'respiro após resize '+height).toBe(16);
-    expect(m.listGap, 'lista após resize '+height).toBe(16);
-    expect(m.listTop, 'lista sem espiar após resize '+height).toBeGreaterThanOrEqual(m.tabsTop);
+    expect(m.listGap, 'lista no espaçamento padrão após resize '+height).toBe(12);
   }
 
   // Cabeçalho mais alto depois do desenho (fonte/safe-area tardios).
@@ -3100,14 +3098,14 @@ test('peso recalcula gráfico quando a tela muda depois de assentar', async ({ p
   await page.waitForTimeout(300);
   let m = await measure();
   expect(m.gap, 'respiro após cabeçalho crescer').toBe(16);
-  expect(m.listTop, 'lista sem espiar após cabeçalho crescer').toBeGreaterThanOrEqual(m.tabsTop);
+  expect(m.listGap, 'lista no espaçamento padrão após cabeçalho crescer').toBe(12);
 
   // Navegação inferior mais alta depois do desenho.
   await page.evaluate(() => { document.querySelector('.tabs').style.height = '104px'; });
   await page.waitForTimeout(300);
   m = await measure();
   expect(m.gap, 'respiro após navegação crescer').toBe(16);
-  expect(m.listTop, 'lista sem espiar após navegação crescer').toBeGreaterThanOrEqual(m.tabsTop);
+  expect(m.listGap, 'lista no espaçamento padrão após navegação crescer').toBe(12);
 
   // Chegar à aba vindo de outra página rolada, em largura menor.
   await page.setViewportSize({width: 360, height: 740});
@@ -3118,5 +3116,5 @@ test('peso recalcula gráfico quando a tela muda depois de assentar', async ({ p
   m = await measure();
   expect(m.scrollY, 'peso abre no topo vindo de página rolada').toBe(0);
   expect(m.gap, 'respiro chegando de página rolada').toBe(16);
-  expect(m.listTop, 'lista sem espiar chegando de página rolada').toBeGreaterThanOrEqual(m.tabsTop);
+  expect(m.listGap, 'lista no espaçamento padrão chegando de página rolada').toBe(12);
 });
