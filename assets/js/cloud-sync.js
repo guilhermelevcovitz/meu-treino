@@ -55,6 +55,8 @@
   let initializedUserId = null;
   let readyPromise = Promise.resolve();
   let signUpMode = false;
+  let authBusyAction = null;
+  let authBusyLabel = '';
   // Turnstile invisível: nenhuma caixa na tela. A validação só é disparada
   // ao tocar em Entrar, Cadastrar ou recuperar senha; se o sistema
   // desconfiar, o próprio widget apresenta o desafio nesse momento.
@@ -202,19 +204,26 @@
     const reset = document.getElementById('cloudResetPasswordBtn');
     const confirmField = document.getElementById('cloudPasswordConfirmField');
     if (confirmField) confirmField.classList.toggle('hidden', !signUpMode);
+    const busy = Boolean(authBusyAction);
     if (signIn) {
-      signIn.disabled = sdkUnavailable;
-      signIn.textContent = signUpMode ? 'Já tenho conta' : 'Entrar';
+      signIn.disabled = sdkUnavailable || busy;
+      signIn.textContent = authBusyAction === 'cloudSignInBtn' ? authBusyLabel : (signUpMode ? 'Já tenho conta' : 'Entrar');
       signIn.className = signUpMode ? 'authLink' : 'authPrimary';
+      signIn.setAttribute('aria-busy', String(authBusyAction === 'cloudSignInBtn'));
     }
     if (signUp) {
-      signUp.disabled = sdkUnavailable;
-      signUp.textContent = signUpMode ? 'Cadastrar' : 'Primeiro acesso? Criar conta';
+      signUp.disabled = sdkUnavailable || busy;
+      signUp.textContent = authBusyAction === 'cloudSignUpBtn' ? authBusyLabel : (signUpMode ? 'Cadastrar' : 'Primeiro acesso? Criar conta');
       signUp.className = signUpMode ? 'authPrimary' : 'authLink';
+      signUp.setAttribute('aria-busy', String(authBusyAction === 'cloudSignUpBtn'));
     }
-    if (reset) { reset.disabled = sdkUnavailable; reset.classList.toggle('hidden', signUpMode); }
+    if (reset) {
+      reset.disabled = sdkUnavailable || busy;
+      reset.textContent = authBusyAction === 'cloudResetPasswordBtn' ? authBusyLabel : 'Esqueci minha senha';
+      reset.classList.toggle('hidden', signUpMode);
+    }
     const google = document.getElementById('cloudGoogleBtn');
-    if (google) google.disabled = sdkUnavailable;
+    if (google) google.disabled = sdkUnavailable || busy;
     if (!currentUser) initCaptcha();
   }
 
@@ -588,7 +597,7 @@
     if (!email || !password || !confirmation) return setStatus('Informe e-mail e preencha os dois campos de senha.', 'info');
     if (password.length < 8) return setStatus('Use uma senha com pelo menos 8 caracteres.', 'info');
     if (password !== confirmation) return setStatus('As senhas não coincidem. Confira os dois campos.', 'info');
-    toggleBusy(true);
+    toggleBusy(true, 'cloudSignUpBtn', 'Cadastrando…');
     try {
       const token = await getCaptchaToken();
       if (!token) return setStatus(CAPTCHA_FAIL_MESSAGE, 'info');
@@ -600,6 +609,12 @@
       if (error) throw error;
       if (data.session) {
         await activateUser(data.session.user);
+      } else if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+        // Resposta anti-enumeração do Supabase para e-mail já cadastrado:
+        // orientar sem confirmar a existência da conta para terceiros.
+        signUpMode = false;
+        renderPanel();
+        setStatus('Se este e-mail já tiver uma conta, entre com sua senha ou use “Esqueci minha senha”.', 'info');
       } else {
         signUpMode = false;
         renderPanel();
@@ -626,7 +641,7 @@
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
     if (!email || !password) return setStatus('Informe e-mail e senha.', 'info');
-    toggleBusy(true);
+    toggleBusy(true, 'cloudSignInBtn', 'Entrando…');
     try {
       const token = await getCaptchaToken();
       if (!token) return setStatus(CAPTCHA_FAIL_MESSAGE, 'info');
@@ -643,7 +658,7 @@
 
   async function signInWithGoogle() {
     if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
-    toggleBusy(true);
+    toggleBusy(true, 'cloudGoogleBtn');
     try {
       const native = isNativeApp();
       const { data, error } = await client.auth.signInWithOAuth({
@@ -688,7 +703,7 @@
     const email = document.getElementById('cloudEmail')?.value.trim();
     if (!email) return setStatus('Informe o e-mail da sua conta para receber o link.', 'info');
     if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
-    toggleBusy(true);
+    toggleBusy(true, 'cloudResetPasswordBtn', 'Enviando…');
     try {
       const token = await getCaptchaToken();
       if (!token) return setStatus(CAPTCHA_FAIL_MESSAGE, 'info');
@@ -721,11 +736,10 @@
     else setStatus('Senha atualizada.', 'success');
   }
 
-  function toggleBusy(busy) {
-    ['cloudSignInBtn', 'cloudSignUpBtn', 'cloudResetPasswordBtn', 'cloudGoogleBtn'].forEach(id => {
-      const button = document.getElementById(id);
-      if (button) button.disabled = busy || !client;
-    });
+  function toggleBusy(busy, actionId = null, label = '') {
+    authBusyAction = busy ? actionId : null;
+    authBusyLabel = busy ? label : '';
+    renderPanel();
   }
 
   async function signOut() {
