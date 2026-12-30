@@ -62,17 +62,19 @@ function drawExerciseChart(){
 }
 
 
-function weightBottomGap(){
+/* Único respiro inferior do app: --space-bottom, lido do parâmetro.
+   Nenhum número de espaçamento solto no código do gráfico. */
+function spaceBottom(){
   const value=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-bottom'));
-  return Number.isFinite(value)&&value>0?value:16;
+  return Number.isFinite(value)&&value>0?value:0;
 }
 function weightChartTargetHeight(box,currentH){
   const panel=box.closest('.panel');
   const tabs=document.querySelector('.tabs');
   if(!panel||!tabs||panel.getBoundingClientRect().height===0)return null;
   const panelBottomDoc=panel.getBoundingClientRect().bottom+window.scrollY;
-  const desiredBottomDoc=tabs.getBoundingClientRect().top-weightBottomGap();
-  return Math.max(120,Math.round((currentH+desiredBottomDoc-panelBottomDoc)*10)/10);
+  const desiredBottomDoc=tabs.getBoundingClientRect().top-spaceBottom();
+  return Math.max(0,Math.round((currentH+desiredBottomDoc-panelBottomDoc)*10)/10);
 }
 let weightChartSettleFrame=0;
 function scheduleWeightChartSettle(){
@@ -174,8 +176,8 @@ function drawChart(containerId='weightChart',forcedH){
     const tabs=document.querySelector('.tabs');
     if(actions&&tabs){
       const gap=tabs.getBoundingClientRect().top-actions.getBoundingClientRect().bottom;
-      const banner=document.querySelector('#activeWorkoutShortcut');const minH=banner&&!banner.classList.contains('hidden')?96:44;const target=Math.round(Math.max(minH,Math.min(340,H+gap-16)));
-      if(Math.abs(target-H)>8||gap<16&&target!==H)drawChart(containerId,target);
+      const banner=document.querySelector('#activeWorkoutShortcut');const minH=banner&&!banner.classList.contains('hidden')?96:44;const target=Math.round(Math.max(minH,Math.min(340,H+gap-spaceBottom())));
+      if(Math.abs(target-H)>8||gap<spaceBottom()&&target!==H)drawChart(containerId,target);
     }
   }
 }function hideChartTooltip(container){

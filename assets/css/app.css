@@ -15,6 +15,10 @@
   --gap-title:10px;
   --space-bottom:16px;
   --title-height:20px;
+  /* Alturas reais do chrome, medidas em runtime (app.js) e usadas pelas
+     telas que fecham a página; os valores aqui são só o ponto de partida. */
+  --header-height:65px;
+  --tabs-height:calc(78px + env(safe-area-inset-bottom));
 }
 
 [data-theme=dark] {
@@ -38,7 +42,7 @@ body {
   background:var(--bg);
   color:var(--text);
   font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-  padding-bottom:calc(96px + env(safe-area-inset-bottom));
+  padding-bottom:calc(var(--tabs-height) + var(--space-bottom));
 }
 
 header {
@@ -102,7 +106,7 @@ h3 {
 main {
   max-width:720px;
   margin:auto;
-  padding:16px 13px;
+  padding:var(--space-bottom) 13px;
 }
 
 .muted {
@@ -189,7 +193,7 @@ label {
   left:0;
   right:0;
   z-index:5;
-  height:calc(78px + env(safe-area-inset-bottom));
+  height:var(--tabs-height);
   box-sizing:border-box;
   background:var(--panel);
   border-top:1px solid var(--line);
@@ -1756,14 +1760,17 @@ main>section>*{margin-top:0!important;margin-bottom:0!important}
 .panel>.row:first-child>b, .panel>.row:first-child .grow>b{display:flex;align-items:center;height:var(--title-height)}
 
 .panel.activeWorkoutShortcut>.row:first-child{height:auto}
-#page-catalog, #page-activity-catalog{height:calc(100dvh - 179px)}
+/* Telas que fecham a página (catálogos e Academia): altura derivada só
+   dos parâmetros — chrome medido, respiro do topo e --space-bottom até a
+   navegação. Nenhuma medida solta por tela. */
+#page-catalog, #page-activity-catalog, #page-exercises{height:calc(100dvh - var(--header-height) - var(--tabs-height) - var(--space-bottom) - var(--space-bottom))}
 .catalogListPanel{flex:1;display:flex;flex-direction:column;min-height:0}
 .catalogListScroll{flex:1;max-height:none;min-height:0}
 #calendarMonths{display:flex;flex-direction:column;gap:var(--space-block)}
 #calendarMonths>*{margin:0!important}
 #page-calendar .activityLegend{margin-top:var(--space-block)}
 #exercisePicker{z-index:60}
-#page-exercises{height:calc(100dvh - 179px);justify-content:flex-start}
+#page-exercises{justify-content:flex-start}
 #page-exercises>.panel:has(#routines){flex:0 1 auto;display:flex;flex-direction:column;min-height:0}
 .routinesInside{flex:0 1 auto;max-height:none;min-height:0;align-content:start;grid-auto-rows:max-content}
 
