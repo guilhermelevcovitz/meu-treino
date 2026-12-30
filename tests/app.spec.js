@@ -1764,6 +1764,43 @@ test('CAPTCHA Turnstile envia token no login, cadastro e recuperação', async (
   await expect.poll(() => page.evaluate(() => window.__authCalls)).toContainEqual(['signUp', 'token-teste']);
 });
 
+test('login estilo Instagram: sem card, manter conectado e botão Google', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'layout mobile');
+  await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `
+      window.__authCalls=[];
+      window.supabase={createClient(url,key,opts){window.__authStorage=opts.auth.storage;return{auth:{
+        onAuthStateChange(){},
+        async getSession(){return{data:{session:null},error:null};},
+        async signInWithPassword(){return{data:{},error:{message:'Invalid login credentials'}};},
+        async signInWithOAuth(args){window.__authCalls.push(['google',args.provider,args.options.redirectTo]);return{data:{},error:null};}
+      }};}};
+    `
+  }));
+  await page.evaluate(() => { localStorage.removeItem('meu-treino-auth-v1'); localStorage.removeItem('meuTreinoRememberSessionV1'); });
+  await page.reload();
+  await expect(page.locator('#page-login')).toBeVisible();
+  await expect(page.locator('.loginPanel.panel')).toHaveCount(0);
+  const remember = page.locator('#cloudRemember');
+  await expect(remember).toBeChecked();
+  await expect(page.getByText('Manter conectado')).toBeVisible();
+  await expect(page.locator('#cloudGoogleBtn')).toContainText('Continuar com Google');
+  await expect(page.locator('.authDivider')).toContainText('ou');
+  // desligado: sessão não vai para o localStorage
+  await page.locator('.rememberRow').click();
+  await expect(remember).not.toBeChecked();
+  await page.locator('#cloudGoogleBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__authCalls)).toContainEqual(['google', 'google', expect.stringContaining('http')]);
+  const storageCheck = await page.evaluate(() => {
+    window.__authStorage.setItem('meu-treino-auth-v1', '{"user":{"id":"x"}}');
+    return { persisted: localStorage.getItem('meu-treino-auth-v1'), memory: window.__authStorage.getItem('meu-treino-auth-v1'), flag: localStorage.getItem('meuTreinoRememberSessionV1') };
+  });
+  expect(storageCheck.persisted).toBeNull();
+  expect(storageCheck.memory).toContain('"id":"x"');
+  expect(storageCheck.flag).toBe('0');
+});
+
 test('permite excluir um registro antigo de peso e atualiza os dois gráficos', async ({ page }) => {
   const day = new Date();
   day.setDate(day.getDate()-45);
