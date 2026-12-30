@@ -65,7 +65,7 @@ function drawExerciseChart(){
 /* Único respiro inferior do app: --space-bottom, lido do parâmetro.
    Nenhum número de espaçamento solto no código do gráfico. */
 function spaceBottom(){
-  const value=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-bottom'));
+  const styles=getComputedStyle(document.documentElement);const value=parseFloat(styles.getPropertyValue('--space-bottom'))||parseFloat(styles.getPropertyValue('--space-block'));
   return Number.isFinite(value)&&value>0?value:0;
 }
 function weightChartTargetHeight(box,currentH){
@@ -177,7 +177,7 @@ function drawChart(containerId='weightChart',forcedH){
     if(actions&&tabs){
       const gap=tabs.getBoundingClientRect().top-actions.getBoundingClientRect().bottom;
       const banner=document.querySelector('#activeWorkoutShortcut');const minH=banner&&!banner.classList.contains('hidden')?96:44;const target=Math.round(Math.max(minH,Math.min(340,H+gap-spaceBottom())));
-      if(Math.abs(target-H)>8||gap<spaceBottom()&&target!==H)drawChart(containerId,target);
+      if(Math.abs(target-H)>1)drawChart(containerId,target);
     }
   }
 }function hideChartTooltip(container){
@@ -230,8 +230,11 @@ document.addEventListener('scroll',event=>{
    cabeçalho, formulário ou navegação recalcula o gráfico do Peso a partir
    do layout real, sem depender de navegar de novo para a aba. */
 function redrawVisibleWeightChart(){
-  const page=document.getElementById('page-weight');
-  if(page&&!page.classList.contains('hidden')&&window.innerWidth<=600)drawChart('weightChart');
+  if(window.innerWidth>600)return;
+  const weight=document.getElementById('page-weight');
+  if(weight&&!weight.classList.contains('hidden'))drawChart('weightChart');
+  const home=document.getElementById('page-home');
+  if(home&&!home.classList.contains('hidden'))drawChart('dashboardWeightChart');
 }
 window.addEventListener('resize',redrawVisibleWeightChart);
 window.addEventListener('orientationchange',()=>requestAnimationFrame(redrawVisibleWeightChart));
