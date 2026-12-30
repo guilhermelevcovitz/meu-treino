@@ -549,16 +549,16 @@
       signUpMode = true;
       renderPanel();
       setStatus('', 'info');
-      document.getElementById('cloudPasswordConfirm')?.focus();
+      document.getElementById('cloudEmail')?.focus();
       return;
     }
     if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
     const confirmation = document.getElementById('cloudPasswordConfirm')?.value || '';
-    if (!email || !password || !confirmation) return setStatus('Informe e-mail e preencha os dois campos de senha.', 'warning');
-    if (password.length < 8) return setStatus('Use uma senha com pelo menos 8 caracteres.', 'warning');
-    if (password !== confirmation) return setStatus('As senhas não coincidem. Confira os dois campos.', 'warning');
+    if (!email || !password || !confirmation) return setStatus('Informe e-mail e preencha os dois campos de senha.', 'info');
+    if (password.length < 8) return setStatus('Use uma senha com pelo menos 8 caracteres.', 'info');
+    if (password !== confirmation) return setStatus('As senhas não coincidem. Confira os dois campos.', 'info');
     toggleBusy(true);
     try {
       const token = await getCaptchaToken();
@@ -588,13 +588,14 @@
       signUpMode = false;
       renderPanel();
       setStatus('', 'info');
+      document.getElementById('cloudEmail')?.focus();
       return;
     }
     if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     renderPanel();
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
-    if (!email || !password) return setStatus('Informe e-mail e senha.', 'warning');
+    if (!email || !password) return setStatus('Informe e-mail e senha.', 'info');
     toggleBusy(true);
     try {
       const token = await getCaptchaToken();
@@ -610,9 +611,9 @@
   }
 
   async function resetPassword() {
-    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     const email = document.getElementById('cloudEmail')?.value.trim();
-    if (!email) return setStatus('Informe o e-mail da sua conta para receber o link.', 'warning');
+    if (!email) return setStatus('Informe o e-mail da sua conta para receber o link.', 'info');
+    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     toggleBusy(true);
     try {
       const token = await getCaptchaToken();
@@ -637,7 +638,7 @@
     });
     if (password === null) return;
     if (password.length < 8) {
-      setStatus('A senha deve ter pelo menos 8 caracteres.', 'warning');
+      setStatus('A senha deve ter pelo menos 8 caracteres.', 'info');
       return;
     }
     const { error } = await client.auth.updateUser({ password });

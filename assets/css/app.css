@@ -1208,7 +1208,7 @@ html[data-theme="light"] .themeIcon [data-theme-icon="light"], html[data-theme="
 }
 .cloudAuthButtons .authPrimary{order:0;width:100%;min-height:52px}
 .cloudAuthButtons .authLink{order:1;align-self:center;min-height:44px;padding:8px 12px;background:transparent;border:0;box-shadow:none;color:var(--accent);font-size:14px;font-weight:650}
-.cloudAuthButtons .authLink:hover,.cloudAuthButtons .authLink:focus-visible{background:var(--soft);box-shadow:none}
+.cloudAuthButtons .authLink:hover,.cloudAuthButtons .authLink:focus-visible,.cloudAuthButtons .authLink:active{background:transparent;box-shadow:none}
 .cloudAuthButtons #cloudResetPasswordBtn{order:2;color:var(--muted);font-weight:600}
 .cloudUserEmail {
   display:block;
