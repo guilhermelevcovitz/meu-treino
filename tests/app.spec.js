@@ -1796,6 +1796,14 @@ test('login estilo Instagram: sem card, manter conectado e botão Google', async
   await expect(page.getByText('Manter conectado')).toBeVisible();
   await expect(page.locator('#cloudGoogleBtn')).toContainText('Continuar com Google');
   await expect(page.locator('.authDivider')).toContainText('ou');
+  const spacing = await page.evaluate(() => {
+    const rect = sel => document.querySelector(sel).getBoundingClientRect();
+    const primary = rect('#cloudSignInBtn'), divider = rect('.authDivider'), google = rect('#cloudGoogleBtn');
+    const forgot = rect('#cloudResetPasswordBtn'), password = rect('#cloudPassword');
+    return { before: divider.top - primary.bottom, after: google.top - divider.bottom, forgotLeft: forgot.left, passwordLeft: password.left };
+  });
+  expect(Math.abs(spacing.before - spacing.after)).toBeLessThanOrEqual(1);
+  expect(Math.abs(spacing.forgotLeft - spacing.passwordLeft)).toBeLessThanOrEqual(2);
   // desligado: sessão não vai para o localStorage
   await page.locator('.rememberRow').click();
   await expect(remember).not.toBeChecked();
