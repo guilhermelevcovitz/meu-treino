@@ -344,6 +344,9 @@ label {
 .sethead span:first-child, .sethead span:nth-child(2) {
   text-align:left;
 }
+.sethead span:nth-child(2), .reference {
+  padding-left:var(--space-block);
+}
 
 .setrow {
   padding:5px 0;
@@ -360,7 +363,7 @@ label {
 }
 
 .setnum {
-  text-align:left;
+  text-align:center;
   color:var(--muted);
   font-size:13px;
 }

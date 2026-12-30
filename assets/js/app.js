@@ -94,33 +94,44 @@ if('ResizeObserver' in window){
     try{chromeObserver.observe(el,{box:'border-box'})}catch{chromeObserver.observe(el)}
   });
 }
-/* Bloquear o celular ou sair e voltar com campo focado fecha o teclado,
-   muda a altura útil e o navegador reposiciona a rolagem sozinho, fazendo
-   o card do treino saltar. Ao ocultar, guarda rolagem e campo; ao voltar
-   (e no resize do visualViewport logo depois), restaura os dois sem salto. */
-let scrollSnapshot=null;
-let scrollRestoreUntil=0;
-function restoreScrollSnapshot(){
-  if(!scrollSnapshot||Date.now()>scrollRestoreUntil)return;
-  const {y,field}=scrollSnapshot;
-  if(field&&field.isConnected&&document.activeElement!==field)field.focus({preventScroll:true});
-  if(Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,behavior:'instant'});
+/* Bloquear o celular ou sair e voltar com campo focado fecha e reabre o
+   teclado, mudando a altura útil. Restaurar o scrollY guardado ao ocultar
+   desfaz a revelação do campo que o Android faz ao reabrir o teclado e
+   joga o campo para baixo dele (vídeo 1.13.34). O padrão correto é só
+   garantir o campo focado visível na altura útil atual, com a menor
+   rolagem necessária, durante a janela de retorno; toque do usuário
+   cancela qualquer ajuste. */
+let returnField=null;
+let returnUntil=0;
+function revealReturnField(){
+  if(!returnField||Date.now()>returnUntil)return;
+  const field=returnField;
+  if(!field.isConnected)return;
+  if(document.activeElement!==field)field.focus({preventScroll:true});
+  const viewport=window.visualViewport;
+  const viewTop=viewport?viewport.offsetTop:0;
+  const viewBottom=viewTop+(viewport?viewport.height:window.innerHeight);
+  const rect=field.getBoundingClientRect();
+  const margin=12;
+  if(rect.bottom>viewBottom-margin)window.scrollBy({top:rect.bottom-(viewBottom-margin),behavior:'instant'});
+  else if(rect.top<viewTop+margin)window.scrollBy({top:rect.top-(viewTop+margin),behavior:'instant'});
+}
+function armReturnReveal(){
+  if(!returnField)return;
+  returnUntil=Date.now()+3000;
+  requestAnimationFrame(revealReturnField);
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     const field=document.activeElement;
-    scrollSnapshot={y:window.scrollY,field:field&&field.matches?.('#page-workout input')?field:null};
-  }else{
-    scrollRestoreUntil=Date.now()+1200;
-    requestAnimationFrame(restoreScrollSnapshot);
-    setTimeout(restoreScrollSnapshot,120);
-  }
+    returnField=field&&field.matches?.('#page-workout input')?field:null;
+  }else armReturnReveal();
 });
-window.visualViewport?.addEventListener('resize',restoreScrollSnapshot);
-window.addEventListener('pageshow',()=>{
-  scrollRestoreUntil=Date.now()+1200;
-  requestAnimationFrame(restoreScrollSnapshot);
-});
+window.visualViewport?.addEventListener('resize',revealReturnField);
+window.addEventListener('resize',revealReturnField);
+window.addEventListener('pageshow',armReturnReveal);
+['pointerdown','touchstart','wheel'].forEach(type=>
+  window.addEventListener(type,()=>{returnUntil=0},{passive:true}));
 history.replaceState({meuTreinoPage:'login'},'',location.href);
 window.addEventListener('popstate',event=>{
   const picker=document.getElementById('exercisePicker');
