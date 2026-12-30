@@ -137,6 +137,18 @@ function drawChart(containerId='weightChart',forcedH){
   const labels=labelIndexes.map(index=>{const anchor=index===0?'start':index===days.length-1?'end':'middle';const lx=index===0?x(index)-2:index===days.length-1?x(index)+2:x(index);return '<text x="'+lx+'" y="'+(H-4)+'" text-anchor="'+anchor+'" fill="var(--muted)" font-size="10" font-weight="600">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>'}).join('');
   box.innerHTML='<div class="weightChartLayout"><svg class="weightYAxis" width="42" height="'+H+'" viewBox="0 0 42 '+H+'" aria-hidden="true">'+yAxis+'</svg><div class="chartWrap weightPlotScroll"><svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+xAxisLine+xTicks+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg></div></div>';
   const plot=box.querySelector('.weightPlotScroll');if(plot)plot.scrollLeft=plot.scrollWidth;
+  // Ajuste fino da aba Peso: mede o painel já desenhado contra o topo real
+  // da navegação e redesenha uma vez para fechar no respiro padrão de 16px,
+  // mesmo quando fonte/safe-area do aparelho diferem da estimativa inicial.
+  if(containerId==='weightChart'&&window.innerWidth<=600&&!forcedH&&window.scrollY===0){
+    const tabs=document.querySelector('.tabs');
+    const panel=box.closest('.panel');
+    if(tabs&&panel){
+      const gap=tabs.getBoundingClientRect().top-panel.getBoundingClientRect().bottom;
+      const target=Math.round(Math.max(120,H+gap-16));
+      if(Math.abs(gap-16)>1&&target!==H)drawChart(containerId,target);
+    }
+  }
   // Ajuste fino: o gráfico absorve o espaço livre para as ações rápidas
   // terminarem perto da navegação, sem sobra grande nem rolagem.
   if(containerId==='dashboardWeightChart'&&window.innerWidth<=600&&!forcedH){
