@@ -75,7 +75,7 @@ for (const asset of [
   './assets/js/charts.js?v=113',
   './assets/js/activities.js?v=41',
   './assets/js/data-tools.js?v=37',
-  './assets/js/cloud-sync.js?v=23',
+  './assets/js/cloud-sync.js?v=24',
   './manifest.webmanifest?v=50',
   './assets/img/meu-treino-logo.svg?v=50'
 ]) {

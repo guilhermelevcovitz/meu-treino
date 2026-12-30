@@ -13,7 +13,7 @@ const ASSETS = [
   './assets/js/data-tools.js?v=37',
   './assets/js/core.js?v=40',
   './assets/vendor/supabase-2.120.0.js',
-  './assets/js/cloud-sync.js?v=23',
+  './assets/js/cloud-sync.js?v=24',
   './privacidade.html',
   './termos.html',
   './manifest.webmanifest?v=50',

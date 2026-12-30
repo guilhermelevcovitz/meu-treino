@@ -1773,7 +1773,7 @@ test('CAPTCHA Turnstile invisível dispara ao agir e envia token no login, cadas
   expect(await page.evaluate(() => window.__captchaExecutions)).toBe(3);
 });
 
-test('login estilo Instagram: sem card, manter conectado e botão Google', async ({ page }) => {
+test('login estilo Instagram: sem card, sem toggle e botão Google', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'layout mobile');
   await page.route('**/assets/vendor/supabase-2.120.0.js', route => route.fulfill({
     status: 200, contentType: 'application/javascript',
@@ -1787,13 +1787,12 @@ test('login estilo Instagram: sem card, manter conectado e botão Google', async
       }};}};
     `
   }));
-  await page.evaluate(() => { localStorage.removeItem('meu-treino-auth-v1'); localStorage.removeItem('meuTreinoRememberSessionV1'); });
+  await page.evaluate(() => { localStorage.removeItem('meu-treino-auth-v1'); });
   await page.reload();
   await expect(page.locator('#page-login')).toBeVisible();
   await expect(page.locator('.loginPanel.panel')).toHaveCount(0);
-  const remember = page.locator('#cloudRemember');
-  await expect(remember).toBeChecked();
-  await expect(page.getByText('Manter conectado')).toBeVisible();
+  await expect(page.locator('#cloudRemember')).toHaveCount(0);
+  await expect(page.getByText('Manter conectado')).toHaveCount(0);
   await expect(page.locator('#cloudGoogleBtn')).toContainText('Continuar com Google');
   await expect(page.locator('.authDivider')).toContainText('ou');
   const spacing = await page.evaluate(() => {
@@ -1804,18 +1803,15 @@ test('login estilo Instagram: sem card, manter conectado e botão Google', async
   });
   expect(Math.abs(spacing.before - spacing.after)).toBeLessThanOrEqual(1);
   expect(Math.abs(spacing.forgotLeft - spacing.passwordLeft)).toBeLessThanOrEqual(2);
-  // desligado: sessão não vai para o localStorage
-  await page.locator('.rememberRow').click();
-  await expect(remember).not.toBeChecked();
+  // sessão sempre mantida no aparelho
   await page.locator('#cloudGoogleBtn').click();
   await expect.poll(() => page.evaluate(() => window.__authCalls)).toContainEqual(['google', 'google', expect.stringContaining('http')]);
   const storageCheck = await page.evaluate(() => {
     window.__authStorage.setItem('meu-treino-auth-v1', '{"user":{"id":"x"}}');
-    return { persisted: localStorage.getItem('meu-treino-auth-v1'), memory: window.__authStorage.getItem('meu-treino-auth-v1'), flag: localStorage.getItem('meuTreinoRememberSessionV1') };
+    return { persisted: localStorage.getItem('meu-treino-auth-v1'), stored: window.__authStorage.getItem('meu-treino-auth-v1') };
   });
-  expect(storageCheck.persisted).toBeNull();
-  expect(storageCheck.memory).toContain('"id":"x"');
-  expect(storageCheck.flag).toBe('0');
+  expect(storageCheck.persisted).toContain('"id":"x"');
+  expect(storageCheck.stored).toContain('"id":"x"');
 });
 
 test('permite excluir um registro antigo de peso e atualiza os dois gráficos', async ({ page }) => {

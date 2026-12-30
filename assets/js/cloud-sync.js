@@ -32,25 +32,14 @@
   const ACTIVITY_INTERVAL_MS = 6 * 60 * 60 * 1000;
   const SAFETY_BACKUP_PREFIX = 'meuTreinoCloudSafetyBackupV1:';
   const REDIRECT_URL = window.location.origin + window.location.pathname;
-  const REMEMBER_KEY = 'meuTreinoRememberSessionV1';
   const NATIVE_REDIRECT_URL = 'br.com.meutreino.app://auth-callback';
   const isNativeApp = () => Boolean(window.Capacitor?.isNativePlatform?.());
-  // "Manter conectado": ligado grava a sessão no aparelho; desligado, a
-  // sessão vive só na memória e some ao fechar o app.
-  const memoryAuthStorage = new Map();
-  const rememberSession = () => { try { return localStorage.getItem(REMEMBER_KEY) !== '0'; } catch { return true; } };
+  // Sessão sempre mantida no aparelho, como antes do toggle removido.
   const authStorage = {
-    getItem: key => rememberSession() ? localStorage.getItem(key) : (memoryAuthStorage.get(key) ?? null),
-    setItem: (key, value) => { if (rememberSession()) safeSetItem(key, value); else memoryAuthStorage.set(key, value); },
-    removeItem: key => { memoryAuthStorage.delete(key); try { localStorage.removeItem(key); } catch {} }
+    getItem: key => localStorage.getItem(key),
+    setItem: (key, value) => safeSetItem(key, value),
+    removeItem: key => { try { localStorage.removeItem(key); } catch {} }
   };
-  function applyRememberChoice() {
-    const toggle = document.getElementById('cloudRemember');
-    const keep = toggle ? toggle.checked : true;
-    try { localStorage.setItem(REMEMBER_KEY, keep ? '1' : '0'); } catch {}
-    if (!keep) { try { localStorage.removeItem('meu-treino-auth-v1'); } catch {} }
-    return keep;
-  }
 
   let client = null;
   let currentUser = null;
@@ -160,7 +149,6 @@
   const emptyData = () => emptyTrainingData();
 
   function cachedSessionUserId() {
-    if (!rememberSession()) return null;
     try {
       return parseCachedSessionUserId(localStorage.getItem('meu-treino-auth-v1'));
     } catch {
@@ -227,8 +215,6 @@
     if (reset) { reset.disabled = sdkUnavailable; reset.classList.toggle('hidden', signUpMode); }
     const google = document.getElementById('cloudGoogleBtn');
     if (google) google.disabled = sdkUnavailable;
-    const remember = document.getElementById('cloudRemember');
-    if (remember && document.activeElement !== remember) remember.checked = rememberSession();
     if (!currentUser) initCaptcha();
   }
 
@@ -602,7 +588,6 @@
     if (!email || !password || !confirmation) return setStatus('Informe e-mail e preencha os dois campos de senha.', 'info');
     if (password.length < 8) return setStatus('Use uma senha com pelo menos 8 caracteres.', 'info');
     if (password !== confirmation) return setStatus('As senhas não coincidem. Confira os dois campos.', 'info');
-    applyRememberChoice();
     toggleBusy(true);
     try {
       const token = await getCaptchaToken();
@@ -641,7 +626,6 @@
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
     if (!email || !password) return setStatus('Informe e-mail e senha.', 'info');
-    applyRememberChoice();
     toggleBusy(true);
     try {
       const token = await getCaptchaToken();
@@ -659,7 +643,6 @@
 
   async function signInWithGoogle() {
     if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
-    applyRememberChoice();
     toggleBusy(true);
     try {
       const native = isNativeApp();
@@ -833,7 +816,6 @@
   }
 
   function cachedSessionUser() {
-    if (!rememberSession()) return null;
     const session = readJson('meu-treino-auth-v1');
     return session?.user?.id ? session.user : null;
   }
