@@ -1815,8 +1815,7 @@ test('peso pode ser salvo offline na data atual, mas não em data futura', async
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(saved.weights[dates.today]).toBe(70.4);
   expect(saved.weights[dates.tomorrow]).toBeUndefined();
-  await page.context().setOffline(false);
-  await page.goto('./');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.context().setOffline(false)]);
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.locator('#weightList')).toContainText('70,4 kg');
 });
