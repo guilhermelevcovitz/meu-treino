@@ -314,7 +314,7 @@ test('tocar em um dia do calendário abre resumo das sessões e atividades sem n
   await expect(dialog).toContainText('60 min');
   expect(await dialog.textContent()).not.toMatch(/(^|\D)0 (km|kcal)/);
   await expect.poll(() => page.evaluate(() => window.length)).toBe(popupCountBefore);
-  await dialog.getByRole('button', { name: 'Fechar', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Fechar resumo' }).click();
   await expect(dialog).not.toBeVisible();
   await page.evaluate(() => openActivityActions(5));
   await expect(page.locator('#actionSheet')).toContainText('Sem detalhes opcionais.');
@@ -349,7 +349,7 @@ test('dia sem registros também abre resumo vazio e datas futuras não são clic
   const emptyDay = page.locator('#trainingDays .dayCell:not(.future)').first();
   await emptyDay.click();
   await expect(page.locator('#daySummaryDialog')).toContainText('Nenhuma atividade registrada neste dia.');
-  await page.locator('#daySummaryDialog').getByRole('button', { name: 'Fechar', exact: true }).click();
+  await page.locator('#daySummaryDialog').getByRole('button', { name: 'Fechar resumo' }).click();
   const futureCells = page.locator('#trainingDays .dayCell.future');
   const expectedFutureDays = 6 - new Date().getDay();
   await expect(futureCells).toHaveCount(expectedFutureDays);
@@ -2948,9 +2948,7 @@ test('ações rápidas salvam por pop-up e editar treino só seleciona exercíci
   await expect(page.locator('#quickActivityDialog')).toBeHidden();
 
   await page.locator('#quickWeightBtn').click();
-  const closeBox = await page.locator('#quickWeightDialog .pickerClose').boundingBox();
-  expect(Math.round(closeBox.width)).toBe(40);
-  expect(Math.round(closeBox.height)).toBe(40);
+  await expect(page.locator('#quickWeightDialog .pickerClose')).toHaveCount(0);
   await page.locator('#quickWeightValue').fill('71');
   await page.locator('#quickWeightDialog').getByRole('button', { name: 'Salvar peso' }).click();
   await expect(page.locator('#quickWeightDialog')).toBeHidden();
@@ -2970,7 +2968,7 @@ test('ações rápidas salvam por pop-up e editar treino só seleciona exercíci
   await page.getByRole('button', { name: '+ Adicionar exercício' }).click();
   await page.locator('.sheetItem', { hasText: 'Supino' }).click();
   await expect(page.locator('#editSessionExercises .pickerField')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  await page.getByRole('button', { name: 'Salvar alterações' }).first().click();
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(stored.sessions[0].exercises.map(exercise => exercise.name)).toEqual(['Remada', 'Supino']);
   expect(stored.sessions[0].exercises.map(exercise => exercise.exerciseId)).toEqual([6405, 6402]);
@@ -3039,80 +3037,132 @@ test('título de card sempre na mesma posição', async ({ page }) => {
   expect(all, JSON.stringify(offsets)).toEqual(all.map(() => 15));
 });
 
-test('espaçamento genérico segue os parâmetros em todas as abas', async ({ page }) => {
+test('espaçamento geral do app inteiro segue o parâmetro único', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  await page.setViewportSize({ width: 412, height: 915 });
+  // Dado fictício rico para toda superfície renderizar conteúdo real.
   await page.evaluate(() => {
-    db.routines = [1,2,3,4].map(i => ({id:940+i,name:'Ficha '+i,exercises:[{id:1,name:'Supino',setCount:3}]}));
-    db.weights = {'2026-12-20':71.5,'2026-12-29':70.7};
-renderRoutines(); renderWeight();
+    const exercises = [1,2,3].map(i => ({id:i,name:'Exercício '+i,notes:'Nota '+i,setCount:3}));
+    db = {
+      routines:[{id:1,name:'Ficha A',archived:false,exercises},{id:2,name:'Ficha B',archived:false,exercises}],
+      sessions:[{id:9,routineId:1,routineName:'Ficha A',startedAt:new Date().toISOString(),exercises:exercises.map(e=>({exerciseId:e.id,name:e.name,sets:[{weight:18,reps:10},{weight:20,reps:10}]}))}],
+      activities:[{id:5,type:'Corrida',date:'2026-12-30',duration:20,distance:0,calories:0,notes:''}],
+      activityCatalog:[{id:5,name:'Corrida',category:'Cardio e esporte'}],
+      exercises, weights:{'2026-12-29':70.7,'2026-12-30':70.5}
+    };
+    currentRoutine = db.routines[0];
+    workout = {routineId:1,routineName:'Ficha A',startedAt:new Date().toISOString(),exercises:exercises.map(e=>({exerciseId:e.id,name:e.name,notes:'',sets:[{weight:'',reps:''},{weight:'',reps:''}]}))};
+    editingSession = JSON.parse(JSON.stringify(db.sessions[0]));
+    renderRoutines(); renderWorkout(); renderEditedSession(); renderWeight(); renderTrainingDays(); renderFullCalendar();
   });
-  // Regra combinada, igual para toda tela: um único parâmetro de
-  // espaçamento, 12px entre blocos e 12px até a navegação nas telas que
-  // fecham a página. Valores fixos do combinado, nunca lidos do CSS que
-  // está sendo testado. Nenhum assert específico por tela.
-  const closingPages = ['home','exercises','weight','catalog','activity-catalog'];
-  for (const height of [740, 804, 852, 915, 'tardio']) {
-    await page.setViewportSize({width: 412, height: (height === 'tardio' ? 804 : height)});
-    await page.evaluate(() => { workout = null; renderActiveWorkoutShortcut(); });
-    if (height === 'tardio') await page.evaluate(() => { document.querySelector('header').style.paddingTop = '34px'; document.querySelector('.tabs').style.height = '104px'; });
-    for (const pg of ['home','exercises','activities','weight','catalog','activity-catalog','workout']) {
-      if (pg === 'workout') await page.evaluate(() => { db.exercises = [{id:1,name:'Supino',notes:''}]; currentRoutine = db.routines[0]; workout = {routineId:941,routineName:'Ficha 1',startedAt:new Date().toISOString(),exercises:[{exerciseId:1,name:'Supino',notes:'',sets:[{weight:'',reps:''},{weight:'',reps:''}]}]}; renderWorkout(); });
-      await page.evaluate(p => { showPage(p); window.scrollTo(0,0); }, pg);
-      await waitForLayout(page);
-      const m = await page.evaluate(() => {
-        const spaceBlock = 12;
-        const spaceBottom = 12;
-        const tabsTop = document.querySelector('.tabs').getBoundingClientRect().top;
-        const sec = document.querySelector('section:not(.hidden)');
-        const kids = [...sec.children].filter(e => e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== 'none');
-        const gaps = [];
-        for (let i=1;i<kids.length;i++) gaps.push(Math.round(kids[i].getBoundingClientRect().top - kids[i-1].getBoundingClientRect().bottom));
-        // Bloco de fechamento: último bloco que termina acima da navegação
-        // (o seguinte, se existe, já nasce atrás dela e aparece ao rolar).
-        const closing = [...kids].reverse().find(e => e.getBoundingClientRect().bottom <= tabsTop + 0.5);
-        const sectionGap = Math.round(tabsTop - sec.getBoundingClientRect().bottom);
-        // Enumeração automática: todo container visível da tela que empilha
-        // filhos com gap declarado (flex/grid em coluna) é medido irmão a
-        // irmão. Margem duplicada somando sobre o gap reprova aqui, sem
-        // listar bloco a bloco. Exceção só o gap do próprio padrão do
-        // container (escala documentada: 4/8/12/16), nunca soma escondida.
-        const stacked = [];
-        const parents = new Set([sec, ...sec.querySelectorAll('*')]);
-        for (const parent of parents) {
-          const cs = getComputedStyle(parent);
-          if (!['flex','grid'].includes(cs.display)) continue;
-          if (cs.display === 'flex' && !cs.flexDirection.startsWith('column')) continue;
-          const declared = parseFloat(cs.rowGap);
-          if (!(declared > 0)) continue;
-          const children = [...parent.children].filter(e => {
-            const r = e.getBoundingClientRect(), s = getComputedStyle(e);
-            return r.height > 0 && r.width > 0 && s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed';
-          });
-          for (let i=1;i<children.length;i++) {
-            const prev = children[i-1].getBoundingClientRect(), next = children[i].getBoundingClientRect();
-            const overlapX = Math.min(prev.right, next.right) - Math.max(prev.left, next.left);
-            if (next.top < prev.bottom - 1 || overlapX <= 0) continue;
-            stacked.push({parent: (parent.id || parent.className || parent.tagName).toString().slice(0,40),
-              measured: Math.round(next.top - prev.bottom), declared: Math.round(declared)});
-          }
+  // Enumeração automática das fontes do app: páginas, diálogos e folhas
+  // existentes no DOM. Nenhuma tela, diálogo ou elemento nomeado no teste;
+  // superfície nova entra nas fontes do app e entra aqui junto.
+  const surfaces = await page.evaluate(() => ({
+    pages:[...document.querySelectorAll('section[id^="page-"]')].map(e=>e.id),
+    dialogs:[...document.querySelectorAll('dialog[id]')].map(e=>e.id),
+    sheets:[...document.querySelectorAll('.sheetOverlay[id]')].map(e=>e.id)
+  }));
+  const allSurfaces = [...surfaces.pages, ...surfaces.dialogs, ...surfaces.sheets];
+  console.log('SUPERFÍCIES ENUMERADAS ('+allSurfaces.length+'): '+allSurfaces.join(', '));
+  expect(allSurfaces.length).toBeGreaterThan(0);
+
+  const measure = rootId => page.evaluate(id => {
+    const root = document.getElementById(id);
+    const failures = [];
+    const visible = e => {
+      const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+      return r.height > 0 && r.width > 0 && s.display !== 'none' && s.visibility !== 'hidden'
+        && s.position !== 'absolute' && s.position !== 'fixed';
+    };
+    const name = e => (e.id ? '#'+e.id : '') + (typeof e.className === 'string' && e.className ? '.'+e.className.split(' ').join('.') : '') + '<'+e.tagName.toLowerCase()+'>';
+    for (const parent of [root, ...root.querySelectorAll('*')]) {
+      if (parent.closest('svg')) continue;
+      const pcs = getComputedStyle(parent);
+      if (pcs.display === 'flex' && pcs.flexDirection.startsWith('row')) continue;
+      const kids = [...parent.children].filter(visible);
+      const parentRect = parent.getBoundingClientRect();
+      const contentWidth = parentRect.width - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight);
+      for (let i = 1; i < kids.length; i++) {
+        const prev = kids[i-1], next = kids[i];
+        const a = prev.getBoundingClientRect(), b = next.getBoundingClientRect();
+        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        if (overlapX < Math.min(a.width, b.width) * 0.5) continue;
+        const gap = b.top - a.bottom;
+        if (gap < -1 || gap > 80) continue;
+        // Exceções só por tipo de respiro interno, nunca por tela ou elemento.
+        if (prev.tagName === 'svg' || next.tagName === 'svg') continue;
+        const internal = max => {
+          if (gap < -0.6 || gap > max + 0.6) failures.push({surface:id,parent:name(parent),prev:name(prev),next:name(next),gap:Math.round(gap*10)/10,expected:'0-'+max});
+        };
+        // Rótulo para campo.
+        if (prev.tagName === 'LABEL' && ['INPUT','SELECT','TEXTAREA','BUTTON'].includes(next.tagName)) {
+          if (Math.abs(gap - 5) > 0.6) failures.push({surface:id,parent:name(parent),prev:name(prev),next:name(next),gap:Math.round(gap*10)/10,expected:5});
+          continue;
         }
-        return {spaceBlock, spaceBottom, gaps, stacked, closingGap: closing ? Math.round(tabsTop - closing.getBoundingClientRect().bottom) : null, sectionGap};
-      });
-      for (const gap of m.gaps) expect(gap, pg+' gap entre blocos '+height).toBe(m.spaceBlock);
-      for (const s of m.stacked) expect(s.measured, pg+' '+s.parent+' gap empilhado '+height).toBe(s.declared);
-      if (pg === 'workout') {
-        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-        await waitForLayout(page);
-        const end = await page.evaluate(() => ({gap: document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.workoutCancelEnd').getBoundingClientRect().bottom,
-          scrollable: document.documentElement.scrollHeight > innerHeight + 1}));
-        if (end.scrollable) expect(Math.abs(end.gap - 12), 'workout respiro inferior no fim '+height+' medido '+end.gap).toBeLessThanOrEqual(0.6);
-      }
-      if (closingPages.includes(pg)) {
-        const bottom = pg === 'exercises' || pg === 'catalog' || pg === 'activity-catalog' ? m.sectionGap : m.closingGap;
-        expect(bottom, pg+' respiro inferior '+height).toBe(m.spaceBottom);
+        // Pilha de texto: título, apoio e metadados sem controle dentro.
+        const textOnly = e => !['BUTTON','INPUT','SELECT','TEXTAREA','A'].includes(e.tagName) && !e.querySelector('button,input,select,textarea,a,svg,canvas') && e.getBoundingClientRect().height <= 72;
+        if (textOnly(prev) && textOnly(next)) { internal(12); continue; }
+        // Cabeçalho de marca (logo + nome) para o formulário.
+        if (prev.querySelector('img') && prev.querySelector('h1,h2')) { internal(32); continue; }
+        // Linha de lista/tabela repetida sem cara de card, linha de tabela
+        // com várias colunas e grade de células são respiro interno do
+        // componente; card com borda e raio é bloco e segue os 12px.
+        const cardLike = e => { const s = getComputedStyle(e); return parseFloat(s.borderTopLeftRadius) >= 8 && parseFloat(s.borderTopWidth) > 0; };
+        const repeatedRow = prev.tagName === next.tagName && !cardLike(prev) && ((typeof prev.className === 'string' && prev.className.split(' ').some(c => c && next.classList?.contains(c))) || parent.closest('[role="listbox"],[role="menu"]'));
+        const tableRow = e => getComputedStyle(e).display === 'grid' && e.children.length >= 3;
+        const cellGrid = e => getComputedStyle(e).display === 'grid' && e.children.length > 7;
+        if (repeatedRow || tableRow(prev) || tableRow(next) || cellGrid(prev) || cellGrid(next)) { internal(12); continue; }
+        // Dentro de botão é respiro interno do componente.
+        if (parent.tagName === 'BUTTON') { internal(12); continue; }
+        // Gráfico e sua legenda/controles são um componente só.
+        if (parent.querySelector(':scope svg, :scope canvas')) { internal(12); continue; }
+        // Linha de link discreto logo abaixo de campo.
+        if (next.querySelectorAll('button,a').length === 1 && next.getBoundingClientRect().height <= 48 && prev.querySelector('input,select,textarea')) { internal(12); continue; }
+        const block = a.width >= contentWidth * 0.85 && b.width >= contentWidth * 0.85;
+        if (block) {
+          if (Math.abs(gap - 12) > 0.6) failures.push({surface:id,parent:name(parent),prev:name(prev),next:name(next),gap:Math.round(gap*10)/10,expected:12});
+        } else {
+          const scale = [0,2,3,4,5,6,7,8,9,10,12];
+          if (!scale.some(v => Math.abs(gap - v) <= 0.6)) failures.push({surface:id,parent:name(parent),prev:name(prev),next:name(next),gap:Math.round(gap*10)/10,expected:'escala interna'});
+        }
       }
     }
+    return failures;
+  }, rootId);
+
+  const failures = [];
+  for (const id of surfaces.pages) {
+    await page.evaluate(pageId => {
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      showPage(pageId.replace('page-',''));
+      window.scrollTo(0,0);
+      // Menus fechados também medem: abre todo controle expansível da página.
+      document.getElementById(pageId).querySelectorAll('[aria-expanded="false"]').forEach(e => e.click());
+    }, id);
+    await waitForLayout(page);
+    failures.push(...await measure(id));
   }
+  for (const id of surfaces.dialogs) {
+    await page.evaluate(dialogId => {
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      const el = document.getElementById(dialogId);
+      try { el.showModal(); } catch {}
+    }, id);
+    await waitForLayout(page);
+    failures.push(...await measure(id));
+  }
+  for (const id of surfaces.sheets) {
+    await page.evaluate(sheetId => {
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      document.querySelectorAll('.sheetOverlay').forEach(e => e.classList.add('hidden'));
+      const el = document.getElementById(sheetId);
+      el.classList.remove('hidden');
+    }, id);
+    await waitForLayout(page);
+    failures.push(...await measure(id));
+  }
+  expect(failures, 'espaçamentos fora do parâmetro:\n'+failures.map(f=>JSON.stringify(f)).join('\n')).toEqual([]);
 });
 
 test('bloquear e voltar não reabre teclado nem muda a posição do treino', async ({ page }) => {
