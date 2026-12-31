@@ -1815,8 +1815,7 @@ test('peso pode ser salvo offline na data atual, mas não em data futura', async
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
   expect(saved.weights[dates.today]).toBe(70.4);
   expect(saved.weights[dates.tomorrow]).toBeUndefined();
-  await page.context().setOffline(false);
-  await page.goto('./');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), page.context().setOffline(false)]);
   await page.getByRole('button', { name: /Peso/ }).click();
   await expect(page.locator('#weightList')).toContainText('70,4 kg');
 });
@@ -1917,10 +1916,19 @@ test('treino alterna Lista e Card, navega um exercício por vez e salva a prefer
   await page.locator('#workoutCardPrev').click();
   await expect(page.locator('#workoutExercises')).toContainText('Supino Inclinado');
   expect(await page.evaluate(()=>localStorage.getItem('meuTreinoWorkoutView'))).toBe('card');
+  const cancelCard=page.locator('#page-workout .workoutCancelEnd');
+  await expect(cancelCard).toBeVisible();
+  await expect(cancelCard).toHaveText('Cancelar treino');
   if(page.viewportSize().width<=600){
-    const fit=await page.evaluate(()=>{const finish=[...document.querySelectorAll('#page-workout .workoutFinishEnd button')].find(b=>b.textContent.trim()==='Finalizar treino').getBoundingClientRect();const tabs=document.querySelector('#appNavigation').getBoundingClientRect();return {finishBottom:finish.bottom,tabsTop:tabs.top,scrollY:window.scrollY}});
-    expect(fit.finishBottom).toBeLessThanOrEqual(fit.tabsTop+1);
+    const fit=await page.evaluate(()=>{const buttons=[...document.querySelectorAll('#page-workout .workoutFinishEnd button')];const finish=buttons.find(b=>b.textContent.trim()==='Finalizar treino').getBoundingClientRect();const cancel=buttons.find(b=>b.textContent.trim()==='Cancelar treino').getBoundingClientRect();const tabs=document.querySelector('#appNavigation').getBoundingClientRect();return {gap:cancel.top-finish.bottom,cancelBottom:cancel.bottom,tabsTop:tabs.top,scrollY:window.scrollY,pageHeight:document.documentElement.scrollHeight,viewportHeight:innerHeight}});
+    expect(Math.round(fit.gap)).toBe(12);
+    expect(fit.cancelBottom).toBeLessThanOrEqual(fit.tabsTop+1);
+    expect(fit.scrollY).toBe(0);
   }
+  await cancelCard.click();
+  await expect(page.locator('#cancelWorkoutDialog')).toBeVisible();
+  await page.locator('#cancelWorkoutDialog').getByRole('button',{name:'Continuar treino'}).click();
+  await expect(page.locator('#cancelWorkoutDialog')).toBeHidden();
   await page.locator('#workoutViewList').click();
   await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(3);
 });
