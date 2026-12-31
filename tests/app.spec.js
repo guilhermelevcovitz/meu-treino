@@ -2061,6 +2061,7 @@ test('Card preenche séries, fixa altura a partir de cinco e arrasta de qualquer
     return {count:rows.length,clientHeight:scroller.clientHeight,scrollHeight:scroller.scrollHeight,
       rowHeights:rows.map(r=>r.getBoundingClientRect().height),
       inputHeights:rows.map(r=>r.querySelector('input').getBoundingClientRect().height),
+      centerDiffs:rows.map(r=>{const row=r.getBoundingClientRect();return [...r.children].map(el=>{const b=el.getBoundingClientRect();return Math.abs((b.top+b.height/2)-(row.top+row.height/2))})}),
       firstTop:rows[0].getBoundingClientRect().top-sr.top,
       lastBottomGap:sr.bottom-rows.at(-1).getBoundingClientRect().bottom,
       touchActions:[...document.querySelectorAll('#workoutExercises .workoutExerciseCard *')]
@@ -2075,7 +2076,8 @@ test('Card preenche séries, fixa altura a partir de cinco e arrasta de qualquer
     expect(Math.abs(three.firstTop),'3 séries começam no topo da área').toBeLessThanOrEqual(1);
     expect(Math.abs(three.lastBottomGap),'3 séries preenchem até o fim da área '+JSON.stringify(three)).toBeLessThanOrEqual(1);
     expect(Math.min(...three.rowHeights),'linha de 3 séries cresce').toBeGreaterThan(64);
-    expect(Math.min(...three.inputHeights),'campo cresce com a linha').toBeGreaterThan(52);
+    expect(three.inputHeights,'campo na opção B de 60px').toEqual([60,60,60]);
+    expect(Math.max(...three.centerDiffs.flat()),'conteúdo centralizado verticalmente na linha '+JSON.stringify(three.centerDiffs)).toBeLessThanOrEqual(1);
     expect(new Set(three.touchActions),'toda área livre do card aceita arrasto lateral').toEqual(new Set(['pan-y']));
     // Arrasto a partir de áreas livres diferentes: recorde, referência, cabeçalho e data anterior.
     const areas=['.workoutRecord','.reference','.sethead','.previousSessionDate'];
@@ -2090,13 +2092,36 @@ test('Card preenche séries, fixa altura a partir de cinco e arrasta de qualquer
     const four=await measure();
     expect(four.scrollHeight,'4 séries cabem sem rolagem '+JSON.stringify(four)).toBeLessThanOrEqual(four.clientHeight+1);
     expect(Math.abs(four.lastBottomGap),'4 séries preenchem a área').toBeLessThanOrEqual(1);
-    expect(Math.min(...four.rowHeights),'linha de 4 séries não fica abaixo do alvo de toque').toBeGreaterThanOrEqual(48);
+    expect(Math.min(...four.rowHeights),'linha de 4 séries não fica abaixo do piso').toBeGreaterThanOrEqual(48);
+    expect(four.inputHeights,'campo de 4 séries mantém 60px').toEqual([60,60,60,60]);
+    expect(Math.max(...four.centerDiffs.flat()),'conteúdo de 4 séries centralizado').toBeLessThanOrEqual(1);
     await page.locator('#workoutCardNext').click();
     await expect(page.locator('#workoutExercises .setrow')).toHaveCount(5);
     const five=await measure();
     expect(five.scrollHeight,'5 séries rolam dentro do card').toBeGreaterThan(five.clientHeight);
     expect(Math.abs(five.rowHeights[0]-four.rowHeights[0]),'5+ fixa a altura da linha de 4').toBeLessThanOrEqual(1);
     expect(Math.min(...five.rowHeights)).toBeGreaterThanOrEqual(48);
+    expect(five.inputHeights,'campo de 5 séries mantém 60px').toEqual([60,60,60,60,60]);
+    expect(Math.max(...five.centerDiffs.flat()),'conteúdo de 5 séries centralizado').toBeLessThanOrEqual(1);
+    await page.locator('#workoutCardPrev').click();
+    await expect(page.locator('#workoutExercises .setrow')).toHaveCount(4);
+    await page.setViewportSize({width:412,height:800});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const shortFour=await measure();
+    expect(shortFour.scrollHeight,'4 séries em tela curta cabem sem rolagem '+JSON.stringify(shortFour)).toBeLessThanOrEqual(shortFour.clientHeight+1);
+    expect(Math.min(...shortFour.rowHeights),'linha curta fica entre o piso e o campo cheio').toBeGreaterThanOrEqual(48);
+    expect(Math.max(...shortFour.rowHeights),'linha curta fica abaixo de 64px').toBeLessThan(64);
+    for(let i=0;i<shortFour.rowHeights.length;i++){
+      expect(Math.abs(shortFour.inputHeights[i]-(shortFour.rowHeights[i]-4)),'campo encolhe com a linha mantendo 2px em cima e embaixo '+JSON.stringify(shortFour)).toBeLessThanOrEqual(1);
+    }
+    expect(Math.max(...shortFour.centerDiffs.flat()),'conteúdo curto centralizado').toBeLessThanOrEqual(1);
+    await page.setViewportSize({width:412,height:760});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const floorFour=await measure();
+    expect(floorFour.scrollHeight,'abaixo do piso as séries rolam dentro do card '+JSON.stringify(floorFour)).toBeGreaterThan(floorFour.clientHeight);
+    for(const rowHeight of floorFour.rowHeights)expect(Math.abs(rowHeight-48),'linha no piso de 48px').toBeLessThanOrEqual(1);
+    expect(floorFour.inputHeights,'campo no piso de 44px').toEqual([44,44,44,44]);
+    expect(Math.max(...floorFour.centerDiffs.flat()),'conteúdo no piso centralizado').toBeLessThanOrEqual(1);
   }
 });
 

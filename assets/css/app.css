@@ -1896,11 +1896,12 @@ button.workoutExerciseHistoryButton{width:36px;height:36px;min-height:36px}
 #page-workout.workoutCardMode .workoutExerciseCard{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:8px var(--pad-card) 6px}
 /* Séries preenchem a área do card: até 4 linhas dividem a altura real;
    a partir de 5 a linha fixa na altura de 4 e só as linhas rolam.
-   Piso da linha: campo de 44px mais respiro de 2px em cima e em
-   baixo; abaixo disso, em tela curta, rola. */
+   O campo fica na opção B, com 60px, e o conteúdo da linha fica
+   centralizado; o piso da linha é o campo mais respiro de 2px em cima
+   e em baixo. Abaixo disso, em tela curta, rola. */
 #page-workout.workoutCardMode .workoutSetsScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
 #page-workout.workoutCardMode .workoutSetsScroll .setrow{flex:1 0 calc(100%/var(--workout-set-rows,3));min-height:48px}
-#page-workout.workoutCardMode .setrow input{height:min(100%,calc(var(--target) + 8px));min-height:44px;padding:6px 5px}
+#page-workout.workoutCardMode .setrow input{height:min(60px,100%);min-height:44px;padding:6px 5px}
 #page-workout.workoutCardMode .previousSessionDate{margin-top:auto;padding-top:6px}
 .exerciseHistoryDialog .historyFilters{margin-top:0}
 .weightRecordsPanel .historyFilters{margin-top:var(--space-block)}
