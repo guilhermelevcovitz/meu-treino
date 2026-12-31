@@ -3162,7 +3162,7 @@ test('edge cases: limites recusam absurdos sem salvar', async ({ page }) => {
   await page.locator('#weightDate').fill('2999-12-31');
   await page.locator('#weightValue').fill('80');
   await page.getByRole('button', { name: 'Salvar peso' }).click();
-  await expect(page.locator('.toast').last()).toContainText('sem futuro');
+  await expect(page.locator('.toast').last()).toContainText('data futura');
   await page.locator('#tab-activities').click();
   await page.locator('#activityType').selectOption('Corrida');
   await page.locator('#activityDate').fill('2026-02-31').catch(() => {});
