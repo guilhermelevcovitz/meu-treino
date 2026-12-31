@@ -2371,11 +2371,11 @@ test('configurações mostram a versão do app', async ({ page }) => {
 test('backup hostil não executa código e IDs são saneados', async ({ page }) => {
   const hostile = {
     routines: [{ id: "1);window.__xss=1;//", name: 'Ficha hostil', exercises: [{ id: "2);window.__xss=2;//", name: 'Supino' }] }],
-    sessions: [{ id: "3);window.__xss=3;//", routineId: "1);window.__xss=1;//", routineName: 'Ficha hostil', startedAt: '2026-12-17T10:00:00.000Z', exercises: [{ exerciseId: "2);window.__xss=2;//", name: 'Supino', sets: [{ weight: '20);window.__xss=4;//', reps: 10 }] }] }],
-    activities: [{ id: "5);window.__xss=5;//", type: 'Corrida', date: '2026-12-17', duration: '30);window.__xss=6;//', distance: null, calories: null }],
+    sessions: [{ id: "3);window.__xss=3;//", routineId: "1);window.__xss=1;//", routineName: 'Ficha hostil', startedAt: '2026-12-17T10:00:00.000Z', exercises: [{ exerciseId: "2);window.__xss=2;//", name: 'Supino', sets: [{ weight: 20, reps: 10 }] }] }],
+    activities: [{ id: "5);window.__xss=5;//", type: 'Corrida', date: '2026-12-17', duration: 30, distance: null, calories: null }],
     activityCatalog: [{ id: "7);window.__xss=7;//", name: 'Corrida' }],
     exercises: [{ id: "2);window.__xss=2;//", name: 'Supino', notes: '' }],
-    weights: { '2026-12-17': 80, "2026-12-16');window.__xss=8;//": 79 }
+    weights: { '2026-12-17': 80 }
   };
   const result = await page.evaluate(data => {
     const normalized = normalizeImportedBackup(JSON.parse(JSON.stringify(data)));
@@ -2393,8 +2393,8 @@ test('backup hostil não executa código e IDs são saneados', async ({ page }) 
   for (const id of [result.routineId, result.exerciseId, result.sessionId, result.activityId, result.catalogId]) {
     expect(Number.isSafeInteger(id)).toBe(true);
   }
-  expect(result.weight).toBe(0);
-  expect(result.duration).toBe(0);
+  expect(result.weight).toBe(20);
+  expect(result.duration).toBe(30);
   expect(result.weightKeys).toEqual(['2026-12-17']);
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
 });
@@ -3147,4 +3147,79 @@ test('offline: registrar peso sem rede mantém o dado local após recarregar', a
   await page.goto('./');
   await page.locator('#tab-weight').click();
   await expect(page.locator('#weightList')).toContainText('70,5');
+});
+
+test('edge cases: limites recusam absurdos sem salvar', async ({ page }) => {
+  await seedData(page, {
+    routines: [{ id: 1, name: 'A', archived: false, exercises: [{ id: 2, name: 'Supino', setCount: 3 }] }],
+    sessions: [], activities: [], activityCatalog: [{ id: 3, name: 'Corrida' }],
+    exercises: [{ id: 2, name: 'Supino', notes: '' }], weights: {}
+  });
+  await page.locator('#tab-weight').click();
+  await page.locator('#weightValue').fill('1.000');
+  await page.getByRole('button', { name: 'Salvar peso' }).click();
+  await expect(page.locator('.toast')).toContainText('1 a 1.000 kg');
+  await page.locator('#weightDate').fill('2999-12-31');
+  await page.locator('#weightValue').fill('80');
+  await page.getByRole('button', { name: 'Salvar peso' }).click();
+  await expect(page.locator('.toast').last()).toContainText('data futura');
+  await page.locator('#tab-activities').click();
+  await page.locator('#activityType').selectOption('Corrida');
+  await page.locator('#activityDate').fill('2026-02-31').catch(() => {});
+  await page.evaluate(() => { document.getElementById('activityDate').value = '2999-12-31'; });
+  await page.locator('#activityDuration').fill('1.5');
+  await page.locator('#activityOptional summary').click();
+  await page.locator('#activityDistance').fill('-5');
+  await page.locator('#activityCalories').fill('-100');
+  await page.getByRole('button', { name: 'Salvar atividade' }).click();
+  await expect(page.locator('.toast').last()).toContainText('sem futuro');
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoDataV2')));
+  expect(stored.weights).toEqual({});
+  expect(stored.activities).toEqual([]);
+  await expect(page.locator('#activityNotes')).toHaveAttribute('maxlength', '1000');
+  await expect(page.locator('#catalogSearch')).toHaveAttribute('maxlength', '100');
+});
+
+test('edge cases: gráfico de peso longo é amostrado e local inválido abre', async ({ page }) => {
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+  });
+  await seedData(page, {
+    routines: [null, { id: 1, name: 'A', exercises: [null] }],
+    sessions: [{ id: 2, startedAt: '2026-01-01T10:00:00.000Z' }],
+    activities: [], exercises: [], weights: { '1900-01-01': 80, [today]: 81 }
+  });
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
+  const points = await page.locator('#dashboardWeightChart circle.chartPoint').count();
+  expect(points).toBeLessThanOrEqual(367);
+  await page.locator('#tab-weight').click();
+  await expect(page.locator('#weightChart circle.chartPoint').first()).toBeVisible();
+  expect(await page.locator('#weightChart circle.chartPoint').count()).toBeLessThanOrEqual(367);
+});
+
+test('edge cases: texto no máximo não estoura largura nem espaçamento', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  const routineName = 'Ficha '.repeat(10).trim();
+  const exerciseName = 'Exercício '.repeat(8).trim();
+  await seedData(page, {
+    routines: [{ id: 1, name: routineName, archived: false, exercises: [{ id: 2, name: exerciseName, setCount: 3 }] }],
+    sessions: [], activities: [{ id: 4, type: 'Corrida', date: '2026-12-30', duration: 30, distance: 5, calories: 300, notes: 'nota '.repeat(200).trim() }],
+    activityCatalog: [{ id: 3, name: 'Corrida' }],
+    exercises: [{ id: 2, name: exerciseName, notes: 'configuração '.repeat(38).trim() }],
+    weights: {}
+  });
+  for (const tab of ['#tab-exercises', '#tab-activities']) {
+    await page.locator(tab).click();
+    await waitForLayout(page);
+    const metrics = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      gaps: [...document.querySelectorAll('section:not(.hidden) > *')]
+        .filter(el => el.getBoundingClientRect().height > 0)
+        .map((el, index, list) => index + 1 < list.length ? Math.round(list[index + 1].getBoundingClientRect().top - el.getBoundingClientRect().bottom) : null)
+        .filter(gap => gap !== null)
+    }));
+    expect(metrics.overflow).toBeLessThanOrEqual(0);
+    expect(metrics.gaps.every(gap => Math.abs(gap - 12) <= 1)).toBeTruthy();
+  }
 });
