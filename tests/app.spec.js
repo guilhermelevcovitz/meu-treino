@@ -1926,6 +1926,7 @@ test('treino abre em Card por padrÃ£o, alterna Card e Lista e respeita a preferÃ
   if(listTop){const cardTop=await topGeometry();for(const [selector,before] of Object.entries(listTop)){const after=cardTop[selector];for(const key of ['x','y','width','height'])expect(Math.abs(after[key]-before[key]),selector+' '+key+' Lista '+JSON.stringify(before)+' Card '+JSON.stringify(after)).toBeLessThanOrEqual(0.5);expect(after.fontSize,selector+' fontSize').toBe(before.fontSize);expect(after.lineHeight,selector+' lineHeight').toBe(before.lineHeight)}}
   await dragBy(page,page.locator('#workoutExercises .workoutExerciseCard .note'),-160,0);
   await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText('2/8');
+  await page.evaluate(()=>Promise.all(document.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
   await dragBy(page,page.locator('#workoutExercises .workoutExerciseCard .note'),160,0);
   await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText('1/8');
   const inputBox=await page.locator('#workoutExercises .setrow input').first().boundingBox();
