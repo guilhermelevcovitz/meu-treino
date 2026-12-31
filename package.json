@@ -1,6 +1,6 @@
 {
   "name": "meu-treino",
-  "version": "1.13.39",
+  "version": "1.13.40",
   "private": true,
   "scripts": {
     "dev": "node scripts/serve.js",
