@@ -1668,7 +1668,7 @@ button.dangerOutline:active{background:color-mix(in srgb,var(--danger) 10%,trans
 .quickFormDialog{width:min(460px,calc(100% - 32px))}
 .quickFormActions{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-block);margin-top:var(--space-block)}
 .quickFormActions button{min-height:48px}
-.editedSetRow{grid-template-columns:32px 1fr 1fr 48px;gap:8px;align-items:center}
+.editedSetRow,.editedSetHead{grid-template-columns:32px 1fr 1fr 48px;gap:8px;align-items:center}
 .formSelect{width:100%;min-height:48px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
 .sheetItem{min-height:52px}
 
@@ -1716,9 +1716,11 @@ button.dangerOutline:active{background:color-mix(in srgb,var(--danger) 10%,trans
 .routineExerciseItem .stepperCompact{flex:0 0 auto}
 .removeBtn{flex:0 0 40px;width:40px;height:40px;min-height:40px;border:0;border-radius:50%;background:transparent;color:color-mix(in srgb,var(--danger) 72%,var(--muted));font-size:20px}
 .removeBtn:active{background:color-mix(in srgb,var(--danger) 10%,transparent)}
+.removeBtn{display:inline-flex;align-items:center;justify-content:center}
+.removeBtn svg{width:20px;height:20px;display:block}
 
-.workoutPickerHeader{align-items:center;margin-bottom:12px}
-.pickerClose{flex:0 0 40px;width:40px;height:40px;min-height:40px;font-size:20px}
+.workoutPickerHeader{align-items:flex-start;margin-bottom:12px;--dialog-title-line:calc(21px*1.2);--dialog-close-size:40px}
+.pickerClose{flex:0 0 var(--dialog-close-size);width:var(--dialog-close-size);height:var(--dialog-close-size);min-height:var(--dialog-close-size);font-size:20px;margin-top:calc((var(--dialog-title-line) - var(--dialog-close-size))/2)}
 
 /* Modo escuro: texto claro em superfícies escuras, primário azul profundo com texto branco */
 :root{color-scheme:light}
@@ -1839,7 +1841,11 @@ dialog.workoutPickerDialog>*{margin-top:0;margin-bottom:0}
 #editSessionExercises>.panel{margin:0}
 .editedExercisePanel{display:flex;flex-direction:column;gap:var(--space-block)}
 .editedExercisePanel>*{margin-top:0;margin-bottom:0}
-.editedExercisePanel .editedSetRow{padding-top:0;padding-bottom:0}
+.editedSets{display:flex;flex-direction:column}
+.editedSetHead{padding:0}
+.editedSetHead span:not(:first-child){text-align:center;padding-left:0}
+.editedExercisePanel .editedSetRow{padding:var(--space-block) 0}
+.editedExercisePanel .editedSetRow:last-child{padding-bottom:0}
 
 dialog.workoutPickerDialog>*:empty{display:none}
 .catalogListPanel>*{margin-top:0;margin-bottom:0}
