@@ -469,7 +469,7 @@ document.addEventListener('pointerdown',event=>{
   if(workoutView!=='card'||!workout||workoutCardSwipe||(event.button!==undefined&&event.button!==0))return;
   const card=event.target.closest?.('#page-workout.workoutCardMode .workoutExerciseCard');
   if(!card||event.target.closest('input,select,textarea,button,a,label'))return;
-  card.getAnimations().forEach(animation=>animation.cancel());card.style.transform='';card.classList.add('workoutCardDragging');try{card.setPointerCapture(event.pointerId)}catch{}
+  card.getAnimations().forEach(animation=>animation.cancel());card.style.transform='';card.classList.add('workoutCardDragging');
   workoutCardSwipe={card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,dx:0,locked:false,lastX:event.clientX,lastTime:event.timeStamp||performance.now(),velocity:0};
 });
 document.addEventListener('pointermove',event=>{
