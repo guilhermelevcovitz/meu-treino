@@ -902,6 +902,7 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
   await expect(card.locator('.reference').nth(0)).toContainText('12 reps');
 
+  await page.locator('#referenceModeToggle').click();
   await page.locator('#refModeRoutine').click();
   await expect(page.locator('#refModeRoutine')).toHaveAttribute('aria-checked', 'true');
   await expect(card.locator('.reference').nth(0)).toContainText('20 kg');
@@ -910,6 +911,7 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   const draft = await page.evaluate(() => JSON.parse(localStorage.getItem('meuTreinoWorkoutDraftV1')));
   expect(draft.refMode).toBe('routine');
 
+  await page.locator('#referenceModeToggle').click();
   await page.locator('#refModeExercise').click();
   await expect(page.locator('#refModeExercise')).toHaveAttribute('aria-checked', 'true');
   await expect(card.locator('.reference').nth(0)).toContainText('18 kg');
@@ -999,6 +1001,7 @@ test('referência do último treino da ficha aceita IDs numéricos salvos como t
 
   const card = page.locator('#workoutExercises .workoutExerciseCard').first();
   await expect(page.locator('#refModeExercise')).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#referenceModeToggle').click();
   await page.locator('#refModeRoutine').click();
   await expect(page.locator('#refModeRoutine')).toHaveAttribute('aria-checked', 'true');
   await expect(card.locator('.sethead span')).toHaveText(['Série', 'Anterior', 'Hoje · kg', 'Hoje · reps']);
@@ -1690,6 +1693,8 @@ test('permite excluir um registro antigo de peso e atualiza os dois gráficos', 
   })), { oldDate });
   await page.reload();
   await page.getByRole('button', { name: /Peso/ }).click();
+  await page.locator('#weightHistoryPeriodBtn').click();
+  await page.locator('#weightHistoryPeriodMenu').getByRole('option',{name:/Desde o primeiro registro/}).click();
   const row = page.locator('[data-weight-date="'+oldDate+'"]');
   await expect(row).toContainText('81,2 kg');
   await row.click();
@@ -1875,6 +1880,88 @@ test('histórico da ficha tem filtro por período e área de rolagem fixa', asyn
   await page.locator('#routineHistoryPeriodMenu').getByRole('option', { name: /Desde o primeiro registro/ }).click();
   await expect(page.locator('#routineHistoryPeriodSummary')).toHaveText('Desde o primeiro registro');
   await expect(page.locator('#routineSessionCount')).toHaveText('43 treinos');
+});
+
+test('treino alterna Lista e Card, navega um exercício por vez e salva a preferência', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines:[{id:1101,name:'Ficha A - Superiores',archived:false,exercises:[
+      {id:1102,name:'Crucifixo Inclinado',setCount:3},{id:1103,name:'Supino Inclinado',setCount:3},{id:1104,name:'Remada',setCount:3}]}],
+    sessions:[{id:1105,routineId:1101,routineName:'Ficha A - Superiores',startedAt:new Date(Date.now()-86400000).toISOString(),exercises:[{exerciseId:1102,name:'Crucifixo Inclinado',sets:[{weight:18,reps:10},{weight:20,reps:10},{weight:22,reps:10}]}]}],
+    activities:[],activityCatalog:[],
+    exercises:[{id:1102,name:'Crucifixo Inclinado',notes:'30°'},{id:1103,name:'Supino Inclinado',notes:''},{id:1104,name:'Remada',notes:''}],weights:{}
+  })));
+  await page.reload();
+  await page.getByRole('button',{name:/Academia/}).click();
+  await page.locator('#routines [data-routine-id="1101"]').click();
+  await page.locator('#page-routine').getByRole('button',{name:/Iniciar treino/}).click();
+  await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(3);
+  const order=await page.evaluate(()=>{const c=document.querySelector('#referenceModeToggle').getBoundingClientRect();const e=document.querySelector('#workoutExercises').getBoundingClientRect();return c.bottom<=e.top});
+  expect(order).toBeTruthy();
+  await expect(page.locator('#referenceModePanel')).toBeHidden();
+  await page.locator('#workoutViewCard').click();
+  await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(1);
+  await expect(page.locator('#workoutExercises')).toContainText('Crucifixo Inclinado');
+  await expect(page.locator('#workoutExercises')).toContainText('30°');
+  await expect(page.locator('#workoutExercises')).toContainText('Maior carga registrada');
+  await expect(page.locator('#workoutExercisePicker')).toHaveValue('0');
+  await expect(page.locator('#workoutCardFirst')).toBeDisabled();
+  await page.locator('#workoutCardNext').click();
+  await expect(page.locator('#workoutExercises')).toContainText('Supino Inclinado');
+  await page.locator('#workoutExercisePicker').selectOption('2');
+  await expect(page.locator('#workoutExercises')).toContainText('Remada');
+  await expect(page.locator('#workoutCardNext')).toBeDisabled();
+  await page.locator('#workoutCardFirst').click();
+  await expect(page.locator('#workoutExercises')).toContainText('Crucifixo Inclinado');
+  await page.locator('#workoutCardLast').click();
+  await expect(page.locator('#workoutExercises')).toContainText('Remada');
+  await page.locator('#workoutCardPrev').click();
+  await expect(page.locator('#workoutExercises')).toContainText('Supino Inclinado');
+  expect(await page.evaluate(()=>localStorage.getItem('meuTreinoWorkoutView'))).toBe('card');
+  if(page.viewportSize().width<=600){
+    const fit=await page.evaluate(()=>{const finish=[...document.querySelectorAll('#page-workout .workoutFinishEnd button')].find(b=>b.textContent.trim()==='Finalizar treino').getBoundingClientRect();const tabs=document.querySelector('#appNavigation').getBoundingClientRect();return {finishBottom:finish.bottom,tabsTop:tabs.top,scrollY:window.scrollY}});
+    expect(fit.finishBottom).toBeLessThanOrEqual(fit.tabsTop+1);
+  }
+  await page.locator('#workoutViewList').click();
+  await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(3);
+});
+
+test('todas as listas de histórico têm o mesmo filtro de período com três opções', async ({ page }) => {
+  const filters=await page.evaluate(()=>[...document.querySelectorAll('.historyFilters')].map(wrapper=>({
+    id:wrapper.id,
+    options:[...wrapper.querySelectorAll('.historyPeriodMenu [data-range]')].map(button=>button.textContent.replace('✓','').trim())
+  })));
+  expect(filters.map(filter=>filter.id).sort()).toEqual(['activityHistoryFilters','exerciseHistoryFilters','routineHistoryFilters','weightHistoryFilters']);
+  for(const filter of filters)expect(filter.options).toEqual(['Últimos 30 dias','Desde o primeiro registro','Escolher datas']);
+
+  await page.evaluate(()=>{
+    const day=offset=>{const d=new Date();d.setDate(d.getDate()-offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+    localStorage.setItem('meuTreinoDataV2',JSON.stringify({
+      routines:[{id:1201,name:'Ficha A',archived:false,exercises:[{id:1202,name:'Supino'}]}],
+      sessions:[
+        {id:1203,routineId:1201,routineName:'Ficha A',startedAt:new Date().toISOString(),exercises:[{exerciseId:1202,name:'Supino',sets:[{weight:20,reps:10}]}]},
+        {id:1204,routineId:1201,routineName:'Ficha A',startedAt:new Date(Date.now()-70*86400000).toISOString(),exercises:[{exerciseId:1202,name:'Supino',sets:[{weight:10,reps:10}]}]}
+      ],
+      activities:[],activityCatalog:[],exercises:[{id:1202,name:'Supino',notes:''}],
+      weights:{[day(0)]:80,[day(70)]:90}
+    }));
+  });
+  await page.reload();
+  await page.locator('#tab-weight').click();
+  await expect(page.locator('#weightList')).toContainText('80,0 kg');
+  await expect(page.locator('#weightList')).not.toContainText('90,0 kg');
+  await page.locator('#weightHistoryPeriodBtn').click();
+  await page.locator('#weightHistoryPeriodMenu').getByRole('option',{name:/Desde o primeiro registro/}).click();
+  await expect(page.locator('#weightList')).toContainText('90,0 kg');
+
+  await page.getByRole('button',{name:/Academia/}).click();
+  await page.locator('#routines [data-routine-id="1201"]').click();
+  await page.locator('#page-routine').getByRole('button',{name:/Iniciar treino/}).click();
+  await page.locator('#workoutExercises .workoutExerciseHistoryButton').click();
+  const dialog=page.locator('#exerciseHistoryDialog');
+  await expect(dialog.locator('.exerciseHistorySession')).toHaveCount(1);
+  await dialog.locator('#exerciseHistoryPeriodBtn').click();
+  await dialog.locator('#exerciseHistoryPeriodMenu').getByRole('option',{name:/Desde o primeiro registro/}).click();
+  await expect(dialog.locator('.exerciseHistorySession')).toHaveCount(2);
 });
 
 test.describe('PWA offline com service worker', () => {
@@ -2482,7 +2569,7 @@ test('treino: editar discreto no título, finalizar em largura total e históric
     const title = document.querySelector('#page-workout .pageTitleRow').getBoundingClientRect();
     const edit = document.querySelector('.workoutEditBtn').getBoundingClientRect();
     const finish = document.querySelector('.workoutFinishTop').getBoundingClientRect();
-    const panel = document.querySelector('.referenceModePanel').getBoundingClientRect();
+    const panel = document.querySelector('#referenceModeToggle').getBoundingClientRect();
     const history = document.querySelector('.workoutExerciseHistoryButton').getBoundingClientRect();
     const cancel = document.querySelector('.workoutCancelEnd').getBoundingClientRect();
     const finishEnd = [...document.querySelectorAll('#page-workout button')].filter(b => b.textContent.trim() === 'Finalizar treino').at(-1).getBoundingClientRect();
