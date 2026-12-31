@@ -2043,7 +2043,7 @@ test('Card com muitas séries mantém página e botões fixos e rola só as sér
 });
 
 
-test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 60px', async ({ page }) => {
+test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 52px', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
     routines:[{id:1301,name:'Ficha A',archived:false,exercises:[
       {id:1302,name:'Três séries',setCount:3},{id:1303,name:'Quatro séries',setCount:4},{id:1304,name:'Cinco séries',setCount:5}]}],
@@ -2079,8 +2079,8 @@ test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 
     expect(three.scrollHeight,'3 séries sem rolagem '+JSON.stringify(three)).toBeLessThanOrEqual(three.clientHeight+1);
     expect(Math.abs(three.firstTop),'3 séries começam no topo da área').toBeLessThanOrEqual(1);
     expect(Math.abs(three.lastBottomGap),'3 séries preenchem até o fim da área '+JSON.stringify(three)).toBeLessThanOrEqual(1);
-    expect(Math.min(...three.rowHeights),'linha de 3 séries cresce').toBeGreaterThan(64);
-    expect(three.inputHeights,'campo na opção B de 60px').toEqual([60,60,60]);
+    expect(Math.min(...three.rowHeights),'linha de 3 séries cresce').toBeGreaterThan(56);
+    expect(three.inputHeights,'campo na opção C de 52px').toEqual([52,52,52]);
     expect(Math.max(...three.centerDiffs.flat()),'conteúdo centralizado verticalmente na linha '+JSON.stringify(three.centerDiffs)).toBeLessThanOrEqual(1);
     expect(new Set(three.touchActions),'card inteiro mantém rolagem vertical nativa e arrasto lateral').toEqual(new Set(['pan-y']));
     await page.locator('#workoutCardNext').click();
@@ -2089,7 +2089,7 @@ test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 
     expect(four.scrollHeight,'4 séries cabem sem rolagem '+JSON.stringify(four)).toBeLessThanOrEqual(four.clientHeight+1);
     expect(Math.abs(four.lastBottomGap),'4 séries preenchem a área').toBeLessThanOrEqual(1);
     expect(Math.min(...four.rowHeights),'linha de 4 séries não fica abaixo do piso').toBeGreaterThanOrEqual(48);
-    expect(four.inputHeights,'campo de 4 séries mantém 60px').toEqual([60,60,60,60]);
+    expect(four.inputHeights,'campo de 4 séries mantém 52px').toEqual([52,52,52,52]);
     expect(Math.max(...four.centerDiffs.flat()),'conteúdo de 4 séries centralizado').toBeLessThanOrEqual(1);
     await page.locator('#workoutCardNext').click();
     await expect(page.locator('#workoutExercises .setrow')).toHaveCount(5);
@@ -2097,16 +2097,16 @@ test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 
     expect(five.scrollHeight,'5 séries rolam dentro do card').toBeGreaterThan(five.clientHeight);
     expect(Math.abs(five.rowHeights[0]-four.rowHeights[0]),'5+ fixa a altura da linha de 4').toBeLessThanOrEqual(1);
     expect(Math.min(...five.rowHeights)).toBeGreaterThanOrEqual(48);
-    expect(five.inputHeights,'campo de 5 séries mantém 60px').toEqual([60,60,60,60,60]);
+    expect(five.inputHeights,'campo de 5 séries mantém 52px').toEqual([52,52,52,52,52]);
     expect(Math.max(...five.centerDiffs.flat()),'conteúdo de 5 séries centralizado').toBeLessThanOrEqual(1);
     await page.locator('#workoutCardPrev').click();
     await expect(page.locator('#workoutExercises .setrow')).toHaveCount(4);
-    await page.setViewportSize({width:412,height:800});
+    await page.setViewportSize({width:412,height:780});
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const shortFour=await measure();
     expect(shortFour.scrollHeight,'4 séries em tela curta cabem sem rolagem '+JSON.stringify(shortFour)).toBeLessThanOrEqual(shortFour.clientHeight+1);
     expect(Math.min(...shortFour.rowHeights),'linha curta fica entre o piso e o campo cheio').toBeGreaterThanOrEqual(48);
-    expect(Math.max(...shortFour.rowHeights),'linha curta fica abaixo de 64px').toBeLessThan(64);
+    expect(Math.max(...shortFour.rowHeights),'linha curta fica abaixo de 56px').toBeLessThan(56);
     for(let i=0;i<shortFour.rowHeights.length;i++){
       expect(Math.abs(shortFour.inputHeights[i]-(shortFour.rowHeights[i]-4)),'campo encolhe com a linha mantendo 2px em cima e embaixo '+JSON.stringify(shortFour)).toBeLessThanOrEqual(1);
     }
@@ -2121,6 +2121,52 @@ test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 
   }
 });
 
+
+test('destaque azul de foco só na Lista, não no Card', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('meuTreinoTheme','light');
+    localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+      routines:[{id:1501,name:'Ficha A',archived:false,exercises:[
+        {id:1502,name:'Crucifixo Inclinado',setCount:3},{id:1503,name:'Supino',setCount:3}]}],
+      sessions:[{id:1505,routineId:1501,routineName:'Ficha A',startedAt:new Date(Date.now()-86400000).toISOString(),exercises:[
+        {exerciseId:1502,name:'Crucifixo Inclinado',sets:[{weight:18,reps:10},{weight:20,reps:10},{weight:22,reps:10}]}]}],
+      activities:[],activityCatalog:[],
+      exercises:[{id:1502,name:'Crucifixo Inclinado',notes:'30°'},{id:1503,name:'Supino',notes:''}],weights:{}
+    }));
+  });
+  await page.reload();
+  await page.getByRole('button',{name:/Academia/}).click();
+  await page.locator('#routines [data-routine-id="1501"]').click();
+  await page.locator('#page-routine').getByRole('button',{name:/Iniciar treino/}).click();
+  await expect(page.locator('#page-workout')).toHaveClass(/workoutCardMode/);
+  const styles=()=>page.evaluate(()=>{
+    const card=document.querySelector('#workoutExercises .workoutExerciseCard:not(.workoutCardPreview)');
+    const cs=getComputedStyle(card),record=getComputedStyle(card.querySelector('.workoutRecord'));
+    const input=card.querySelector('.setrow input'),is=getComputedStyle(input);
+    return {cardBg:cs.backgroundColor,cardBorder:cs.borderTopColor,cardShadow:cs.boxShadow,
+      recordBg:record.backgroundColor,inputOutline:is.outlineStyle+' '+is.outlineWidth+' '+is.outlineColor,
+      focused:document.activeElement===input};
+  });
+  await page.locator('#workoutExercises .workoutExerciseCard:not(.workoutCardPreview) .setrow input').first().click();
+  await page.evaluate(()=>new Promise(r=>setTimeout(r,250)));
+  const cardMode=await styles();
+  expect(cardMode.focused,'campo focado no Card').toBe(true);
+  expect(cardMode.cardBg,'Card focado sem fundo azul').toBe('rgb(255, 255, 255)');
+  expect(cardMode.cardBorder,'Card focado sem borda azul').toBe('rgb(227, 232, 237)');
+  expect(cardMode.cardShadow,'Card focado sem anel azul').not.toContain('rgb(40, 103, 232)');
+  expect(cardMode.recordBg,'recorde no Card volta ao fundo suave padrão').toBe('rgb(234, 240, 255)');
+  expect(cardMode.inputOutline,'foco do próprio campo continua visível').toContain('solid');
+  await page.locator('#workoutViewList').click();
+  await expect(page.locator('#page-workout')).not.toHaveClass(/workoutCardMode/);
+  await page.locator('#workoutExercises .workoutExerciseCard .setrow input').first().click();
+  await page.evaluate(()=>new Promise(r=>setTimeout(r,250)));
+  const listMode=await styles();
+  expect(listMode.focused,'campo focado na Lista').toBe(true);
+  expect(listMode.cardBg,'Lista mantém fundo azul suave no exercício focado').toBe('rgb(234, 240, 255)');
+  expect(listMode.cardBorder,'Lista mantém borda azul no exercício focado').toBe('rgb(40, 103, 232)');
+  expect(listMode.cardShadow,'Lista mantém anel azul no exercício focado').toContain('rgb(40, 103, 232)');
+  expect(listMode.recordBg,'recorde na Lista focada fica branco sobre o azul').toBe('rgb(255, 255, 255)');
+});
 
 test('Card arrasta por toque de qualquer ponto, com vizinho visível e taps preservados', async ({ page }) => {
   test.skip(page.viewportSize().width > 600, 'gesto de polegar é do layout mobile');
@@ -2217,12 +2263,10 @@ test('Card arrasta por toque de qualquer ponto, com vizinho visível e taps pres
 
   // Taps preservados: título foca o seletor e histórico abre o diálogo.
   await goTo(0);
-  const titlePoint=await center(card.locator('#workoutExercisePicker'));
-  await page.touchscreen.tap(titlePoint.x,titlePoint.y);
+  await card.locator('#workoutExercisePicker').tap();
   await expect(card.locator('#workoutExercisePicker')).toBeFocused();
   await page.keyboard.press('Escape');
-  const historyPoint=await center(card.locator('.workoutExerciseHistoryButton'));
-  await page.touchscreen.tap(historyPoint.x,historyPoint.y);
+  await card.locator('.workoutExerciseHistoryButton').tap();
   await expect(page.locator('#exerciseHistoryDialog')).toBeVisible();
   await page.locator('#exerciseHistoryDialog').getByRole('button',{name:'Fechar'}).click();
 
