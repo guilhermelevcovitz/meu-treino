@@ -3113,6 +3113,8 @@ test('espaçamento geral do app inteiro segue o parâmetro único', async ({ pag
         const tableRow = e => getComputedStyle(e).display === 'grid' && e.children.length >= 3;
         const cellGrid = e => getComputedStyle(e).display === 'grid' && e.children.length > 7;
         if (repeatedRow || tableRow(prev) || tableRow(next) || cellGrid(prev) || cellGrid(next)) { internal(12); continue; }
+        // Dentro de botão é respiro interno do componente.
+        if (parent.tagName === 'BUTTON') { internal(12); continue; }
         // Gráfico e sua legenda/controles são um componente só.
         if (parent.querySelector(':scope svg, :scope canvas')) { internal(12); continue; }
         // Linha de link discreto logo abaixo de campo.
