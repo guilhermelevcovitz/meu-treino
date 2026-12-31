@@ -460,17 +460,81 @@ function setWorkoutView(view){workoutView=view==='card'?'card':'list';localStora
 function setWorkoutCardIndex(index){if(!workout)return;const value=index&&typeof index==='object'?index.value:index;workoutCardIndex=Math.max(0,Math.min(workout.exercises.length-1,Number(value)||0));renderWorkout()}
 function goWorkoutCardLast(){if(workout)setWorkoutCardIndex(workout.exercises.length-1)}
 function moveWorkoutCard(delta){setWorkoutCardIndex(workoutCardIndex+delta)}
-/* Arrasto lateral no Card: mesmo padrão fluido de ordenar exercícios
-   (acompanha o dedo, 230ms cubic-bezier(.2,.75,.25,1) ao soltar).
-   Campos, botões e o seletor ficam fora do gesto e touch-action:pan-y
-   deixa a rolagem vertical das séries com o navegador. */
+/* Arrasto lateral no Card: o card inteiro é a superfície do gesto,
+   inclusive campos, título e botão. Toque curto continua sendo tap
+   (editar/abrir); só movimento horizontal claro assume o gesto, captura
+   o ponteiro e suprime o clique resultante. Movimento vertical claro
+   desiste e a rolagem das séries segue nativa via touch-action:pan-y.
+   O exercício vizinho entra como preview inerte ao lado, movendo junto
+   com o dedo, sem fundo vazio nem salto na troca. */
 let workoutCardSwipe=null;
+let workoutCardSettling=null;
+let workoutCardClickSuppressor=null;
+function clearWorkoutCardClickSuppressor(){
+  if(!workoutCardClickSuppressor)return;
+  document.removeEventListener('click',workoutCardClickSuppressor.handler,{capture:true});
+  clearTimeout(workoutCardClickSuppressor.timer);
+  workoutCardClickSuppressor=null;
+}
+function suppressWorkoutCardClick(x,y,pointerId){
+  clearWorkoutCardClickSuppressor();
+  const endedAt=performance.now();
+  const handler=event=>{
+    const samePointer=event.pointerId===undefined||event.pointerId===pointerId;
+    if(samePointer&&performance.now()-endedAt<500&&Math.hypot(event.clientX-x,event.clientY-y)<32){
+      event.stopPropagation();event.preventDefault();
+    }
+    clearWorkoutCardClickSuppressor();
+  };
+  workoutCardClickSuppressor={handler,timer:setTimeout(clearWorkoutCardClickSuppressor,550)};
+  document.addEventListener('click',handler,{capture:true});
+}
+function workoutCardPreviewX(swipe){
+  return swipe.previewDirection*(swipe.width+swipe.gap)+swipe.dx;
+}
+function positionWorkoutCardSwipe(swipe){
+  swipe.card.style.transform='translate3d('+swipe.dx+'px,0,0)';
+  if(swipe.preview)swipe.preview.style.transform='translate3d('+workoutCardPreviewX(swipe)+'px,0,0)';
+}
+function syncWorkoutCardPreview(swipe){
+  const direction=swipe.dx<0?1:-1;
+  if(swipe.preview&&swipe.previewDirection===direction)return;
+  swipe.preview?.remove();swipe.preview=null;swipe.previewDirection=direction;
+  const index=workoutCardIndex+direction;
+  if(index<0||index>=workout.exercises.length)return;
+  swipe.card.parentElement.insertAdjacentHTML('beforeend',workoutExerciseCardHTML(workout.exercises[index],index,true));
+  swipe.preview=swipe.card.parentElement.lastElementChild;
+  swipe.preview.inert=true;
+}
+function cleanupWorkoutCardSwipe(swipe){
+  swipe.preview?.remove();
+  swipe.card.style.transform='';
+  swipe.card.classList.remove('workoutCardDragging');
+}
+function finalizeWorkoutCardSettling(){
+  const settling=workoutCardSettling;
+  if(!settling)return;
+  workoutCardSettling=null;
+  settling.animations.forEach(animation=>animation.cancel());
+  if(settling.shouldMove){
+    workoutCardIndex+=settling.direction;
+    renderWorkout();
+    if(navigator.vibrate)navigator.vibrate(12);
+  }else{
+    cleanupWorkoutCardSwipe(settling.swipe);
+  }
+}
 document.addEventListener('pointerdown',event=>{
   if(workoutView!=='card'||!workout||workoutCardSwipe||(event.button!==undefined&&event.button!==0))return;
-  const card=event.target.closest?.('#page-workout.workoutCardMode .workoutExerciseCard');
-  if(!card||event.target.closest('input,select,textarea,button,a,label'))return;
-  card.getAnimations().forEach(animation=>animation.cancel());card.style.transform='';card.classList.add('workoutCardDragging');
-  workoutCardSwipe={card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,dx:0,locked:false,lastX:event.clientX,lastTime:event.timeStamp||performance.now(),velocity:0};
+  clearWorkoutCardClickSuppressor();
+  if(workoutCardSettling)finalizeWorkoutCardSettling();
+  const card=event.target.closest?.('#page-workout.workoutCardMode .workoutExerciseCard:not(.workoutCardPreview)')
+    ||document.elementFromPoint(event.clientX,event.clientY)?.closest?.('#page-workout.workoutCardMode .workoutExerciseCard:not(.workoutCardPreview)');
+  if(!card)return;
+  card.classList.add('workoutCardDragging');
+  workoutCardSwipe={card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,dx:0,locked:false,
+    lastX:event.clientX,lastTime:event.timeStamp||performance.now(),velocity:0,preview:null,previewDirection:0,
+    width:card.offsetWidth,gap:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--space-block'))||12};
 });
 document.addEventListener('pointermove',event=>{
   const swipe=workoutCardSwipe;
@@ -479,9 +543,13 @@ document.addEventListener('pointermove',event=>{
   const point=points.length?points[points.length-1]:event;
   const dx=point.clientX-swipe.startX,dy=point.clientY-swipe.startY;
   if(!swipe.locked){
-    if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){swipe.card.classList.remove('workoutCardDragging');workoutCardSwipe=null;return}
-    if(Math.abs(dx)<=8||Math.abs(dx)<Math.abs(dy)*1.25)return;
+    if(Math.abs(dy)>=16&&Math.abs(dy)>Math.abs(dx)*1.25){
+      swipe.card.classList.remove('workoutCardDragging');workoutCardSwipe=null;return;
+    }
+    if(Math.abs(dx)<12||Math.abs(dx)<=Math.abs(dy))return;
     swipe.locked=true;
+    try{swipe.card.setPointerCapture(event.pointerId)}catch{}
+    if(document.activeElement&&swipe.card.contains(document.activeElement))document.activeElement.blur();
   }
   const now=point.timeStamp||performance.now();
   if(now>swipe.lastTime){
@@ -491,40 +559,44 @@ document.addEventListener('pointermove',event=>{
   swipe.lastX=point.clientX;swipe.lastTime=now;
   const atEdge=(dx<0&&workoutCardIndex>=workout.exercises.length-1)||(dx>0&&workoutCardIndex<=0);
   swipe.dx=atEdge?dx*.35:dx;
-  swipe.card.style.transform='translate3d('+swipe.dx+'px,0,0) scale(1.01)';
+  syncWorkoutCardPreview(swipe);
+  positionWorkoutCardSwipe(swipe);
 },{passive:true});
 function finishWorkoutCardSwipe(event,cancelled=false){
   const swipe=workoutCardSwipe;
   if(!swipe||(event&&event.pointerId!==swipe.pointerId))return;
   workoutCardSwipe=null;
   if(!swipe.locked){swipe.card.classList.remove('workoutCardDragging');return}
-  const endedAt=performance.now();
-  const suppress=clickEvent=>{if(performance.now()-endedAt<100){clickEvent.stopPropagation();clickEvent.preventDefault()}};
-  document.addEventListener('click',suppress,{capture:true,once:true});
-  setTimeout(()=>document.removeEventListener('click',suppress,{capture:true}),350);
+  suppressWorkoutCardClick(event?.clientX??swipe.lastX,event?.clientY??swipe.startY,swipe.pointerId);
   const direction=swipe.dx<0?1:-1;
   const canMove=direction>0?workoutCardIndex<workout.exercises.length-1:workoutCardIndex>0;
-  const shouldMove=!cancelled&&canMove&&(Math.abs(swipe.dx)>64||(Math.abs(swipe.dx)>24&&Math.abs(swipe.velocity)>.45&&Math.sign(swipe.velocity)===Math.sign(swipe.dx)));
+  const projected=swipe.dx+swipe.velocity*180;
+  const shouldMove=!cancelled&&canMove&&(Math.abs(swipe.dx)>64||(Math.abs(swipe.dx)>24&&Math.abs(projected)>64&&Math.sign(projected)===Math.sign(swipe.dx)));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const easing='cubic-bezier(.2,.75,.25,1)';
-  if(!shouldMove){
-    if(reduced){swipe.card.style.transform='';swipe.card.classList.remove('workoutCardDragging');return}
-    const duration=Math.max(140,Math.min(230,Math.abs(swipe.dx)*1.4));
-    swipe.card.animate([{transform:'translate3d('+swipe.dx+'px,0,0) scale(1.01)'},{transform:'translate3d(0,0,0) scale(1)'}],{duration,easing}).finished.catch(()=>{}).finally(()=>{swipe.card.style.transform='';swipe.card.classList.remove('workoutCardDragging')});
+  if(reduced){
+    workoutCardSettling={swipe,direction,shouldMove,animations:[]};
+    finalizeWorkoutCardSettling();
     return;
   }
-  const width=swipe.card.getBoundingClientRect().width;
-  const offset=swipe.dx+direction*width;
-  workoutCardIndex+=direction;
-  renderWorkout();
-  if(navigator.vibrate)navigator.vibrate(12);
-  if(reduced)return;
-  const next=document.querySelector('#page-workout.workoutCardMode .workoutExerciseCard');
-  if(!next)return;
-  next.classList.add('workoutCardDragging');
+  const easing='cubic-bezier(.2,.75,.25,1)';
+  const targetCurrent=shouldMove?-direction*(swipe.width+swipe.gap):0;
+  const distance=Math.abs(targetCurrent-swipe.dx);
   const speed=Math.max(Math.abs(swipe.velocity),1.35);
-  const duration=Math.max(150,Math.min(230,Math.abs(offset)/speed));
-  next.animate([{transform:'translate3d('+offset+'px,0,0) scale(1.01)'},{transform:'translate3d(0,0,0) scale(1)'}],{duration,easing}).finished.catch(()=>{}).finally(()=>next.classList.remove('workoutCardDragging'));
+  const duration=Math.max(140,Math.min(230,distance/speed));
+  const animations=[swipe.card.animate(
+    [{transform:'translate3d('+swipe.dx+'px,0,0)'},{transform:'translate3d('+targetCurrent+'px,0,0)'}],
+    {duration,easing,fill:'forwards'})];
+  if(swipe.preview){
+    const targetPreview=shouldMove?0:direction*(swipe.width+swipe.gap);
+    animations.push(swipe.preview.animate(
+      [{transform:'translate3d('+workoutCardPreviewX(swipe)+'px,0,0)'},{transform:'translate3d('+targetPreview+'px,0,0)'}],
+      {duration,easing,fill:'forwards'}));
+  }
+  const settling={swipe,direction,shouldMove,animations};
+  workoutCardSettling=settling;
+  Promise.all(animations.map(animation=>animation.finished.catch(()=>{}))).then(()=>{
+    if(workoutCardSettling===settling)finalizeWorkoutCardSettling();
+  });
 }
 document.addEventListener('pointerup',finishWorkoutCardSwipe);
 document.addEventListener('pointercancel',event=>finishWorkoutCardSwipe(event,true));
@@ -847,6 +919,41 @@ async function resumeWorkoutDraft(){
 }
 function setReferenceMode(mode){refMode=mode;referenceModeOpen=false;persistWorkoutDraft();renderWorkout()}
 function updateWorkoutProgress(){const el=document.getElementById('workoutProgress');if(!el||!workout)return;const doneExercises=workout.exercises.filter(e=>e.sets.some(z=>String(z.weight).trim()!==''||String(z.reps).trim()!=='')).length;const doneSets=workout.exercises.reduce((a,e)=>a+e.sets.filter(z=>String(z.weight).trim()!==''||String(z.reps).trim()!=='').length,0);el.textContent=doneExercises+' de '+plural(workout.exercises.length,'exercício','exercícios')+' · '+plural(doneSets,'série','séries')}
+function workoutExerciseCardHTML(e,i,preview=false){
+  const ex=currentRoutine.exercises.find(x=>x.id===e.exerciseId)||e;
+  const previous=previousExercise(ex);
+  const previousSets=previous?.entry?.sets||[];
+  const history=exerciseHistory(ex);
+  const recordValue=history.best?history.best.toLocaleString('pt-BR')+' kg':'—';
+  const recordDate=history.bestSession?new Date(history.bestSession.startedAt).toLocaleDateString('pt-BR'):'sem registro';
+  const allDone=e.sets.length&&e.sets.every(set=>String(set.weight??'').trim()!==''&&String(set.reps??'').trim()!=='');
+  const heading=workoutView==='card'
+    ? `<span class="workoutPositionBadge${allDone?' done':''}" aria-label="Exercício ${i+1} de ${workout.exercises.length}${allDone?', concluído':', não concluído'}">${i+1}/${workout.exercises.length}</span><label class="workoutExercisePickerWrap"><span class="workoutExercisePickerLabel" aria-hidden="true">${esc(e.name)}</span><select ${preview?'tabindex="-1"':'id="workoutExercisePicker" data-onchange="setWorkoutCardIndex(this)"'} class="workoutExercisePicker" aria-label="Escolher exercício">${workout.exercises.map((exercise,index)=>`<option value="${index}"${index===i?' selected':''}>${esc(exercise.name)}</option>`).join('')}</select><span class="workoutExercisePickerChevron" aria-hidden="true">▾</span></label>`
+    : `<span class="workoutPositionBadge${allDone?' done':''}" aria-label="Exercício ${i+1} de ${workout.exercises.length}${allDone?', concluído':', não concluído'}">${i+1}/${workout.exercises.length}</span><b>${esc(e.name)}</b>`;
+  return `<div class="panel workoutExerciseCard${preview?' workoutCardPreview':''}"${preview?' aria-hidden="true" inert':''}>
+    <div class="workoutExerciseHeading">${heading}<button type="button" class="workoutExerciseHistoryButton" ${preview?'tabindex="-1"':`data-onclick="openExerciseHistory(${i})"`} aria-label="Ver histórico de ${esc(e.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div>
+    ${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}
+    <div class="workoutRecord">
+      <span class="workoutRecordLabel">Maior carga registrada</span>
+      <strong>${recordValue}</strong>
+      <span class="workoutRecordDate">${esc(recordDate)}</span>
+    </div>
+    <div class="sethead"><span>Série</span><span>Anterior</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
+    <div class="workoutSetsScroll" style="--workout-set-rows:${Math.min(e.sets.length,4)}">
+    ${e.sets.map((set,j)=>{
+      const prior=previousSets[j];
+      const priorDisplay=prior?`<strong>${esc(formatDecimalInput(prior.weight)||'—')} kg</strong>${esc(prior.reps??'—')} reps`:'—';
+      return `<div class="setrow">
+        <span class="setnum"><span aria-hidden="true">Série</span><b>${j+1}</b></span>
+        <div class="reference">${priorDisplay}</div>
+        <input type="text" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="kg" value="${esc(set.weight)}" ${preview?'readonly tabindex="-1"':`data-oninput="workout.exercises[${i}].sets[${j}].weight=this.value;persistWorkoutDraft();updateWorkoutProgress();updateExerciseDone(this)"`}>
+        <input type="number" min="0" max="1000" step="1" placeholder="reps" value="${esc(set.reps)}" ${preview?'readonly tabindex="-1"':`data-oninput="workout.exercises[${i}].sets[${j}].reps=this.value;persistWorkoutDraft();updateWorkoutProgress();updateExerciseDone(this)"`}>
+      </div>`;
+    }).join('')}
+    </div>
+    ${previous?'<div class="previousSessionDate">Data do treino anterior: '+new Date(previous.session.startedAt).toLocaleDateString('pt-BR')+'</div>':''}
+  </div>`;
+}
 function renderWorkout(){
   if(!workout)return;
   renderWorkoutTopMeta();
@@ -872,41 +979,7 @@ function renderWorkout(){
   updateWorkoutProgress();
   const el=document.getElementById('workoutExercises');
   const visible=workoutView==='card'?workout.exercises.map((exercise,index)=>[exercise,index]).filter(([,index])=>index===workoutCardIndex):workout.exercises.map((exercise,index)=>[exercise,index]);
-  el.innerHTML=visible.map(([e,i])=>{
-    const ex=currentRoutine.exercises.find(x=>x.id===e.exerciseId)||e;
-    const previous=previousExercise(ex);
-    const previousSets=previous?.entry?.sets||[];
-    const history=exerciseHistory(ex);
-    const recordValue=history.best?history.best.toLocaleString('pt-BR')+' kg':'—';
-    const recordDate=history.bestSession?new Date(history.bestSession.startedAt).toLocaleDateString('pt-BR'):'sem registro';
-    const allDone=e.sets.length&&e.sets.every(set=>String(set.weight??'').trim()!==''&&String(set.reps??'').trim()!=='');
-    const heading=workoutView==='card'
-      ? `<span class="workoutPositionBadge${allDone?' done':''}" aria-label="Exercício ${i+1} de ${workout.exercises.length}${allDone?', concluído':', não concluído'}">${i+1}/${workout.exercises.length}</span><label class="workoutExercisePickerWrap"><span class="workoutExercisePickerLabel" aria-hidden="true">${esc(e.name)}</span><select id="workoutExercisePicker" class="workoutExercisePicker" aria-label="Escolher exercício" data-onchange="setWorkoutCardIndex(this)">${workout.exercises.map((exercise,index)=>`<option value="${index}"${index===i?' selected':''}>${esc(exercise.name)}</option>`).join('')}</select><span class="workoutExercisePickerChevron" aria-hidden="true">▾</span></label>`
-      : `<span class="workoutPositionBadge${allDone?' done':''}" aria-label="Exercício ${i+1} de ${workout.exercises.length}${allDone?', concluído':', não concluído'}">${i+1}/${workout.exercises.length}</span><b>${esc(e.name)}</b>`;
-    return `<div class="panel workoutExerciseCard">
-      <div class="workoutExerciseHeading">${heading}<button type="button" class="workoutExerciseHistoryButton" data-onclick="openExerciseHistory(${i})" aria-label="Ver histórico de ${esc(e.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div>
-      ${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}
-      <div class="workoutRecord">
-        <span class="workoutRecordLabel">Maior carga registrada</span>
-        <strong>${recordValue}</strong>
-        <span class="workoutRecordDate">${esc(recordDate)}</span>
-      </div>
-      <div class="sethead"><span>Série</span><span>Anterior</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
-      <div class="workoutSetsScroll" style="--workout-set-rows:${Math.min(e.sets.length,4)}">
-      ${e.sets.map((set,j)=>{
-        const prior=previousSets[j];
-        const priorDisplay=prior?`<strong>${esc(formatDecimalInput(prior.weight)||'—')} kg</strong>${esc(prior.reps??'—')} reps`:'—';
-        return `<div class="setrow">
-          <span class="setnum"><span aria-hidden="true">Série</span><b>${j+1}</b></span>
-          <div class="reference">${priorDisplay}</div>
-          <input type="text" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="kg" value="${esc(set.weight)}" data-oninput="workout.exercises[${i}].sets[${j}].weight=this.value;persistWorkoutDraft();updateWorkoutProgress();updateExerciseDone(this)">
-          <input type="number" min="0" max="1000" step="1" placeholder="reps" value="${esc(set.reps)}" data-oninput="workout.exercises[${i}].sets[${j}].reps=this.value;persistWorkoutDraft();updateWorkoutProgress();updateExerciseDone(this)">
-        </div>`;
-      }).join('')}
-      </div>
-      ${previous?'<div class="previousSessionDate">Data do treino anterior: '+new Date(previous.session.startedAt).toLocaleDateString('pt-BR')+'</div>':''}
-    </div>`;
-  }).join('');
+  el.innerHTML=visible.map(([e,i])=>workoutExerciseCardHTML(e,i)).join('');
 }
 function updateExerciseDone(input){const card=input.closest('.workoutExerciseCard');if(!card)return;const done=[...card.querySelectorAll('.setrow')].every(row=>[...row.querySelectorAll('input')].every(field=>field.value.trim()!==''));const badge=card.querySelector('.workoutPositionBadge');badge?.classList.toggle('done',done);if(badge)badge.setAttribute('aria-label',badge.getAttribute('aria-label').replace(/, (não )?concluído$/,done?', concluído':', não concluído'))}
 function openCancelWorkoutDialog(){if(!workout)return;const dialog=document.getElementById('cancelWorkoutDialog');if(dialog&&!dialog.open)dialog.showModal()}

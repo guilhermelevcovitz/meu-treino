@@ -23,6 +23,28 @@ async function dragBy(page, locator, dx, dy) {
   await page.mouse.up();
 }
 
+// Arrasto por toque real via CDP: o gesto do Card precisa funcionar com
+// polegar (arco diagonal, velocidade), não só com mouse em linha reta.
+async function touchDrag(page, start, dx, dy, options = {}) {
+  const session = await page.context().newCDPSession(page);
+  const steps = options.steps || 16;
+  const point = (x, y) => [{ x, y, id: 1 }];
+  try {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(start.x, start.y) });
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const x = start.x + dx * t;
+      const y = start.y + dy * t + (options.arc || 0) * Math.sin(Math.PI * t);
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(x, y) });
+      if (options.onMove && i === Math.ceil(steps / 2)) await options.onMove();
+      if (options.stepDelay) await page.waitForTimeout(options.stepDelay);
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await session.detach().catch(() => {});
+  }
+}
+
 async function submitAppPrompt(page, value) {
   const dialog = page.locator('#appDialog');
   await expect(dialog).toBeVisible();
@@ -138,4 +160,4 @@ function cloudPayload(name, weight) {
 }
 
 
-module.exports = { SUPABASE_VENDOR_ROUTE, seedData, waitForLayout, dragBy, submitAppPrompt, confirmAppDialog, preserveSavedWorkoutDraft, installCloudMock, cloudPayload };
+module.exports = { SUPABASE_VENDOR_ROUTE, seedData, waitForLayout, dragBy, touchDrag, submitAppPrompt, confirmAppDialog, preserveSavedWorkoutDraft, installCloudMock, cloudPayload };

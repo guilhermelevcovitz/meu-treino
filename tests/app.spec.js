@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { SUPABASE_VENDOR_ROUTE, seedData, waitForLayout, dragBy, submitAppPrompt, confirmAppDialog, preserveSavedWorkoutDraft, installCloudMock, cloudPayload } = require('./helpers');
+const { SUPABASE_VENDOR_ROUTE, seedData, waitForLayout, dragBy, touchDrag, submitAppPrompt, confirmAppDialog, preserveSavedWorkoutDraft, installCloudMock, cloudPayload } = require('./helpers');
 
 
 test.beforeEach(async ({ page }) => {
@@ -1929,25 +1929,30 @@ test('treino abre em Card por padrão, alterna Card e Lista e respeita a prefer�
   const syncDrag=await page.evaluate(()=>{const note=document.querySelector('#workoutExercises .workoutExerciseCard .note');const card=note.closest('.workoutExerciseCard');const r=note.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;note.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:41,button:0,clientX:x,clientY:y}));note.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:41,clientX:x-30,clientY:y}));const transform=card.style.transform;note.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:41,clientX:x-30,clientY:y}));return transform});
   expect(syncDrag,'arrasto acompanha o dedo no mesmo frame, sem esperar rAF').toContain('translate3d(-30px');
   await page.evaluate(()=>Promise.all(document.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
-  const dragBox=await page.locator('#workoutExercises .workoutExerciseCard .note').boundingBox();
+  const realBadge=page.locator('#workoutExercises .workoutExerciseCard:not(.workoutCardPreview) .workoutPositionBadge');
+  const dragBox=await page.locator('#workoutExercises .workoutExerciseCard:not(.workoutCardPreview) .note').boundingBox();
   await page.mouse.move(dragBox.x+dragBox.width/2,dragBox.y+dragBox.height/2);
   await page.mouse.down();
   await page.mouse.move(dragBox.x+dragBox.width/2-160,dragBox.y+dragBox.height/2,{steps:16});
   await page.mouse.up();
-  expect(await page.locator('#workoutExercises .workoutPositionBadge').textContent(),'próximo card entra na mesma animação, sem saída e entrada em série').toBe('2/8');
+  expect(await page.locator('#workoutExercises .workoutCardPreview .workoutPositionBadge').textContent(),'vizinho entra na mesma animação, sem saída e entrada em série').toBe('2/8');
   await page.evaluate(()=>Promise.all(document.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
-  await dragBy(page,page.locator('#workoutExercises .workoutExerciseCard .note'),160,0);
-  await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText('1/8');
+  await expect(realBadge).toHaveText('2/8');
+  await dragBy(page,page.locator('#workoutExercises .workoutExerciseCard:not(.workoutCardPreview) .note'),160,0);
+  await expect(realBadge).toHaveText('1/8');
   await page.evaluate(()=>Promise.all(document.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
-  const inputBox=await page.locator('#workoutExercises .setrow input').first().boundingBox();
+  const inputBox=await page.locator('#workoutExercises .workoutExerciseCard:not(.workoutCardPreview) .setrow input').first().boundingBox();
   await page.mouse.move(inputBox.x+inputBox.width/2,inputBox.y+inputBox.height/2);
   await page.mouse.down();
   await page.mouse.move(inputBox.x+inputBox.width/2-160,inputBox.y+inputBox.height/2,{steps:12});
   await page.mouse.up();
-  await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText('1/8');
+  await expect(realBadge,'arrastar a partir do campo também troca de exercício').toHaveText('2/8');
   await expect(page.locator('#workoutExercises')).toContainText('30°');
   await expect(page.locator('#workoutExercises')).toContainText('Maior carga registrada');
-  await expect(page.locator('#workoutExercisePicker')).toHaveValue('0');
+  await expect(page.locator('#workoutExercisePicker')).toHaveValue('1');
+  await expect(page.locator('#workoutCardFirst')).toBeEnabled();
+  await page.locator('#workoutCardPrev').click();
+  await expect(realBadge).toHaveText('1/8');
   await expect(page.locator('#workoutCardFirst')).toBeDisabled();
   await page.locator('#workoutCardNext').click();
   await expect(page.locator('#workoutExercises')).toContainText('Supino Inclinado com Halteres');
@@ -2010,7 +2015,7 @@ test('Card com muitas séries mantém página e botões fixos e rola só as sér
   await page.locator('#page-routine').getByRole('button',{name:/Iniciar treino/}).click();
   await expect(page.locator('#workoutExercises .setrow')).toHaveCount(10);
   const before=await page.evaluate(()=>{
-    const scroller=document.querySelector('.workoutSetsScroll');
+    const scroller=document.querySelector('.workoutExerciseCard:not(.workoutCardPreview) .workoutSetsScroll');
     const head=document.querySelector('#workoutExercises .sethead').getBoundingClientRect();
     const nav=document.querySelector('#workoutCardNav').getBoundingClientRect();
     const actions=document.querySelector('.workoutFinishEnd').getBoundingClientRect();
@@ -2038,7 +2043,7 @@ test('Card com muitas séries mantém página e botões fixos e rola só as sér
 });
 
 
-test('Card preenche séries, fixa altura a partir de cinco e arrasta de qualquer área livre', async ({ page }) => {
+test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 60px', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
     routines:[{id:1301,name:'Ficha A',archived:false,exercises:[
       {id:1302,name:'Três séries',setCount:3},{id:1303,name:'Quatro séries',setCount:4},{id:1304,name:'Cinco séries',setCount:5}]}],
@@ -2064,8 +2069,7 @@ test('Card preenche séries, fixa altura a partir de cinco e arrasta de qualquer
       centerDiffs:rows.map(r=>{const row=r.getBoundingClientRect();return [...r.children].map(el=>{const b=el.getBoundingClientRect();return Math.abs((b.top+b.height/2)-(row.top+row.height/2))})}),
       firstTop:rows[0].getBoundingClientRect().top-sr.top,
       lastBottomGap:sr.bottom-rows.at(-1).getBoundingClientRect().bottom,
-      touchActions:[...document.querySelectorAll('#workoutExercises .workoutExerciseCard *')]
-        .filter(el=>!el.closest('input,select,textarea,button,a,label'))
+      touchActions:[...document.querySelectorAll('#workoutExercises .workoutExerciseCard:not(.workoutCardPreview), #workoutExercises .workoutExerciseCard:not(.workoutCardPreview) *')]
         .map(el=>getComputedStyle(el).touchAction)};
   });
   if(page.viewportSize().width<=600){
@@ -2078,15 +2082,7 @@ test('Card preenche séries, fixa altura a partir de cinco e arrasta de qualquer
     expect(Math.min(...three.rowHeights),'linha de 3 séries cresce').toBeGreaterThan(64);
     expect(three.inputHeights,'campo na opção B de 60px').toEqual([60,60,60]);
     expect(Math.max(...three.centerDiffs.flat()),'conteúdo centralizado verticalmente na linha '+JSON.stringify(three.centerDiffs)).toBeLessThanOrEqual(1);
-    expect(new Set(three.touchActions),'toda área livre do card aceita arrasto lateral').toEqual(new Set(['pan-y']));
-    // Arrasto a partir de áreas livres diferentes: recorde, referência, cabeçalho e data anterior.
-    const areas=['.workoutRecord','.reference','.sethead','.previousSessionDate'];
-    for(let i=0;i<areas.length;i++){
-      const forward=i%2===0;
-      await dragBy(page,page.locator('#workoutExercises '+areas[i]).first(),forward?-160:160,0);
-      await expect(page.locator('#workoutExercises .workoutPositionBadge'),areas[i]).toHaveText(forward?'2/3':'1/3');
-      await page.evaluate(()=>Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{}))));
-    }
+    expect(new Set(three.touchActions),'card inteiro mantém rolagem vertical nativa e arrasto lateral').toEqual(new Set(['pan-y']));
     await page.locator('#workoutCardNext').click();
     await expect(page.locator('#workoutExercises .setrow')).toHaveCount(4);
     const four=await measure();
@@ -2123,6 +2119,141 @@ test('Card preenche séries, fixa altura a partir de cinco e arrasta de qualquer
     expect(floorFour.inputHeights,'campo no piso de 44px').toEqual([44,44,44,44]);
     expect(Math.max(...floorFour.centerDiffs.flat()),'conteúdo no piso centralizado').toBeLessThanOrEqual(1);
   }
+});
+
+
+test('Card arrasta por toque de qualquer ponto, com vizinho visível e taps preservados', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'gesto de polegar é do layout mobile');
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines:[{id:1401,name:'Ficha A',archived:false,exercises:[
+      {id:1402,name:'Três séries',setCount:3},{id:1403,name:'Quatro séries',setCount:4},{id:1404,name:'Cinco séries',setCount:5}]}],
+    sessions:[{id:1405,routineId:1401,routineName:'Ficha A',startedAt:new Date(Date.now()-86400000).toISOString(),exercises:[
+      {exerciseId:1402,name:'Três séries',sets:[{weight:18,reps:10},{weight:20,reps:10},{weight:22,reps:10}]},
+      {exerciseId:1403,name:'Quatro séries',sets:[{weight:18,reps:10},{weight:20,reps:10},{weight:22,reps:10},{weight:24,reps:10}]},
+      {exerciseId:1404,name:'Cinco séries',sets:[{weight:18,reps:10},{weight:20,reps:10},{weight:22,reps:10},{weight:24,reps:10},{weight:26,reps:10}]}]}],
+    activities:[],activityCatalog:[],
+    exercises:[{id:1402,name:'Três séries',notes:'30°'},{id:1403,name:'Quatro séries',notes:'30°'},{id:1404,name:'Cinco séries',notes:'30°'}],weights:{}
+  })));
+  await page.reload();
+  await page.setViewportSize({width:412,height:893});
+  await page.getByRole('button',{name:/Academia/}).click();
+  await page.locator('#routines [data-routine-id="1401"]').click();
+  await page.locator('#page-routine').getByRole('button',{name:/Iniciar treino/}).click();
+  const card=page.locator('#workoutExercises .workoutExerciseCard:not(.workoutCardPreview)');
+  const badge=card.locator('.workoutPositionBadge');
+  await expect(badge).toHaveText('1/3');
+  const center=async(locator,fx=.5,fy=.5)=>{const b=await locator.boundingBox();return{x:b.x+b.width*fx,y:b.y+b.height*fy}};
+  const settle=()=>page.evaluate(()=>Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{}))));
+  const goTo=async(index)=>{
+    const current=Number((await badge.textContent()).split('/')[0])-1;
+    for(let i=current;i<index;i++)await page.locator('#workoutCardNext').click();
+    for(let i=current;i>index;i--)await page.locator('#workoutCardPrev').click();
+    await expect(badge).toHaveText((index+1)+'/3');
+    await settle();
+  };
+
+  // Tap no campo edita; swipe a partir do mesmo campo troca sem focar e sem perder o digitado.
+  const kg=card.locator('.setrow').first().locator('input').nth(0);
+  const kgPoint=await center(kg);
+  await page.touchscreen.tap(kgPoint.x,kgPoint.y);
+  await expect(kg).toBeFocused();
+  await page.keyboard.type('25');
+  await expect(kg).toHaveValue('25');
+  let midDrag=null;
+  await touchDrag(page,await center(kg),-160,35,{arc:18,onMove:async()=>{
+    midDrag=await page.evaluate(()=>{
+      const current=document.querySelector('#workoutExercises .workoutExerciseCard:not(.workoutCardPreview)');
+      const preview=document.querySelector('#workoutExercises .workoutCardPreview');
+      const cr=current.getBoundingClientRect();
+      const pr=preview?.getBoundingClientRect();
+      return {currentLeft:cr.left,currentTransform:getComputedStyle(current).transform,
+        previewBadge:preview?.querySelector('.workoutPositionBadge')?.textContent||null,
+        previewLeft:pr?.left??null,gap:pr?pr.left-cr.right:null,
+        previewAriaHidden:preview?.getAttribute('aria-hidden')||null,
+        previewInert:preview?preview.inert:null,
+        duplicateIds:[...document.querySelectorAll('#workoutExercisePicker')].length};
+    });
+  }});
+  await settle();
+  expect.soft(midDrag,'vizinho visível durante o arrasto').not.toBeNull();
+  expect.soft(midDrag?.previewBadge,'preview é o próximo exercício').toBe('2/3');
+  expect.soft(midDrag?.previewLeft,'preview entra pelo lado certo').toBeGreaterThan(midDrag?.currentLeft);
+  expect.soft(Math.abs((midDrag?.gap??99)-12),'gap entre cards é o parâmetro de 12px').toBeLessThanOrEqual(2);
+  expect.soft(midDrag?.previewAriaHidden).toBe('true');
+  expect.soft(midDrag?.previewInert).toBe(true);
+  expect.soft(midDrag?.duplicateIds,'preview sem ID duplicado').toBe(1);
+  expect.soft(await badge.textContent(),'arrasto diagonal a partir do campo kg troca de exercício').toBe('2/3');
+  expect.soft(await page.evaluate(()=>document.activeElement?.tagName),'swipe no campo não deixa foco/teclado').not.toBe('INPUT');
+  await goTo(0);
+  await expect(kg,'dado digitado preservado após swipe').toHaveValue('25');
+
+  // Todos os pontos do card iniciam o gesto, em arco diagonal de polegar.
+  const starts=[
+    ['reps',0,-160,()=>center(card.locator('.setrow').first().locator('input').nth(1))],
+    ['título/select',0,-160,()=>center(card.locator('#workoutExercisePicker'))],
+    ['botão histórico',0,-160,()=>center(card.locator('.workoutExerciseHistoryButton'))],
+    ['recorde',0,-160,()=>center(card.locator('.workoutRecord'))],
+    ['referência',1,160,()=>center(card.locator('.reference').first())],
+    ['cabeçalho',0,-160,()=>center(card.locator('.sethead'))],
+    ['data anterior',0,-160,()=>center(card.locator('.previousSessionDate'))],
+    ['badge',1,160,()=>center(badge)],
+    ['nota',1,160,()=>center(card.locator('.note'),.12,.5)],
+    ['área vazia inferior',1,160,()=>center(card,.18,.985)],
+  ];
+  for(const [name,from,dx,point] of starts){
+    await goTo(from);
+    await touchDrag(page,await point(),dx,35,{arc:18});
+    await settle();
+    expect.soft(await badge.textContent(),'arrasto diagonal a partir de '+name).toBe(dx<0?'2/3':'1/3');
+    const sideEffects=await page.evaluate(()=>({
+      active:document.activeElement?.id||document.activeElement?.tagName,
+      historyOpen:document.getElementById('exerciseHistoryDialog').open,
+      previewLeft:!!document.querySelector('.workoutCardPreview')
+    }));
+    expect.soft(sideEffects.historyOpen,'swipe em '+name+' não abre histórico').toBe(false);
+    expect.soft(sideEffects.active,'swipe em '+name+' não foca controle').not.toBe('workoutExercisePicker');
+    expect.soft(sideEffects.previewLeft,'preview removido após '+name).toBe(false);
+  }
+
+  // Taps preservados: título foca o seletor e histórico abre o diálogo.
+  await goTo(0);
+  const titlePoint=await center(card.locator('#workoutExercisePicker'));
+  await page.touchscreen.tap(titlePoint.x,titlePoint.y);
+  await expect(card.locator('#workoutExercisePicker')).toBeFocused();
+  await page.keyboard.press('Escape');
+  const historyPoint=await center(card.locator('.workoutExerciseHistoryButton'));
+  await page.touchscreen.tap(historyPoint.x,historyPoint.y);
+  await expect(page.locator('#exerciseHistoryDialog')).toBeVisible();
+  await page.locator('#exerciseHistoryDialog').getByRole('button',{name:'Fechar'}).click();
+
+  // Curto e lento cancela; flick curto troca; pontas resistem sem trocar.
+  await touchDrag(page,await center(card.locator('.workoutRecord')),-35,8,{steps:20,stepDelay:15});
+  await settle();
+  await expect(badge,'arrasto curto lento volta').toHaveText('1/3');
+  await touchDrag(page,await center(card.locator('.workoutRecord')),160,20,{arc:10});
+  await settle();
+  await expect(badge,'primeiro exercício resiste e não troca').toHaveText('1/3');
+  await touchDrag(page,await center(card.locator('.workoutRecord')),-42,6,{steps:3});
+  await settle();
+  await expect(badge,'flick curto troca').toHaveText('2/3');
+  await goTo(2);
+  await touchDrag(page,await center(card.locator('.workoutRecord')),-160,20,{arc:10});
+  await settle();
+  await expect(badge,'último exercício resiste e não troca').toHaveText('3/3');
+
+  // Vertical claro rola as séries de 5+ e não troca de exercício.
+  const beforeScroll=await page.evaluate(()=>document.querySelector('.workoutSetsScroll').scrollTop);
+  await touchDrag(page,await center(card.locator('.setrow').first().locator('input').nth(0)),10,-170,{steps:18});
+  await settle();
+  const afterScroll=await page.evaluate(()=>document.querySelector('.workoutSetsScroll').scrollTop);
+  expect(afterScroll,'rolagem vertical das séries preservada').toBeGreaterThan(beforeScroll);
+  await expect(badge,'vertical não troca de exercício').toHaveText('3/3');
+
+  // Movimento reduzido: troca sem animação pendurada.
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await touchDrag(page,await center(card.locator('.workoutRecord')),160,15,{arc:8});
+  await expect(badge,'reduced motion troca sem travar').toHaveText('2/3');
+  expect(await page.evaluate(()=>document.getAnimations().length),'sem animação residual').toBe(0);
 });
 
 test('todas as listas de histórico têm o mesmo filtro de período com três opções', async ({ page }) => {
