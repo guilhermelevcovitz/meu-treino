@@ -7,7 +7,8 @@
   --muted:#687482;
   --line:#e3e8ed;
   --accent:#2867e8;
-  --badge-bg:#2867e8;
+  --badge-pending-bg:#687482;
+  --badge-done-bg:#16845b;
   --soft:#eaf0ff;
   --danger:#c0392b;
   --good:#16845b;
@@ -1740,7 +1741,6 @@ select, textarea{background:var(--bg);color:var(--text);border:1px solid var(--l
 [data-theme=dark] .tabs button.active{color:var(--text)}
 .accountAction.dangerText{color:var(--danger)}
 
-.exerciseDoneCheck{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:8px;border-radius:50%;background:var(--good);color:#fff;font-size:11px;font-weight:800;vertical-align:2px}
 
 .routinesInside{margin-top:var(--space-block);display:grid;gap:10px}
 .routinesInside .routineCard{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:none}
@@ -1864,9 +1864,12 @@ dialog.workoutPickerDialog>*:empty{display:none}
 .referenceModeToggle b{color:var(--text);font-size:12.5px}
 .referenceModeToggle>span:last-child{margin-left:auto;flex:0 0 auto}
 .referenceModePanel{margin:0}
+.workoutExerciseCard{padding-top:8px}
 .workoutExerciseHeading{gap:8px;font-size:17px}
+button.workoutExerciseHistoryButton{width:36px;height:36px;min-height:36px}
 .workoutExerciseHeading b{flex:1}
-.workoutPositionBadge{flex:0 0 auto;background:var(--badge-bg);color:#fff;border-radius:99px;padding:4px 8px;font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
+.workoutPositionBadge{flex:0 0 auto;background:var(--badge-pending-bg);color:#fff;border-radius:99px;padding:4px 8px;font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
+.workoutPositionBadge.done{background:var(--badge-done-bg)}
 .workoutExercisePickerWrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:inherit;cursor:pointer}
 .workoutExercisePickerWrap:focus-within{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 .workoutExercisePickerLabel{flex:1;min-width:0;font-weight:750;line-height:1.2;overflow-wrap:anywhere}
@@ -1888,8 +1891,10 @@ dialog.workoutPickerDialog>*:empty{display:none}
 .workoutFinishEnd button{min-width:0;min-height:var(--target);padding:11px 8px;white-space:nowrap}
 .workoutFinishEnd .workoutCancelEnd{background:var(--panel)}
 #page-workout.workoutCardMode{height:calc(100dvh - var(--header-height) - var(--tabs-height) - var(--space-bottom) - var(--space-bottom))}
-#page-workout.workoutCardMode #workoutExercises{display:flex;flex:1;min-height:0}
-#page-workout.workoutCardMode .workoutExerciseCard{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:12px var(--pad-card)}
+#page-workout.workoutCardMode #workoutExercises{display:flex;flex:1;min-height:0;overflow:hidden}
+#page-workout.workoutCardMode .workoutExerciseCard{touch-action:pan-y}
+#page-workout.workoutCardMode .workoutExerciseCard{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:8px var(--pad-card) 6px}
+#page-workout.workoutCardMode .workoutSetsScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 #page-workout.workoutCardMode .setrow input{min-height:40px;padding:6px 5px}
 #page-workout.workoutCardMode .previousSessionDate{margin-top:auto;padding-top:6px}
 .exerciseHistoryDialog .historyFilters{margin-top:0}
@@ -1901,6 +1906,4 @@ dialog.workoutPickerDialog>*:empty{display:none}
 #page-workout.workoutCardMode .workoutRecord{margin-top:6px;padding:8px 10px}
 #page-workout.workoutCardMode .sethead{padding:4px 0 0}
 #page-workout.workoutCardMode .setrow{padding:2px 0}
-#page-workout.workoutCardMode .workoutExerciseCard{padding-top:8px;padding-bottom:6px}
-#page-workout.workoutCardMode .workoutExerciseHistoryButton{width:36px;height:36px;min-height:36px}
 #page-workout.workoutCardMode .previousSessionDate{padding-top:2px}

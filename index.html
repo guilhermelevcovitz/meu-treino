@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com https://vqeyhoectwpkycmnkxix.supabase.co wss://vqeyhoectwpkycmnkxix.supabase.co https://thigngjkmpyulfaujguk.supabase.co wss://thigngjkmpyulfaujguk.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=50" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=166"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=167"></head>
 <body class="auth-pending">
 <div id="bootScreen" class="bootScreen" role="status" aria-label="Carregando"><img class="bootLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="" width="88" height="88"></div>
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
@@ -139,7 +139,7 @@
   <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
   <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">Suporte</a>
 </div>
-<div class="muted small appVersion" id="appVersion">Versão 1.13.45</div>
+<div class="muted small appVersion" id="appVersion">Versão 1.13.46</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para atividades" data-onclick="showPage('activities')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Catálogo de atividades</h2></div>
@@ -176,10 +176,10 @@
 <div id="routineHistory" class="historyScroll" aria-live="polite"></div></div>
 </section>
 <section id="page-workout" class="hidden">
-<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para a ficha" data-onclick="showPage('routine')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="workoutTitle" class="pageTitle">Treino</h2><button type="button" class="headerAction secondary workoutEditBtn" aria-label="Editar ficha" data-onclick="editRoutineFromWorkout()">Editar</button></div><div class="dateMeta" id="workoutStart"></div><div class="dateMeta" id="draftStatus">As alterações são salvas automaticamente neste aparelho.</div>
+<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para a ficha" data-onclick="showPage('routine')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="workoutTitle" class="pageTitle">Treino</h2><button type="button" class="headerAction secondary workoutEditBtn" aria-label="Editar ficha" data-onclick="editRoutineFromWorkout()">Editar</button></div><div class="dateMeta workoutTopMeta"><span id="workoutStart"></span> <span id="draftStatus">· As alterações são salvas automaticamente neste aparelho.</span></div>
 <div class="workoutControls"><div class="segmented workoutViewSwitch" role="radiogroup" aria-label="Modo de visualização do treino">
-  <button type="button" role="radio" id="workoutViewList" aria-checked="true" data-onclick="setWorkoutView('list')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Lista</button>
-  <button type="button" role="radio" id="workoutViewCard" aria-checked="false" data-onclick="setWorkoutView('card')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg>Card</button>
+  <button type="button" role="radio" id="workoutViewCard" aria-checked="true" data-onclick="setWorkoutView('card')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/></svg>Card</button>
+  <button type="button" role="radio" id="workoutViewList" aria-checked="false" data-onclick="setWorkoutView('list')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Lista</button>
 </div>
 <button type="button" class="pickerField referenceModeToggle" id="referenceModeToggle" aria-expanded="false" aria-controls="referenceModePanel" data-onclick="toggleReferenceMode()"><span class="referenceModeToggleText"><span>Comparar séries com</span><b id="referenceModeSummary">Último do exercício</b></span><span aria-hidden="true">▾</span></button></div>
 <div class="panel referenceModePanel hidden" id="referenceModePanel">
@@ -350,7 +350,7 @@
 <script src="./assets/js/charts.js?v=123" defer></script>
 <script src="./assets/js/activities.js?v=43" defer></script>
 <script src="./assets/js/data-tools.js?v=37" defer></script>
-<script src="./assets/js/app.js?v=139" defer></script>
+<script src="./assets/js/app.js?v=140" defer></script>
 <script src="./assets/js/cloud-sync.js?v=28" defer></script><div id="exercisePicker" class="sheetOverlay hidden" data-onclick="if(event.target===this)closeExercisePicker()">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Selecionar exercício">
     <div class="sheetHandle"></div>
