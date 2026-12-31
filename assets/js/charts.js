@@ -228,9 +228,17 @@ document.addEventListener('click',event=>{
   if(hit){showChartTooltip(hit);return}
   document.querySelectorAll('.chartWrap,.exercisePlotScroll').forEach(hideChartTooltip);
 });
+const chartScrollSelector='.chartWrap,.exercisePlotScroll,.weightPlotScroll';
+function markChartUserScroll(event){
+  const el=event.target.closest?.(chartScrollSelector);
+  if(el)el.__userScrollUntil=Date.now()+1200;
+}
+['pointerdown','touchstart','wheel','keydown'].forEach(type=>document.addEventListener(type,markChartUserScroll,true));
 document.addEventListener('scroll',event=>{
   const el=event.target;
-  if(!(el instanceof Element)||!el.matches('.chartWrap,.exercisePlotScroll'))return;
+  if(!(el instanceof Element)||!el.matches(chartScrollSelector))return;
+  if(Date.now()>(el.__userScrollUntil||0))return;
+  el.__userScrollUntil=Date.now()+700;
   el.classList.add('is-scrolling');
   clearTimeout(el.__scrollbarTimer);
   el.__scrollbarTimer=setTimeout(()=>el.classList.remove('is-scrolling'),700);

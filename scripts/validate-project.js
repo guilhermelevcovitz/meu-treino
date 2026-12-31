@@ -69,11 +69,11 @@ for (const asset of ['./index.html', './icon-192.png', './icon-512.png']) {
   if (!serviceWorker.includes(`'${asset}'`)) fail(`Arquivo não incluído no cache offline: ${asset}`);
 }
 for (const asset of [
-  './assets/css/app.css?v=158',
-  './assets/js/app.js?v=132',
+  './assets/css/app.css?v=159',
+  './assets/js/app.js?v=133',
   './assets/js/ui.js?v=39',
-  './assets/js/charts.js?v=122',
-  './assets/js/activities.js?v=42',
+  './assets/js/charts.js?v=123',
+  './assets/js/activities.js?v=43',
   './assets/js/data-tools.js?v=37',
   './assets/js/cloud-sync.js?v=28',
   './manifest.webmanifest?v=50',

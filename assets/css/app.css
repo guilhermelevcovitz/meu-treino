@@ -429,9 +429,9 @@ label {
   -webkit-overflow-scrolling:touch;
   scrollbar-width:none;
 }
-.chartWrap::-webkit-scrollbar, .exercisePlotScroll::-webkit-scrollbar{display:none}
-.chartWrap.is-scrolling, .exercisePlotScroll.is-scrolling{scrollbar-width:thin}
-.chartWrap.is-scrolling::-webkit-scrollbar, .exercisePlotScroll.is-scrolling::-webkit-scrollbar{display:block;height:6px}
+.chartWrap::-webkit-scrollbar, .exercisePlotScroll::-webkit-scrollbar, .weightPlotScroll::-webkit-scrollbar{display:none}
+.chartWrap.is-scrolling, .exercisePlotScroll.is-scrolling, .weightPlotScroll.is-scrolling{scrollbar-width:thin}
+.chartWrap.is-scrolling::-webkit-scrollbar, .exercisePlotScroll.is-scrolling::-webkit-scrollbar, .weightPlotScroll.is-scrolling::-webkit-scrollbar{display:block;height:6px}
 
 #dashboardWeightChart svg, #weightChart svg {
   height:auto;
@@ -1666,7 +1666,7 @@ button.dangerOutline:active{background:color-mix(in srgb,var(--danger) 10%,trans
 .metric strong{font-size:24px}
 .metric span{font-size:12px}
 .quickFormDialog{width:min(460px,calc(100% - 32px))}
-.quickFormActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.quickFormActions{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-block);margin-top:var(--space-block)}
 .quickFormActions button{min-height:48px}
 .editedSetRow{grid-template-columns:32px 1fr 1fr 48px;gap:8px;align-items:center}
 .formSelect{width:100%;min-height:48px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
@@ -1780,7 +1780,7 @@ main>section>*{margin-top:0!important;margin-bottom:0!important}
 .panel>:first-child{margin-top:0}
 .activityForm textarea{height:44px;min-height:44px}
 .activityOptional summary{min-height:36px}
-.activityForm .top{margin-top:6px}
+.activityForm .top{margin-top:var(--space-block)}
 .panel>.row:first-child{min-height:var(--title-height);align-items:flex-start}
 .panel>.row:first-child .sectionLink{min-height:var(--title-height);height:var(--title-height);padding:0}
 .panel b, .panel h3{line-height:1.25}
