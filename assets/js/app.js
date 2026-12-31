@@ -453,13 +453,74 @@ function addRoutineExercise(){let source=db.exercises.find(e=>e.id===selectedCat
 async function removeRoutineExercise(i){const removed=currentRoutine.exercises[i];if(!removed)return;if(!await appConfirm('Remover exercício da ficha?',{message:'Remover “'+removed.name+'” desta ficha? O exercício continua no catálogo.',confirmText:'Remover',tone:'danger'}))return;const index=currentRoutine.exercises.indexOf(removed);if(index<0)return;currentRoutine.exercises.splice(index,1);saveDB();renderRoutine();toast('Exercício removido da ficha','Desfazer',()=>{currentRoutine.exercises.splice(Math.min(index,currentRoutine.exercises.length),0,removed);saveDB();renderRoutine()})}
 /* Registro de treinos e histórico por exercício */
 let refMode='exercise';
-let workoutView=localStorage.getItem('meuTreinoWorkoutView')==='card'?'card':'list';
+let workoutView=localStorage.getItem('meuTreinoWorkoutView')==='list'?'list':'card';
 let workoutCardIndex=0;
 let referenceModeOpen=false;
 function setWorkoutView(view){workoutView=view==='card'?'card':'list';localStorage.setItem('meuTreinoWorkoutView',workoutView);renderWorkout()}
 function setWorkoutCardIndex(index){if(!workout)return;const value=index&&typeof index==='object'?index.value:index;workoutCardIndex=Math.max(0,Math.min(workout.exercises.length-1,Number(value)||0));renderWorkout()}
 function goWorkoutCardLast(){if(workout)setWorkoutCardIndex(workout.exercises.length-1)}
 function moveWorkoutCard(delta){setWorkoutCardIndex(workoutCardIndex+delta)}
+/* Arrasto lateral no Card: mesmo padrão fluido de ordenar exercícios
+   (acompanha o dedo, 230ms cubic-bezier(.2,.75,.25,1) ao soltar).
+   Campos, botões e o seletor ficam fora do gesto e touch-action:pan-y
+   deixa a rolagem vertical das séries com o navegador. */
+let workoutCardSwipe=null;
+document.addEventListener('pointerdown',event=>{
+  if(workoutView!=='card'||!workout||workoutCardSwipe||(event.button!==undefined&&event.button!==0))return;
+  const card=event.target.closest?.('#page-workout.workoutCardMode .workoutExerciseCard');
+  if(!card||event.target.closest('input,select,textarea,button,a,label'))return;
+  card.getAnimations().forEach(animation=>animation.cancel());card.style.transform='';
+  workoutCardSwipe={card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,dx:0,locked:false,lastX:event.clientX,lastTime:performance.now(),velocity:0,frame:0};
+});
+document.addEventListener('pointermove',event=>{
+  const swipe=workoutCardSwipe;
+  if(!swipe||event.pointerId!==swipe.pointerId)return;
+  const dx=event.clientX-swipe.startX,dy=event.clientY-swipe.startY;
+  if(!swipe.locked){
+    if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){workoutCardSwipe=null;return}
+    if(Math.abs(dx)<=10||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    swipe.locked=true;
+  }
+  const now=performance.now();
+  if(now>swipe.lastTime)swipe.velocity=(event.clientX-swipe.lastX)/(now-swipe.lastTime);
+  swipe.lastX=event.clientX;swipe.lastTime=now;
+  const atEdge=(dx<0&&workoutCardIndex>=workout.exercises.length-1)||(dx>0&&workoutCardIndex<=0);
+  swipe.dx=atEdge?dx*.35:dx;
+  if(!swipe.frame)swipe.frame=requestAnimationFrame(()=>{swipe.frame=0;if(workoutCardSwipe===swipe)swipe.card.style.transform='translate3d('+swipe.dx+'px,0,0)'});
+});
+function finishWorkoutCardSwipe(event){
+  const swipe=workoutCardSwipe;
+  if(!swipe||(event&&event.pointerId!==swipe.pointerId))return;
+  workoutCardSwipe=null;
+  if(swipe.frame)cancelAnimationFrame(swipe.frame);
+  if(!swipe.locked)return;
+  const suppress=clickEvent=>{clickEvent.stopPropagation();clickEvent.preventDefault()};
+  document.addEventListener('click',suppress,{capture:true,once:true});
+  setTimeout(()=>document.removeEventListener('click',suppress,{capture:true}),350);
+  const direction=swipe.dx<0?1:-1;
+  const canMove=direction>0?workoutCardIndex<workout.exercises.length-1:workoutCardIndex>0;
+  const shouldMove=canMove&&(Math.abs(swipe.dx)>64||(Math.abs(swipe.dx)>24&&Math.abs(swipe.velocity)>.45&&Math.sign(swipe.velocity)===Math.sign(swipe.dx)));
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const easing='cubic-bezier(.2,.75,.25,1)';
+  if(!shouldMove){
+    if(reduced){swipe.card.style.transform='';return}
+    swipe.card.animate([{transform:'translate3d('+swipe.dx+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:230,easing}).finished.catch(()=>{}).finally(()=>{swipe.card.style.transform=''});
+    return;
+  }
+  const width=swipe.card.getBoundingClientRect().width;
+  const swap=()=>{
+    workoutCardIndex+=direction;
+    renderWorkout();
+    if(navigator.vibrate)navigator.vibrate(12);
+    if(reduced)return;
+    const next=document.querySelector('#page-workout.workoutCardMode .workoutExerciseCard');
+    next?.animate([{transform:'translate3d('+(-direction*width)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:230,easing});
+  };
+  if(reduced){swipe.card.style.transform='';swap();return}
+  swipe.card.animate([{transform:'translate3d('+swipe.dx+'px,0,0)'},{transform:'translate3d('+(-direction*width)+'px,0,0)'}],{duration:180,easing}).finished.catch(()=>{}).finally(swap);
+}
+document.addEventListener('pointerup',finishWorkoutCardSwipe);
+document.addEventListener('pointercancel',finishWorkoutCardSwipe);
 function toggleReferenceMode(){referenceModeOpen=!referenceModeOpen;renderWorkout()}
 function exerciseMatches(entry,ex){return (entry.exerciseId&&entry.exerciseId===ex.id)||exerciseKey(entry.name)===exerciseKey(ex.name)}
 function exerciseHistory(ex){let sessions=db.sessions.filter(s=>s.exercises?.some(e=>exerciseMatches(e,ex))).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));let history=sessions.map(session=>({session,entry:session.exercises.find(e=>exerciseMatches(e,ex))})).filter(x=>x.entry?.sets?.length);let previous=history[0]||null;let best=0,bestSession=null,totalSessions=history.length;history.forEach(({session,entry})=>(entry.sets||[]).forEach(set=>{let w=Number(set.weight)||0;if(w>best){best=w;bestSession=session}}));let previousVolume=previous?(previous.entry.sets||[]).reduce((sum,set)=>sum+(Number(set.weight)||0)*(Number(set.reps)||0),0):0;return {previous,best,bestSession,totalSessions,previousVolume}}
@@ -512,7 +573,7 @@ function previousExercise(ex){
   }
   return null;
 }
-function persistWorkoutDraft(){if(!workout)return;try{localStorage.setItem(workoutDraftStorageKey(),JSON.stringify({workout,refMode,savedAt:new Date().toISOString()}));let el=document.getElementById('draftStatus');if(el)el.textContent='Rascunho salvo automaticamente · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});renderActiveWorkoutShortcut()}catch(e){let el=document.getElementById('draftStatus');if(el)el.textContent='Não foi possível salvar automaticamente. Verifique o espaço disponível no aparelho.'}}
+function persistWorkoutDraft(){if(!workout)return;try{localStorage.setItem(workoutDraftStorageKey(),JSON.stringify({workout,refMode,savedAt:new Date().toISOString()}));let el=document.getElementById('draftStatus');if(el)el.textContent='· Rascunho salvo automaticamente · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});renderActiveWorkoutShortcut()}catch(e){let el=document.getElementById('draftStatus');if(el)el.textContent='· Não foi possível salvar automaticamente. Verifique o espaço disponível no aparelho.'}}
 function clearWorkoutDraft(){localStorage.removeItem(workoutDraftStorageKey())}
 let workoutPickerReturnFocus=null;
 function quickStartWorkout(){
@@ -802,8 +863,8 @@ function renderWorkout(){
     const recordDate=history.bestSession?new Date(history.bestSession.startedAt).toLocaleDateString('pt-BR'):'sem registro';
     const allDone=e.sets.length&&e.sets.every(set=>String(set.weight??'').trim()!==''&&String(set.reps??'').trim()!=='');
     const heading=workoutView==='card'
-      ? `<span class="workoutPositionBadge" aria-label="Exercício ${i+1} de ${workout.exercises.length}">${i+1}/${workout.exercises.length}</span><label class="workoutExercisePickerWrap"><span class="workoutExercisePickerLabel" aria-hidden="true">${esc(e.name)}</span><select id="workoutExercisePicker" class="workoutExercisePicker" aria-label="Escolher exercício" data-onchange="setWorkoutCardIndex(this)">${workout.exercises.map((exercise,index)=>`<option value="${index}"${index===i?' selected':''}>${esc(exercise.name)}</option>`).join('')}</select><span class="exerciseDoneCheck${allDone?'':' hidden'}" aria-label="Exercício concluído">✓</span><span class="workoutExercisePickerChevron" aria-hidden="true">▾</span></label>`
-      : `<span class="workoutPositionBadge" aria-label="Exercício ${i+1} de ${workout.exercises.length}">${i+1}/${workout.exercises.length}</span><b>${esc(e.name)}<span class="exerciseDoneCheck${allDone?'':' hidden'}" aria-label="Exercício concluído">✓</span></b>`;
+      ? `<span class="workoutPositionBadge${allDone?' done':''}" aria-label="Exercício ${i+1} de ${workout.exercises.length}${allDone?', concluído':', não concluído'}">${i+1}/${workout.exercises.length}</span><label class="workoutExercisePickerWrap"><span class="workoutExercisePickerLabel" aria-hidden="true">${esc(e.name)}</span><select id="workoutExercisePicker" class="workoutExercisePicker" aria-label="Escolher exercício" data-onchange="setWorkoutCardIndex(this)">${workout.exercises.map((exercise,index)=>`<option value="${index}"${index===i?' selected':''}>${esc(exercise.name)}</option>`).join('')}</select><span class="workoutExercisePickerChevron" aria-hidden="true">▾</span></label>`
+      : `<span class="workoutPositionBadge${allDone?' done':''}" aria-label="Exercício ${i+1} de ${workout.exercises.length}${allDone?', concluído':', não concluído'}">${i+1}/${workout.exercises.length}</span><b>${esc(e.name)}</b>`;
     return `<div class="panel workoutExerciseCard">
       <div class="workoutExerciseHeading">${heading}<button type="button" class="workoutExerciseHistoryButton" data-onclick="openExerciseHistory(${i})" aria-label="Ver histórico de ${esc(e.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div>
       ${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}
@@ -813,6 +874,7 @@ function renderWorkout(){
         <span class="workoutRecordDate">${esc(recordDate)}</span>
       </div>
       <div class="sethead"><span>Série</span><span>Anterior</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
+      <div class="workoutSetsScroll">
       ${e.sets.map((set,j)=>{
         const prior=previousSets[j];
         const priorDisplay=prior?`<strong>${esc(formatDecimalInput(prior.weight)||'—')} kg</strong>${esc(prior.reps??'—')} reps`:'—';
@@ -823,11 +885,12 @@ function renderWorkout(){
           <input type="number" min="0" max="1000" step="1" placeholder="reps" value="${esc(set.reps)}" data-oninput="workout.exercises[${i}].sets[${j}].reps=this.value;persistWorkoutDraft();updateWorkoutProgress();updateExerciseDone(this)">
         </div>`;
       }).join('')}
+      </div>
       ${previous?'<div class="previousSessionDate">Data do treino anterior: '+new Date(previous.session.startedAt).toLocaleDateString('pt-BR')+'</div>':''}
     </div>`;
   }).join('');
 }
-function updateExerciseDone(input){const card=input.closest('.workoutExerciseCard');if(!card)return;const done=[...card.querySelectorAll('.setrow')].every(row=>[...row.querySelectorAll('input')].every(field=>field.value.trim()!==''));card.querySelector('.exerciseDoneCheck')?.classList.toggle('hidden',!done)}
+function updateExerciseDone(input){const card=input.closest('.workoutExerciseCard');if(!card)return;const done=[...card.querySelectorAll('.setrow')].every(row=>[...row.querySelectorAll('input')].every(field=>field.value.trim()!==''));const badge=card.querySelector('.workoutPositionBadge');badge?.classList.toggle('done',done);if(badge)badge.setAttribute('aria-label',badge.getAttribute('aria-label').replace(/, (não )?concluído$/,done?', concluído':', não concluído'))}
 function openCancelWorkoutDialog(){if(!workout)return;const dialog=document.getElementById('cancelWorkoutDialog');if(dialog&&!dialog.open)dialog.showModal()}
 function closeCancelWorkoutDialog(){const dialog=document.getElementById('cancelWorkoutDialog');if(dialog?.open)dialog.close()}
 function confirmCancelWorkout(){if(!workout)return;closeCancelWorkoutDialog();clearWorkoutDraft();workout=null;renderActiveWorkoutShortcut();toast('Treino cancelado. Nenhum registro foi salvo.');showPage('routine')}

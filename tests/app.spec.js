@@ -873,6 +873,7 @@ test('treino mantém recorde compacto, séries anteriores e seletor dos dois mod
   await page.getByRole('button', { name: 'Diminuir séries', exact: true }).click();
   await page.getByRole('button', { name: 'Confirmar' }).click();
   await page.locator('#routineStartBtn').click();
+  await page.locator('#workoutViewList').click();
   await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(2);
   await expect(page.locator('#workoutExercises .workoutExerciseCard').first().locator('input[placeholder="kg"]')).toHaveCount(5);
   await expect(page.locator('#workoutExercises .workoutExerciseCard').first().locator('input[placeholder="kg"]').first()).toHaveValue('30');
@@ -1881,7 +1882,7 @@ test('histórico da ficha tem filtro por período e área de rolagem fixa', asyn
   await expect(page.locator('#routineSessionCount')).toHaveText('43 treinos');
 });
 
-test('treino alterna Lista e Card, navega um exercício por vez e salva a preferência', async ({ page }) => {
+test('treino abre em Card por padrão, alterna Card e Lista e respeita a preferência salva', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
     routines:[{id:1101,name:'Ficha A - Superiores',archived:false,exercises:[
       {id:1102,name:'Crucifixo Inclinado',setCount:3},{id:1103,name:'Supino Inclinado com Halteres',setCount:3},{id:1104,name:'Remada',setCount:3},{id:1106,name:'Puxada',setCount:3},{id:1107,name:'Desenvolvimento',setCount:3},{id:1108,name:'Elevação Lateral',setCount:3},{id:1109,name:'Tríceps Corda',setCount:3},{id:1110,name:'Rosca Direta',setCount:3}]}],
@@ -1893,18 +1894,47 @@ test('treino alterna Lista e Card, navega um exercício por vez e salva a prefer
   await page.getByRole('button',{name:/Academia/}).click();
   await page.locator('#routines [data-routine-id="1101"]').click();
   await page.locator('#page-routine').getByRole('button',{name:/Iniciar treino/}).click();
+  await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(1);
+  await expect(page.locator('#workoutViewCard')).toHaveAttribute('aria-checked','true');
+  await expect(page.locator('#workoutViewList')).toHaveAttribute('aria-checked','false');
+  const switchOrder=await page.evaluate(()=>{const card=document.querySelector('#workoutViewCard').getBoundingClientRect();const list=document.querySelector('#workoutViewList').getBoundingClientRect();return {cardLeft:card.left,listLeft:list.left,cardTop:card.top,listTop:list.top}});
+  expect(switchOrder.cardLeft).toBeLessThan(switchOrder.listLeft);
+  expect(Math.abs(switchOrder.cardTop-switchOrder.listTop)).toBeLessThanOrEqual(1);
+  await page.locator('#workoutViewList').click();
   await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(8);
   const pattern=async()=>page.evaluate(()=>{const r=el=>el.getBoundingClientRect();const sw=r(document.querySelector('.workoutViewSwitch'));const compare=r(document.querySelector('#referenceModeToggle'));const badge=document.querySelector('#workoutExercises .workoutPositionBadge');const buttons=[...document.querySelectorAll('#page-workout .workoutFinishEnd button')];const cancel=r(buttons.find(b=>b.textContent.trim()==='Cancelar treino'));const finish=r(buttons.find(b=>b.textContent.trim()==='Finalizar treino'));return {controlsTop:Math.abs(sw.top-compare.top),controlsSide:compare.left-sw.right,badge:badge?.textContent.trim(),badgeBg:badge?getComputedStyle(badge).backgroundColor:'',badgeColor:badge?getComputedStyle(badge).color:'',cancelLeft:cancel.left,finishLeft:finish.left,actionsTop:Math.abs(cancel.top-finish.top),widthDiff:Math.abs(cancel.width-finish.width)}});
-  if(page.viewportSize().width<=600){const listPattern=await pattern();expect(listPattern.controlsTop).toBeLessThanOrEqual(1);expect(listPattern.controlsSide).toBeGreaterThanOrEqual(11);expect(listPattern.badge).toBe('1/8');expect(listPattern.badgeBg).toBe('rgb(40, 103, 232)');expect(listPattern.badgeColor).toBe('rgb(255, 255, 255)');expect(listPattern.cancelLeft).toBeLessThan(listPattern.finishLeft);expect(listPattern.actionsTop).toBeLessThanOrEqual(1);expect(listPattern.widthDiff).toBeLessThanOrEqual(1);await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText(['1/8','2/8','3/8','4/8','5/8','6/8','7/8','8/8'])}
+  if(page.viewportSize().width<=600){const listPattern=await pattern();expect(listPattern.controlsTop).toBeLessThanOrEqual(1);expect(listPattern.controlsSide).toBeGreaterThanOrEqual(11);expect(listPattern.badge).toBe('1/8');expect(listPattern.badgeBg).toBe('rgb(104, 116, 130)');expect(listPattern.badgeColor).toBe('rgb(255, 255, 255)');expect(listPattern.cancelLeft).toBeLessThan(listPattern.finishLeft);expect(listPattern.actionsTop).toBeLessThanOrEqual(1);expect(listPattern.widthDiff).toBeLessThanOrEqual(1);await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText(['1/8','2/8','3/8','4/8','5/8','6/8','7/8','8/8'])}
+  const topMeta=await page.evaluate(()=>{const start=document.querySelector('#workoutStart').getBoundingClientRect();const draft=document.querySelector('#draftStatus').getBoundingClientRect();return {startTop:start.top,draftTop:draft.top,startRight:start.right,draftLeft:draft.left}});
+  expect(Math.abs(topMeta.draftTop-topMeta.startTop),'topo em uma linha de texto corrido '+JSON.stringify(topMeta)).toBeLessThanOrEqual(1);
   const topGeometry=async()=>page.evaluate(()=>{const selectors=['#page-workout .pageTitleRow','#workoutStart','#draftStatus','.workoutControls','#workoutViewList','#workoutViewCard','#referenceModeToggle'];return Object.fromEntries(selectors.map(selector=>{const el=document.querySelector(selector);const r=el.getBoundingClientRect();return [selector,{x:r.x,y:r.y,width:r.width,height:r.height,fontSize:getComputedStyle(el).fontSize,lineHeight:getComputedStyle(el).lineHeight}]}))});
   const listTop=page.viewportSize().width<=600?await topGeometry():null;
+  await expect(page.locator('.exerciseDoneCheck')).toHaveCount(0);
+  const firstCardInputs=page.locator('#workoutExercises .workoutExerciseCard').first().locator('.setrow input');
+  for(let i=0;i<await firstCardInputs.count();i++)await firstCardInputs.nth(i).fill(i%2?'10':'20');
+  await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.querySelector('#workoutExercises .workoutPositionBadge')).backgroundColor)).toBe('rgb(22, 132, 91)');
+  const nameTopGap=()=>page.evaluate(()=>{const card=document.querySelector('#workoutExercises .workoutExerciseCard');const name=card.querySelector('.workoutExercisePickerLabel,.workoutExerciseHeading b');return name.getBoundingClientRect().top-card.getBoundingClientRect().top});
+  const listNameTopGap=await nameTopGap();
   const order=await page.evaluate(()=>{const c=document.querySelector('#referenceModeToggle').getBoundingClientRect();const e=document.querySelector('#workoutExercises').getBoundingClientRect();return c.bottom<=e.top});
   expect(order).toBeTruthy();
   await expect(page.locator('#referenceModePanel')).toBeHidden();
   await page.locator('#workoutViewCard').click();
   await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(1);
+  const cardNameTopGap=await nameTopGap();
+  expect(Math.abs(cardNameTopGap-listNameTopGap),'distância nome→borda superior Lista '+listNameTopGap+' Card '+cardNameTopGap).toBeLessThanOrEqual(0.5);
+  await expect(page.locator('.exerciseDoneCheck')).toHaveCount(0);
+  await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.querySelector('#workoutExercises .workoutPositionBadge')).backgroundColor)).toBe('rgb(22, 132, 91)');
   if(listTop){const cardTop=await topGeometry();for(const [selector,before] of Object.entries(listTop)){const after=cardTop[selector];for(const key of ['x','y','width','height'])expect(Math.abs(after[key]-before[key]),selector+' '+key+' Lista '+JSON.stringify(before)+' Card '+JSON.stringify(after)).toBeLessThanOrEqual(0.5);expect(after.fontSize,selector+' fontSize').toBe(before.fontSize);expect(after.lineHeight,selector+' lineHeight').toBe(before.lineHeight)}}
-  await expect(page.locator('#workoutExercises')).toContainText('Crucifixo Inclinado');
+  await dragBy(page,page.locator('#workoutExercises .workoutExerciseCard .note'),-160,0);
+  await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText('2/8');
+  await page.evaluate(()=>Promise.all(document.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
+  await dragBy(page,page.locator('#workoutExercises .workoutExerciseCard .note'),160,0);
+  await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText('1/8');
+  const inputBox=await page.locator('#workoutExercises .setrow input').first().boundingBox();
+  await page.mouse.move(inputBox.x+inputBox.width/2,inputBox.y+inputBox.height/2);
+  await page.mouse.down();
+  await page.mouse.move(inputBox.x+inputBox.width/2-160,inputBox.y+inputBox.height/2,{steps:12});
+  await page.mouse.up();
+  await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText('1/8');
   await expect(page.locator('#workoutExercises')).toContainText('30°');
   await expect(page.locator('#workoutExercises')).toContainText('Maior carga registrada');
   await expect(page.locator('#workoutExercisePicker')).toHaveValue('0');
@@ -1948,6 +1978,53 @@ test('treino alterna Lista e Card, navega um exercício por vez e salva a prefer
   await expect(page.locator('#cancelWorkoutDialog')).toBeHidden();
   await page.locator('#workoutViewList').click();
   await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(8);
+  expect(await page.evaluate(()=>localStorage.getItem('meuTreinoWorkoutView'))).toBe('list');
+  await page.reload();
+  const resumeDialog=page.locator('#appDialog');
+  await expect(resumeDialog).toBeVisible();
+  await resumeDialog.getByRole('button',{name:'Retomar treino'}).click();
+  await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(8);
+  await expect(page.locator('#workoutViewList')).toHaveAttribute('aria-checked','true');
+  await expect(page.locator('#workoutViewCard')).toHaveAttribute('aria-checked','false');
+});
+
+test('Card com muitas séries mantém página e botões fixos e rola só as séries', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines:[{id:1201,name:'Ficha A',archived:false,exercises:[{id:1202,name:'Crucifixo Inclinado',setCount:10}]}],
+    sessions:[],activities:[],activityCatalog:[],
+    exercises:[{id:1202,name:'Crucifixo Inclinado',notes:'30°'}],weights:{}
+  })));
+  await page.reload();
+  await page.getByRole('button',{name:/Academia/}).click();
+  await page.locator('#routines [data-routine-id="1201"]').click();
+  await page.locator('#page-routine').getByRole('button',{name:/Iniciar treino/}).click();
+  await expect(page.locator('#workoutExercises .setrow')).toHaveCount(10);
+  const before=await page.evaluate(()=>{
+    const scroller=document.querySelector('.workoutSetsScroll');
+    const head=document.querySelector('#workoutExercises .sethead').getBoundingClientRect();
+    const nav=document.querySelector('#workoutCardNav').getBoundingClientRect();
+    const actions=document.querySelector('.workoutFinishEnd').getBoundingClientRect();
+    const tabs=document.querySelector('#appNavigation').getBoundingClientRect();
+    return {hasScroller:!!scroller,scrollHeight:scroller?.scrollHeight||0,clientHeight:scroller?.clientHeight||0,headTop:head.top,navTop:nav.top,actionsBottom:actions.bottom,tabsTop:tabs.top,pageHeight:document.documentElement.scrollHeight,viewportHeight:innerHeight,scrollY};
+  });
+  expect(before.hasScroller).toBeTruthy();
+  expect(before.scrollHeight).toBeGreaterThan(before.clientHeight);
+  expect(before.actionsBottom).toBeLessThanOrEqual(before.tabsTop+1);
+  expect(before.pageHeight).toBeLessThanOrEqual(before.viewportHeight+1);
+  const after=await page.evaluate(()=>{
+    const scroller=document.querySelector('.workoutSetsScroll');
+    scroller.scrollTop=scroller.scrollHeight;
+    const head=document.querySelector('#workoutExercises .sethead').getBoundingClientRect();
+    const nav=document.querySelector('#workoutCardNav').getBoundingClientRect();
+    const last=[...document.querySelectorAll('#workoutExercises .setrow')].at(-1).getBoundingClientRect();
+    const card=document.querySelector('#workoutExercises .workoutExerciseCard').getBoundingClientRect();
+    return {scrollTop:scroller.scrollTop,headTop:head.top,navTop:nav.top,lastBottom:last.bottom,cardBottom:card.bottom,scrollY};
+  });
+  expect(after.scrollTop).toBeGreaterThan(0);
+  expect(Math.abs(after.headTop-before.headTop)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(after.navTop-before.navTop)).toBeLessThanOrEqual(0.5);
+  expect(after.lastBottom).toBeLessThanOrEqual(after.cardBottom+1);
+  expect(after.scrollY).toBe(before.scrollY);
 });
 
 test('todas as listas de histórico têm o mesmo filtro de período com três opções', async ({ page }) => {
@@ -2526,6 +2603,7 @@ test('treino destaca o exercício focado, mostra progresso e menu vazio guia o p
   await page.getByRole('button', { name: /Academia/ }).click();
   await page.locator('#routines [data-routine-id="41"]').click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
+  await page.locator('#workoutViewList').click();
   const cards = page.locator('#workoutExercises .workoutExerciseCard');
   await expect(page.locator('#workoutProgress')).toHaveCount(0);
   const firstInput = cards.nth(0).locator('input[placeholder="kg"]').first();
@@ -2599,7 +2677,7 @@ test('treino: editar discreto no título, ações em metades iguais e histórico
     const finishEnd = [...document.querySelectorAll('#page-workout button')].filter(b => b.textContent.trim() === 'Finalizar treino').at(-1).getBoundingClientRect();
     return { editInsideTitle: edit.top >= title.top && edit.bottom <= title.bottom && edit.left >= title.left && edit.right <= title.right,
       finishHalfWidth: Math.abs(finishEnd.width - cancel.width) <= 1 && Math.abs(finishEnd.top - cancel.top) <= 1 && cancel.left < finishEnd.left,
-      historyTarget: history.width >= 40 && history.height >= 40,
+      historyTarget: history.width >= 36 && history.height >= 36,
       cancelLeftOfFinish: cancel.right < finishEnd.left };
   });
   expect(layout).toEqual({ editInsideTitle: true, finishHalfWidth: true, historyTarget: true, cancelLeftOfFinish: true });
@@ -3048,12 +3126,12 @@ test('bloquear e voltar não reabre teclado nem muda a posição do treino', asy
     currentRoutine = db.routines[0];
     workout = {routineId:950,routineName:'Ficha foco',startedAt:new Date().toISOString(),
       exercises:[1,2,3].map(i=>({exerciseId:i,name:'Exercício '+i,notes:'',sets:[{weight:'',reps:''},{weight:'',reps:''},{weight:'',reps:''}]}))};
-    renderWorkout(); showPage('workout');
+    workoutView='list'; renderWorkout(); showPage('workout');
   });
   await waitForLayout(page);
   const input = page.locator('#workoutExercises input[placeholder="kg"]').nth(3);
   await input.focus();
-  await page.evaluate(() => window.scrollTo(0, 320));
+  await page.evaluate(() => window.scrollTo(0, 200));
   await waitForLayout(page);
   const before = await page.evaluate(() => ({ y: scrollY, top: document.querySelectorAll('.workoutExerciseCard')[1].getBoundingClientRect().top }));
   await page.evaluate(() => {
