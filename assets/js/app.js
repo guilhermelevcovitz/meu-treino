@@ -378,7 +378,7 @@ function updateHistoryPeriodUI(scope,preset){
   if(fields)fields.classList.toggle('hidden',preset!=='custom');
 }
 function closeHistoryPeriodMenus(exceptScope=null){
-  ['activity','routine'].forEach(scope=>{
+  ['activity','routine','weight','exercise'].forEach(scope=>{
     if(scope===exceptScope)return;
     document.getElementById(scope+'HistoryPeriodMenu')?.classList.add('hidden');
     document.getElementById(scope+'HistoryPeriodBtn')?.setAttribute('aria-expanded','false');
@@ -411,13 +411,14 @@ function setHistoryRange(scope,preset){
   wrapper.dataset.range=preset;
   updateHistoryPeriodUI(scope,preset);
   closeHistoryPeriodMenus();
-  if(scope==='activity')renderActivityHistory();else renderRoutineHistory();
+  renderHistoryScope(scope);
 }
+function renderHistoryScope(scope){if(scope==='activity')renderActivityHistory();else if(scope==='routine')renderRoutineHistory();else if(scope==='weight')renderWeight();else if(scope==='exercise')renderExerciseHistoryList()}
 function historyCustomChanged(scope){
   const wrapper=document.getElementById(scope+'HistoryFilters');
   if(wrapper)wrapper.dataset.range='custom';
   updateHistoryPeriodUI(scope,'custom');
-  if(scope==='activity')renderActivityHistory();else renderRoutineHistory();
+  renderHistoryScope(scope);
 }
 /* Catálogo global de exercícios */
 async function createCatalogExercise(){let n=await appPrompt('Cadastrar exercício',{label:'Nome do exercício',confirmText:'Continuar',maxLength:LIMITS.exerciseName});if(n===null)return;if(!n.trim()){await appAlert('Nome inválido','O nome do exercício não pode ficar vazio.');return}let name=validNameInput(n,LIMITS.exerciseName,'O nome do exercício');if(!name)return;if(db.exercises.length>=LIMITS.exercises){toast('Limite de exercícios atingido');return}if(db.exercises.some(e=>exerciseKey(e.name)===exerciseKey(name))){toast('Este exercício já existe no catálogo');return}let notes=await appPrompt('Observações do exercício',{label:'Observações / configurações (opcional)',multiline:true,confirmText:'Salvar',maxLength:LIMITS.exerciseNotes});if(notes===null)return;db.exercises.push({id:Date.now(),name,notes:cleanText(notes,{multiline:true}),createdAt:new Date().toISOString()});saveDB();renderCatalog();renderCatalogCount();if(currentRoutine)renderRoutine();toast('Exercício cadastrado no catálogo')}
@@ -452,24 +453,40 @@ function addRoutineExercise(){let source=db.exercises.find(e=>e.id===selectedCat
 async function removeRoutineExercise(i){const removed=currentRoutine.exercises[i];if(!removed)return;if(!await appConfirm('Remover exercício da ficha?',{message:'Remover “'+removed.name+'” desta ficha? O exercício continua no catálogo.',confirmText:'Remover',tone:'danger'}))return;const index=currentRoutine.exercises.indexOf(removed);if(index<0)return;currentRoutine.exercises.splice(index,1);saveDB();renderRoutine();toast('Exercício removido da ficha','Desfazer',()=>{currentRoutine.exercises.splice(Math.min(index,currentRoutine.exercises.length),0,removed);saveDB();renderRoutine()})}
 /* Registro de treinos e histórico por exercício */
 let refMode='exercise';
+let workoutView=localStorage.getItem('meuTreinoWorkoutView')==='card'?'card':'list';
+let workoutCardIndex=0;
+let referenceModeOpen=false;
+function setWorkoutView(view){workoutView=view==='card'?'card':'list';localStorage.setItem('meuTreinoWorkoutView',workoutView);renderWorkout()}
+function setWorkoutCardIndex(index){if(!workout)return;const value=index&&typeof index==='object'?index.value:index;workoutCardIndex=Math.max(0,Math.min(workout.exercises.length-1,Number(value)||0));renderWorkout()}
+function goWorkoutCardLast(){if(workout)setWorkoutCardIndex(workout.exercises.length-1)}
+function moveWorkoutCard(delta){setWorkoutCardIndex(workoutCardIndex+delta)}
+function toggleReferenceMode(){referenceModeOpen=!referenceModeOpen;renderWorkout()}
 function exerciseMatches(entry,ex){return (entry.exerciseId&&entry.exerciseId===ex.id)||exerciseKey(entry.name)===exerciseKey(ex.name)}
 function exerciseHistory(ex){let sessions=db.sessions.filter(s=>s.exercises?.some(e=>exerciseMatches(e,ex))).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));let history=sessions.map(session=>({session,entry:session.exercises.find(e=>exerciseMatches(e,ex))})).filter(x=>x.entry?.sets?.length);let previous=history[0]||null;let best=0,bestSession=null,totalSessions=history.length;history.forEach(({session,entry})=>(entry.sets||[]).forEach(set=>{let w=Number(set.weight)||0;if(w>best){best=w;bestSession=session}}));let previousVolume=previous?(previous.entry.sets||[]).reduce((sum,set)=>sum+(Number(set.weight)||0)*(Number(set.reps)||0),0):0;return {previous,best,bestSession,totalSessions,previousVolume}}
 
+let exerciseHistoryRecords=[];
 function openExerciseHistory(exerciseIndex){
   if(!workout)return;
   const activeExercise=workout.exercises[exerciseIndex];
   if(!activeExercise)return;
   const exercise=currentRoutine?.exercises.find(item=>String(item.id)===String(activeExercise.exerciseId))||activeExercise;
-  const records=db.sessions
+  exerciseHistoryRecords=db.sessions
     .map(session=>({session,entry:session.exercises?.find(item=>exerciseMatches(item,exercise))}))
     .filter(item=>item.entry&&Array.isArray(item.entry.sets)&&item.entry.sets.length)
     .sort((a,b)=>String(b.session.startedAt||b.session.date||'').localeCompare(String(a.session.startedAt||a.session.date||'')));
   const dialog=document.getElementById('exerciseHistoryDialog');
   const title=document.getElementById('exerciseHistoryTitle');
-  const content=document.getElementById('exerciseHistoryContent');
-  if(!dialog||!title||!content)return;
+  if(!dialog||!title)return;
   title.textContent='Histórico · '+activeExercise.name;
-  content.innerHTML=records.length?records.map(({session,entry})=>{
+  renderExerciseHistoryList();
+  dialog.showModal();
+}
+function renderExerciseHistoryList(){
+  const content=document.getElementById('exerciseHistoryContent');
+  if(!content)return;
+  const range=initializeHistoryRange('exercise');
+  const records=range.invalid?[]:exerciseHistoryRecords.filter(({session})=>historyDateMatches(session.startedAt||session.date,range));
+  content.innerHTML=range.invalid?'<div class="empty">A data inicial deve ser anterior à data final.</div>':records.length?records.map(({session,entry})=>{
     const date=session.startedAt||session.date;
     const routineName=session.routineName||db.routines.find(item=>String(item.id)===String(session.routineId))?.name||'Ficha removida';
     const sets=entry.sets.map((set,index)=>{
@@ -478,8 +495,7 @@ function openExerciseHistory(exerciseIndex){
       return '<div class="exerciseHistorySet"><span>Série '+(index+1)+'</span><strong>'+esc(weight)+' kg × '+esc(reps)+' reps</strong></div>';
     }).join('');
     return '<article class="exerciseHistorySession"><div class="exerciseHistorySessionHead"><strong class="exerciseHistoryDate">'+esc(date?stampLabel(date):'Data não informada')+'</strong><span class="exerciseHistoryRoutine">'+esc(routineName)+'</span></div>'+sets+'</article>';
-  }).join(''):'<div class="empty">Ainda não há histórico registrado para este exercício.</div>';
-  dialog.showModal();
+  }).join(''):exerciseHistoryRecords.length?'<div class="empty">Nenhum registro no período selecionado. Ajuste as datas ou exiba desde o primeiro registro.</div>':'<div class="empty">Ainda não há histórico registrado para este exercício.</div>';
 }
 function sessionMatchesRoutine(session,routine){
   if(!session||!routine)return false;
@@ -716,6 +732,7 @@ function startWorkoutNow(targetRoutine){
     }))
   };
   refMode='exercise';
+  workoutCardIndex=0;
   document.getElementById('workoutTitle').textContent=currentRoutine.name;
   document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);
   persistWorkoutDraft();
@@ -740,6 +757,7 @@ async function resumeWorkoutDraft(){
     workout=draft.workout;
     currentRoutine=routine;
     refMode=draft.refMode||'exercise';
+    workoutCardIndex=0;
     document.getElementById('workoutTitle').textContent=workout.routineName;
     document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);
     renderWorkout();
@@ -749,15 +767,39 @@ async function resumeWorkoutDraft(){
     clearWorkoutDraft();
   }
 }
-function setReferenceMode(mode){refMode=mode;persistWorkoutDraft();renderWorkout()}
+function setReferenceMode(mode){refMode=mode;referenceModeOpen=false;persistWorkoutDraft();renderWorkout()}
 function updateWorkoutProgress(){const el=document.getElementById('workoutProgress');if(!el||!workout)return;const doneExercises=workout.exercises.filter(e=>e.sets.some(z=>String(z.weight).trim()!==''||String(z.reps).trim()!=='')).length;const doneSets=workout.exercises.reduce((a,e)=>a+e.sets.filter(z=>String(z.weight).trim()!==''||String(z.reps).trim()!=='').length,0);el.textContent=doneExercises+' de '+plural(workout.exercises.length,'exercício','exercícios')+' · '+plural(doneSets,'série','séries')}
 function renderWorkout(){
+  if(!workout)return;
+  workoutCardIndex=Math.max(0,Math.min(workout.exercises.length-1,workoutCardIndex));
+  const page=document.getElementById('page-workout');
+  page.classList.toggle('workoutCardMode',workoutView==='card');
+  document.getElementById('workoutViewList')?.setAttribute('aria-checked',String(workoutView==='list'));
+  document.getElementById('workoutViewCard')?.setAttribute('aria-checked',String(workoutView==='card'));
   const segRoutine=document.getElementById('refModeRoutine'),segExercise=document.getElementById('refModeExercise');
   if(segRoutine)segRoutine.setAttribute('aria-checked',String(refMode==='routine'));
   if(segExercise)segExercise.setAttribute('aria-checked',String(refMode==='exercise'));
+  const summary=document.getElementById('referenceModeSummary');
+  if(summary)summary.textContent=refMode==='routine'?'Último da ficha':'Último do exercício';
+  document.getElementById('referenceModePanel')?.classList.toggle('hidden',!referenceModeOpen);
+  document.getElementById('referenceModeToggle')?.setAttribute('aria-expanded',String(referenceModeOpen));
+  const picker=document.getElementById('workoutExercisePicker');
+  if(picker){
+    picker.classList.toggle('hidden',workoutView!=='card');
+    picker.innerHTML=workout.exercises.map((exercise,index)=>'<option value="'+index+'">'+(index+1)+' de '+workout.exercises.length+' · '+esc(exercise.name)+'</option>').join('');
+    picker.value=String(workoutCardIndex);
+  }
+  const nav=document.getElementById('workoutCardNav');
+  nav?.classList.toggle('hidden',workoutView!=='card');
+  const first=document.getElementById('workoutCardFirst'),prev=document.getElementById('workoutCardPrev'),next=document.getElementById('workoutCardNext'),last=document.getElementById('workoutCardLast');
+  if(first)first.disabled=workoutCardIndex===0;
+  if(prev)prev.disabled=workoutCardIndex===0;
+  if(next)next.disabled=workoutCardIndex>=workout.exercises.length-1;
+  if(last)last.disabled=workoutCardIndex>=workout.exercises.length-1;
   updateWorkoutProgress();
   const el=document.getElementById('workoutExercises');
-  el.innerHTML=workout.exercises.map((e,i)=>{
+  const visible=workoutView==='card'?workout.exercises.map((exercise,index)=>[exercise,index]).filter(([,index])=>index===workoutCardIndex):workout.exercises.map((exercise,index)=>[exercise,index]);
+  el.innerHTML=visible.map(([e,i])=>{
     const ex=currentRoutine.exercises.find(x=>x.id===e.exerciseId)||e;
     const previous=previousExercise(ex);
     const previousSets=previous?.entry?.sets||[];
@@ -931,10 +973,14 @@ function renderWeight(){
   date.max=localDate();
   if(!date.value)date.value=localDate();
   loadWeightDate();
-  const list=Object.entries(db.weights).sort((a,b)=>b[0].localeCompare(a[0]));
-  document.getElementById('weightList').innerHTML=list.length
+  const all=Object.entries(db.weights).sort((a,b)=>b[0].localeCompare(a[0]));
+  const range=initializeHistoryRange('weight');
+  const list=range.invalid?[]:all.filter(([day])=>historyDateMatches(day,range));
+  const count=document.getElementById('weightCount');
+  if(count)count.textContent=list.length===all.length?all.length+(all.length===1?' registro':' registros'):list.length+' de '+all.length+' registros';
+  document.getElementById('weightList').innerHTML=range.invalid?'<div class="empty">A data inicial deve ser anterior à data final.</div>':list.length
     ?'<div class="tableHead weightTableGrid" aria-hidden="true"><span>Data</span><span class="tableHeadRight">Peso</span><span></span></div>'+list.map(([day,value])=>'<button type="button" class="tableRow weightTableGrid tableRowButton" data-weight-date="'+day+'" aria-label="Detalhes do peso de '+esc(day.split('-').reverse().join('/'))+': '+formatOneDecimal(value)+' kg" data-onclick="openWeightActions(\''+day+'\')"><span>'+esc(day.split('-').reverse().join('/'))+'</span><b>'+formatOneDecimal(value)+' kg</b><span class="tableChevron" aria-hidden="true">›</span></button>').join('')
-    :'<div class="empty">Nenhum peso registrado.</div>';
+    :all.length?'<div class="empty">Nenhum peso no período selecionado. Ajuste as datas ou exiba desde o primeiro registro.</div>':'<div class="empty">Nenhum peso registrado.</div>';
   drawChart();requestAnimationFrame(()=>drawChart());
 }
 function editWeight(date){
