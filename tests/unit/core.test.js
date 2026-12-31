@@ -80,17 +80,18 @@ test('normalizeActivityCatalog deduplica e usa o padrão', () => {
   assert.equal(core.normalizeActivityCatalog(null, [], 1000).length, core.DEFAULT_ACTIVITY_CATALOG.length);
 });
 
-test('normalizeImportedBackup saneia IDs e números hostis', () => {
+test('normalizeImportedBackup saneia IDs hostis sem aceitar domínio absurdo', () => {
+  const now = new Date('2026-12-30T12:00:00').getTime();
   const imported = core.normalizeImportedBackup({
-    routines: [{ id: '1);alert(1)//', name: 'A', exercises: [{ id: 'x', name: 'Supino', notes: 'n' }] }],
-    sessions: [{ id: -3, routineName: 'A', exercises: [{ name: 'supino', sets: [{ weight: '80', reps: 'x' }] }] }],
-    activities: [{ id: 'y', type: 'Corrida', duration: '30', distance: 'z' }],
-    weights: { '2026-12-18': '71.1', '18/12/2026': 70, '2026-12-17': 'abc' }
-  }, 1000000);
+    routines: [{ id: '1);alert(1)//', name: 'A', exercises: [{ id: 'x', name: 'Supino', notes: 'n', setCount: 3 }] }],
+    sessions: [{ id: -3, routineName: 'A', startedAt: '2026-12-18T10:00:00.000Z', exercises: [{ name: 'supino', sets: [{ weight: '80', reps: '10' }] }] }],
+    activities: [{ id: 'y', type: 'Corrida', date: '2026-12-18', duration: '30', distance: null }],
+    weights: { '2026-12-18': '71.1' }
+  }, now);
   assert.ok(Number.isSafeInteger(imported.routines[0].id));
   assert.equal(imported.sessions[0].routineId, imported.routines[0].id);
   assert.equal(imported.sessions[0].exercises[0].sets[0].weight, 80);
-  assert.equal(imported.sessions[0].exercises[0].sets[0].reps, 0);
+  assert.equal(imported.sessions[0].exercises[0].sets[0].reps, 10);
   assert.deepEqual(imported.weights, { '2026-12-18': 71.1 });
   assert.equal(imported.exercises.length, 1);
 });
@@ -241,4 +242,66 @@ test('friendlyCloudError traduz erros conhecidos e preserva o resto', () => {
   assert.equal(core.friendlyCloudError(new Error('outro problema')), 'outro problema');
   assert.equal(core.friendlyCloudError(null), 'Ocorreu um erro inesperado.');
   assert.equal(core.friendlyCloudError(''), 'Ocorreu um erro inesperado.');
+});
+
+test('limites de texto contam grafemas e removem invisíveis', () => {
+  assert.equal(core.textLength('a👨‍👩‍👧‍👦b'), 3);
+  assert.equal(core.validText('  Supino\u200b reto  ', 80), 'Supino reto');
+  assert.equal(core.validText('x'.repeat(61), core.LIMITS.routineName), null);
+  assert.equal(core.exerciseKey('Supíno'), core.exerciseKey('supino\u200b'));
+});
+
+test('decimal ambíguo e limites numéricos são recusados', () => {
+  assert.ok(Number.isNaN(core.parseDecimalInput('1.000')));
+  assert.ok(Number.isNaN(core.parseDecimalInput('1,000')));
+  assert.equal(core.validNumber('2000', { min: 0, max: core.LIMITS.loadKg, decimals: 3 }), 2000);
+  assert.equal(core.validNumber('2000,1', { min: 0, max: core.LIMITS.loadKg, decimals: 3 }), null);
+  assert.equal(core.validNumber('1e21', { min: 0, max: core.LIMITS.loadKg }), null);
+  assert.equal(core.validNumber('10,5', { min: 0, max: core.LIMITS.reps, integer: true }), null);
+});
+
+test('datas reais, sem futuro e sem ano absurdo', () => {
+  const now = new Date('2026-12-30T12:00:00').getTime();
+  assert.equal(core.isValidDateString('2026-02-31', { now }), false);
+  assert.equal(core.isValidDateString('2999-12-31', { now }), false);
+  assert.equal(core.isValidDateString('1899-12-31', { now }), false);
+  assert.equal(core.isValidDateString('1900-01-01', { now }), true);
+});
+
+test('backup absurdo é rejeitado no domínio, não só no tamanho', () => {
+  const base = { routines: [{ id: 1, name: 'A', exercises: [{ id: 2, name: 'Supino', setCount: 3 }] }], sessions: [], exercises: [], activities: [], weights: {} };
+  assert.throws(() => core.normalizeImportedBackup({ ...base, routines: [{ id: 1, name: 'x'.repeat(100000), exercises: [] }] }));
+  assert.throws(() => core.normalizeImportedBackup({ ...base, routines: [{ id: 1, name: 'A', exercises: [{ id: 2, name: 'Supino', setCount: 999 }] }] }));
+  assert.throws(() => core.normalizeImportedBackup({ ...base, sessions: [{ id: 3, startedAt: 123, exercises: [] }] }));
+  assert.throws(() => core.normalizeImportedBackup({ ...base, sessions: [{ id: 3, startedAt: '2026-01-01T10:00:00.000Z', exercises: [{ name: 'Supino', sets: [{ weight: -1, reps: -2 }] }] }] }));
+  assert.throws(() => core.normalizeImportedBackup({ ...base, activities: [{ id: 4, type: 'Corrida', date: '2999-12-31', duration: -1 }] }));
+  assert.throws(() => core.normalizeImportedBackup({ ...base, weights: { '2026-02-31': -1 } }));
+});
+
+test('IDs duplicados são remapeados e exercício duplicado por acento funde', () => {
+  const imported = core.normalizeImportedBackup({
+    routines: [
+      { id: 1, name: 'A', exercises: [{ id: 2, name: 'Supíno', setCount: 3 }] },
+      { id: 1, name: 'B', exercises: [{ id: 2, name: 'Supino\u200b', setCount: 3 }] }
+    ],
+    sessions: [], exercises: [], activities: [], weights: {}
+  }, new Date('2026-12-30T12:00:00').getTime());
+  assert.notEqual(imported.routines[0].id, imported.routines[1].id);
+  assert.equal(imported.exercises.length, 1);
+  assert.equal(imported.routines[0].exercises[0].id, imported.routines[1].exercises[0].id);
+});
+
+test('localStorage semanticamente inválido é recuperado sem quebrar', () => {
+  const recovered = core.normalizeStoredData({
+    routines: [null, { id: 1, name: 'A', exercises: [null, { id: 2, name: 'Supino', setCount: 999 }] }],
+    sessions: [{ id: 3, startedAt: '2026-01-01T10:00:00.000Z' }, null],
+    activities: [{ id: 4, type: 'Corrida', date: '2999-12-31', duration: -1 }],
+    weights: { '2026-02-31': -1, '2026-01-01': 80 }
+  }, new Date('2026-12-30T12:00:00').getTime());
+  assert.equal(recovered.routines.length, 1);
+  assert.equal(recovered.routines[0].exercises[0].setCount, 10);
+  assert.equal(recovered.sessions.length, 1);
+  assert.deepEqual(recovered.sessions[0].exercises, []);
+  assert.deepEqual(recovered.activities, []);
+  assert.deepEqual(recovered.weights, { '2026-01-01': 80 });
 });

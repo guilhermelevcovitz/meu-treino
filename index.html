@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com https://vqeyhoectwpkycmnkxix.supabase.co wss://vqeyhoectwpkycmnkxix.supabase.co https://thigngjkmpyulfaujguk.supabase.co wss://thigngjkmpyulfaujguk.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=50" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=157"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=158"></head>
 <body class="auth-pending">
 <div id="bootScreen" class="bootScreen" role="status" aria-label="Carregando"><img class="bootLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="" width="88" height="88"></div>
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
@@ -26,10 +26,10 @@
     <div id="cloudSdkUnavailable" class="muted small hidden">O serviço de acesso não foi carregado. Confira sua conexão com a internet e recarregue o aplicativo.</div>
     <div id="cloudAuthForm" class="cloudAuthForm">
       <label class="srOnly" for="cloudEmail">E-mail</label>
-      <input id="cloudEmail" type="email" inputmode="email" autocomplete="email" placeholder="E-mail">
+      <input id="cloudEmail" type="email" maxlength="254" inputmode="email" autocomplete="email" placeholder="E-mail">
       <label class="srOnly" for="cloudPassword">Senha</label>
       <div class="cloudPasswordField">
-        <input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Senha">
+        <input id="cloudPassword" type="password" maxlength="128" autocomplete="current-password" placeholder="Senha">
         <button type="button" class="cloudPasswordToggle" id="cloudPasswordToggle" aria-label="Mostrar senha" aria-pressed="false" data-onclick="cloudTogglePassword('cloudPassword', this)">
           <svg class="passwordEyeShow" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
           <svg class="passwordEyeHide hidden" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>
@@ -39,7 +39,7 @@
       <div id="cloudPasswordConfirmField" class="hidden">
         <label class="srOnly" for="cloudPasswordConfirm">Confirme sua senha</label>
         <div class="cloudPasswordField">
-          <input id="cloudPasswordConfirm" type="password" autocomplete="new-password" placeholder="Confirme sua senha">
+          <input id="cloudPasswordConfirm" type="password" maxlength="128" autocomplete="new-password" placeholder="Confirme sua senha">
           <button type="button" class="cloudPasswordToggle" id="cloudPasswordConfirmToggle" aria-label="Mostrar confirmação da senha" aria-pressed="false" data-onclick="cloudTogglePassword('cloudPasswordConfirm', this)">
             <svg class="passwordEyeShow" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
             <svg class="passwordEyeHide hidden" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>
@@ -98,7 +98,7 @@
 <section id="page-activities" class="hidden">
 <h2 class="pageTitle">Atividades</h2>
 <div class="row"><button class="catalogEntry full" data-onclick="showPage('activity-catalog')"><svg class="btnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Catálogo de atividades<span class="catalogCount" id="activityCatalogCount">0</span><span class="catalogChevron" aria-hidden="true">›</span></button></div>
-<div id="activityFormPanel" class="panel activityForm"><b id="activityFormTitle">Registrar atividade</b><div class="top"><label for="activityType">Atividade</label><select id="activityType"><option value="">Selecione uma atividade do catálogo</option></select></div><div class="grid2 top"><div><label for="activityDate">Data</label><input id="activityDate" type="date"></div><div><label for="activityDuration">Duração (minutos)</label><input id="activityDuration" type="number" min="1" step="1" placeholder="Ex.: 45"></div></div><details class="activityOptional top" id="activityOptional"><summary>Mais detalhes (opcional)</summary><div class="grid2 top"><div><label for="activityDistance">Distância (km)</label><input id="activityDistance" type="number" min="0" step="0.01" placeholder="Ex.: 5"></div><div><label for="activityCalories">Calorias</label><input id="activityCalories" type="number" min="0" step="1" placeholder="Ex.: 300"></div></div><div class="top"><label for="activityNotes">Observações</label><textarea id="activityNotes"></textarea></div></details><div class="row top"><button class="grow" id="saveActivityBtn" data-onclick="saveActivity()">Salvar atividade</button><button class="secondary hidden" id="cancelActivityEdit" data-onclick="cancelActivityEdit()">Cancelar</button></div></div><div class="panel"><div class="row"><b class="grow">Histórico de atividades</b><span class="pill" id="activityCount">0 atividades</span></div><div class="historyFilters top" id="activityHistoryFilters">
+<div id="activityFormPanel" class="panel activityForm"><b id="activityFormTitle">Registrar atividade</b><div class="top"><label for="activityType">Atividade</label><select id="activityType"><option value="">Selecione uma atividade do catálogo</option></select></div><div class="grid2 top"><div><label for="activityDate">Data</label><input id="activityDate" type="date"></div><div><label for="activityDuration">Duração (minutos)</label><input id="activityDuration" type="number" min="1" max="1440" step="1" placeholder="Ex.: 45"></div></div><details class="activityOptional top" id="activityOptional"><summary>Mais detalhes (opcional)</summary><div class="grid2 top"><div><label for="activityDistance">Distância (km)</label><input id="activityDistance" type="number" min="0" max="1000" step="0.01" placeholder="Ex.: 5"></div><div><label for="activityCalories">Calorias</label><input id="activityCalories" type="number" min="0" max="20000" step="1" placeholder="Ex.: 300"></div></div><div class="top"><label for="activityNotes">Observações</label><textarea id="activityNotes" maxlength="1000"></textarea></div></details><div class="row top"><button class="grow" id="saveActivityBtn" data-onclick="saveActivity()">Salvar atividade</button><button class="secondary hidden" id="cancelActivityEdit" data-onclick="cancelActivityEdit()">Cancelar</button></div></div><div class="panel"><div class="row"><b class="grow">Histórico de atividades</b><span class="pill" id="activityCount">0 atividades</span></div><div class="historyFilters top" id="activityHistoryFilters">
   <div class="historyDateFields hidden">
     <div><label for="activityHistoryStart">De</label><input id="activityHistoryStart" type="date" data-onchange="historyCustomChanged('activity')"></div>
     <div><label for="activityHistoryEnd">Até</label><input id="activityHistoryEnd" type="date" data-onchange="historyCustomChanged('activity')"></div>
@@ -139,13 +139,13 @@
   <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
   <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">Suporte</a>
 </div>
-<div class="muted small appVersion" id="appVersion">Versão 1.13.36</div>
+<div class="muted small appVersion" id="appVersion">Versão 1.13.37</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para atividades" data-onclick="showPage('activities')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Catálogo de atividades</h2></div>
 <div class="panel"><button class="full" data-onclick="createCatalogActivity()">+ Cadastrar atividade</button></div>
 <div class="panel catalogListPanel">
-  <input id="activityCatalogSearch" aria-label="Buscar atividade" placeholder="Buscar pelo nome" autocomplete="off" data-oninput="renderActivityCatalog()">
+  <input id="activityCatalogSearch" maxlength="100" aria-label="Buscar atividade" placeholder="Buscar pelo nome" autocomplete="off" data-oninput="renderActivityCatalog()">
   <div class="row top"><span class="grow muted small" id="activityCatalogPageCount"></span></div>
   <div id="activityCatalogList" class="catalogListScroll"></div>
 </div>
@@ -155,7 +155,7 @@
 </section>
 <section id="page-catalog" class="hidden">
 <div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para exercícios" data-onclick="routineBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Catálogo de exercícios</h2></div><div class="panel"><button class="full" data-onclick="createCatalogExercise()">+ Cadastrar exercício</button></div>
-<div class="panel catalogListPanel"><input id="catalogSearch" aria-label="Buscar exercício" placeholder="Buscar pelo nome" autocomplete="off" data-oninput="renderCatalog()"><div class="row top"><span class="grow muted small" id="catalogPageCount"></span></div><div id="catalogList" class="catalogListScroll"></div></div>
+<div class="panel catalogListPanel"><input id="catalogSearch" maxlength="100" aria-label="Buscar exercício" placeholder="Buscar pelo nome" autocomplete="off" data-oninput="renderCatalog()"><div class="row top"><span class="grow muted small" id="catalogPageCount"></span></div><div id="catalogList" class="catalogListScroll"></div></div>
 </section>
 <section id="page-routine" class="hidden">
 <div class="pageTitleRow"><button type="button" class="backBtn" id="routineBackBtn" aria-label="Voltar para exercícios" data-onclick="routineBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="routineTitle" class="pageTitle">Ficha</h2><button type="button" class="headerIconBtn" aria-label="Renomear ficha" title="Renomear ficha" data-onclick="editRoutineName()"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button></div><button class="full" id="routineStartBtn" data-onclick="beginWorkout()">▶ Iniciar treino</button><div class="panel top"><div class="muted small sectionLabel">Exercícios desta ficha</div><div id="routineExercises"></div><button class="full top" data-onclick="openAddExercisePopup()">+ Adicionar exercício</button></div>
@@ -191,7 +191,7 @@
 </section>
 <section id="page-weight" class="hidden">
 <h2 class="pageTitle">Peso</h2>
-<div class="panel"><b>Registrar peso</b><div class="grid2 top"><div><label for="weightDate">Data</label><input id="weightDate" type="date"></div><div><label for="weightValue">Peso (kg)</label><input id="weightValue" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 78,5"></div></div><button class="full top" data-onclick="saveWeight()">Salvar peso</button></div>
+<div class="panel"><b>Registrar peso</b><div class="grid2 top"><div><label for="weightDate">Data</label><input id="weightDate" type="date"></div><div><label for="weightValue">Peso (kg)</label><input id="weightValue" type="text" maxlength="7" inputmode="decimal" autocomplete="off" placeholder="Ex.: 78,5"></div></div><button class="full top" data-onclick="saveWeight()">Salvar peso</button></div>
 <div class="panel"><div class="row"><b class="grow">Evolução</b></div><div id="weightChart" class="chartWrap top"></div><div class="legend top weightLegend"><span><i class="weightLegendDot recorded"></i>Peso registrado</span><span><i class="weightLegendDot repeated"></i>Sem registro</span></div></div>
 <div class="panel weightRecordsPanel"><b>Registros</b><div id="weightList"></div></div>
 </section>
@@ -213,7 +213,7 @@
   </div>
   <div class="grid2">
     <div><label for="quickWeightDate">Data</label><input id="quickWeightDate" type="date"></div>
-    <div><label for="quickWeightValue">Peso (kg)</label><input id="quickWeightValue" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 78,5"></div>
+    <div><label for="quickWeightValue">Peso (kg)</label><input id="quickWeightValue" type="text" maxlength="7" inputmode="decimal" autocomplete="off" placeholder="Ex.: 78,5"></div>
   </div>
   <div class="quickFormActions">
     <button type="button" class="secondary" data-onclick="closeQuickWeight()">Voltar</button>
@@ -229,14 +229,14 @@
     <div><label for="quickActivityType">Atividade</label><select id="quickActivityType"><option value="">Selecione uma atividade do catálogo</option></select></div>
     <div class="grid2 top">
       <div><label for="quickActivityDate">Data</label><input id="quickActivityDate" type="date"></div>
-      <div><label for="quickActivityDuration">Duração (minutos)</label><input id="quickActivityDuration" type="number" min="1" step="1" placeholder="Ex.: 45"></div>
+      <div><label for="quickActivityDuration">Duração (minutos)</label><input id="quickActivityDuration" type="number" min="1" max="1440" step="1" placeholder="Ex.: 45"></div>
     </div>
     <details class="activityOptional top" id="quickActivityOptional"><summary>Mais detalhes (opcional)</summary>
       <div class="grid2 top">
-        <div><label for="quickActivityDistance">Distância (km)</label><input id="quickActivityDistance" type="number" min="0" step="0.01" placeholder="Ex.: 5"></div>
-        <div><label for="quickActivityCalories">Calorias</label><input id="quickActivityCalories" type="number" min="0" step="1" placeholder="Ex.: 300"></div>
+        <div><label for="quickActivityDistance">Distância (km)</label><input id="quickActivityDistance" type="number" min="0" max="1000" step="0.01" placeholder="Ex.: 5"></div>
+        <div><label for="quickActivityCalories">Calorias</label><input id="quickActivityCalories" type="number" min="0" max="20000" step="1" placeholder="Ex.: 300"></div>
       </div>
-      <div class="top"><label for="quickActivityNotes">Observações</label><textarea id="quickActivityNotes"></textarea></div>
+      <div class="top"><label for="quickActivityNotes">Observações</label><textarea id="quickActivityNotes" maxlength="1000"></textarea></div>
     </details>
   </div>
   <div class="quickFormActions">
@@ -311,17 +311,17 @@
   </form>
 </dialog>
 <script src="./assets/vendor/supabase-2.120.0.js" defer></script>
-<script src="./assets/js/core.js?v=40" defer></script>
-<script src="./assets/js/ui.js?v=38" defer></script>
-<script src="./assets/js/charts.js?v=121" defer></script>
-<script src="./assets/js/activities.js?v=41" defer></script>
+<script src="./assets/js/core.js?v=41" defer></script>
+<script src="./assets/js/ui.js?v=39" defer></script>
+<script src="./assets/js/charts.js?v=122" defer></script>
+<script src="./assets/js/activities.js?v=42" defer></script>
 <script src="./assets/js/data-tools.js?v=37" defer></script>
-<script src="./assets/js/app.js?v=131" defer></script>
-<script src="./assets/js/cloud-sync.js?v=27" defer></script><div id="exercisePicker" class="sheetOverlay hidden" data-onclick="if(event.target===this)closeExercisePicker()">
+<script src="./assets/js/app.js?v=132" defer></script>
+<script src="./assets/js/cloud-sync.js?v=28" defer></script><div id="exercisePicker" class="sheetOverlay hidden" data-onclick="if(event.target===this)closeExercisePicker()">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Selecionar exercício">
     <div class="sheetHandle"></div>
     <div class="row sheetHeader"><b class="grow">Selecionar exercício</b><button type="button" class="secondary sheetBackBtn" data-onclick="closeExercisePicker()">Voltar</button></div>
-    <div class="searchField top"><span class="searchIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><input id="exercisePickerSearch" placeholder="Buscar exercício" autocomplete="off" data-oninput="renderExercisePickerList()"></div>
+    <div class="searchField top"><span class="searchIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><input id="exercisePickerSearch" maxlength="100" placeholder="Buscar exercício" autocomplete="off" data-oninput="renderExercisePickerList()"></div>
     <div id="exercisePickerList" class="sheetList top"></div>
   </div>
 </div>

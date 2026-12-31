@@ -595,7 +595,8 @@
     const password = document.getElementById('cloudPassword')?.value || '';
     const confirmation = document.getElementById('cloudPasswordConfirm')?.value || '';
     if (!email || !password || !confirmation) return setStatus('Informe e-mail e preencha os dois campos de senha.', 'info');
-    if (password.length < 8) return setStatus('Use uma senha com pelo menos 8 caracteres.', 'info');
+    if (email.length > 254) return setStatus('E-mail muito longo.', 'info');
+    if (password.length < 8 || password.length > 128) return setStatus('Use uma senha de 8 a 128 caracteres.', 'info');
     if (password !== confirmation) return setStatus('As senhas não coincidem. Confira os dois campos.', 'info');
     toggleBusy(true, 'cloudSignUpBtn', 'Cadastrando…');
     try {
@@ -641,6 +642,7 @@
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
     if (!email || !password) return setStatus('Informe e-mail e senha.', 'info');
+    if (email.length > 254 || password.length > 128) return setStatus('E-mail ou senha acima do limite.', 'info');
     toggleBusy(true, 'cloudSignInBtn', 'Entrando…');
     try {
       const token = await getCaptchaToken();
@@ -724,7 +726,8 @@
       placeholder: 'Nova senha',
       value: '',
       inputType: 'password',
-      autocomplete: 'new-password'
+      autocomplete: 'new-password',
+      maxLength: 128
     });
     if (password === null) return;
     if (password.length < 8) {
@@ -789,9 +792,9 @@
       tone: 'danger'
     });
     if (!ok) return;
-    const typed = await appPrompt('Confirme a exclusão', { label: 'Digite EXCLUIR para confirmar', confirmText: 'Excluir definitivamente' });
+    const typed = await appPrompt('Confirme a exclusão', { label: 'Digite EXCLUIR para confirmar', confirmText: 'Excluir definitivamente', maxLength: 7 });
     if (typed !== 'EXCLUIR') { toast('Exclusão cancelada'); return; }
-    const password = await appPrompt('Confirme sua senha', { label: 'Senha atual', confirmText: 'Excluir definitivamente', tone: 'danger', inputType: 'password', autocomplete: 'current-password' });
+    const password = await appPrompt('Confirme sua senha', { label: 'Senha atual', confirmText: 'Excluir definitivamente', tone: 'danger', inputType: 'password', autocomplete: 'current-password', maxLength: 128 });
     if (!password) { toast('Exclusão cancelada'); return; }
     const { error: authError } = await client.auth.signInWithPassword({ email: currentUser.email, password });
     if (authError) {

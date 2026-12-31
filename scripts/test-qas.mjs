@@ -36,6 +36,8 @@ r = await api('/rest/v1/user_training_history?select=revision', { token: a.token
 assert(Array.isArray(r.data) && r.data.length === 1, 'histórico de A tem 1 versão');
 r = await api('/rest/v1/user_training_data?user_id=eq.' + a.id, { method: 'PATCH', token: a.token, body: { payload: { routines: 'x', sessions: [] }, revision: 3 } });
 assert(r.status >= 400 && r.status < 500, 'payload inválido recusado (' + r.status + ')');
+r = await api('/rest/v1/user_training_data?user_id=eq.' + a.id, { method: 'PATCH', token: a.token, body: { payload: { routines: [{ id: 1, name: 'x'.repeat(100000), exercises: [{ id: 2, name: 'Supino', setCount: 999 }] }], sessions: [{ id: 3, startedAt: '2999-12-31T10:00:00.000Z', routineName: 'A', exercises: [{ exerciseId: 2, name: 'Supino', sets: [{ weight: -1, reps: 100000 }] }] }], exercises: [], activities: [{ id: 4, type: 'Corrida', date: '2999-12-31', duration: -1, distance: -5, calories: -100, notes: 'x'.repeat(100000) }], weights: { '2026-02-31': -1 } }, revision: 4 } });
+assert(r.status >= 400 && r.status < 500, 'payload absurdo recusado pelo servidor (' + r.status + ')');
 r = await api('/rest/v1/rpc/delete_own_account', { method: 'POST', token: b.token, body: {} });
 assert(r.status >= 200 && r.status < 300, 'exclusão da conta B (' + r.status + ')');
 r = await api('/auth/v1/user', { token: b.token });

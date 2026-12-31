@@ -28,6 +28,7 @@ function drawExerciseChart(){
     rows.push({date:new Date(session.startedAt).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),vals,avg});
   });
   if(!rows.length){box.innerHTML='<div class="empty">Ainda não há registros deste exercício.</div>';return}
+  if(rows.length>365){const step=Math.ceil(rows.length/365);const sampled=rows.filter((_,index)=>index%step===0||index===rows.length-1);rows.length=0;rows.push(...sampled)}
   const series=mode==='all'?[0,1,2]:mode==='avg'||mode==='weighted'?['avg']:[Number(mode)-1];
   const all=rows.flatMap(row=>series.map(key=>key==='avg'?row.avg:row.vals[key])).filter(value=>value!==null&&value!==undefined);
   if(!all.length){box.innerHTML='<div class="empty">Não há cargas preenchidas para este exercício.</div>';return}
@@ -104,16 +105,25 @@ function drawChart(containerId='weightChart',forcedH){
   const start=new Date(recordedDates[0]+'T12:00:00');
   const end=new Date(today+'T12:00:00');
   const dayCount=Math.max(1,Math.round((Date.UTC(end.getFullYear(),end.getMonth(),end.getDate())-Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()))/86400000)+1);
-  const days=[];
-  for(let index=0;index<dayCount;index++){
+  // Intervalo longo é amostrado: no máximo ~366 pontos, sempre com o
+  // primeiro e o último dia. Um ano digitado errado não trava a tela.
+  const step=Math.max(1,Math.ceil(dayCount/366));
+  const indexes=[];
+  for(let index=0;index<dayCount;index+=step)indexes.push(index);
+  if(indexes[indexes.length-1]!==dayCount-1)indexes.push(dayCount-1);
+  const days=indexes.map(index=>{
     const day=new Date(start);
     day.setDate(start.getDate()+index);
-    days.push(localDate(day));
-  }
-  let previous=null;
+    return localDate(day);
+  });
+  let previous=null,recordedIndex=0;
   const values=days.map(day=>{
-    const recorded=Object.prototype.hasOwnProperty.call(db.weights,day)&&Number.isFinite(Number(db.weights[day]))&&Number(db.weights[day])>0;
-    if(recorded)previous=Number(db.weights[day]);
+    let recorded=false;
+    while(recordedIndex<recordedDates.length&&recordedDates[recordedIndex]<=day){
+      previous=Number(db.weights[recordedDates[recordedIndex]]);
+      recorded=recordedDates[recordedIndex]===day;
+      recordedIndex++;
+    }
     return {date:day,value:previous,recorded};
   });
   const known=values.filter(item=>item.value!==null&&Number.isFinite(item.value));
@@ -163,7 +173,7 @@ function drawChart(containerId='weightChart',forcedH){
   const xAxisLine='<line x1="0" x2="'+W+'" y1="'+(H-24)+'" y2="'+(H-24)+'" stroke="var(--line)" stroke-width="1"/>';
   const xTicks=days.map((day,index)=>{const major=labeled.has(index);return '<line class="chartXTick'+(major?' major':'')+'" x1="'+x(index)+'" x2="'+x(index)+'" y1="'+(H-24)+'" y2="'+(H-(major?20:21.5))+'" stroke="var(--muted)" stroke-opacity="'+(major?'.55':'.3')+'" stroke-width="'+(major?1:.8)+'"/>'}).join('');
   const labels=labelIndexes.map(index=>{const anchor=index===0?'start':index===days.length-1?'end':'middle';const lx=index===0?x(index)-2:index===days.length-1?x(index)+2:x(index);return '<text x="'+lx+'" y="'+(H-4)+'" text-anchor="'+anchor+'" fill="var(--muted)" font-size="10" font-weight="600">'+days[index].slice(8)+'/'+days[index].slice(5,7)+'</text>'}).join('');
-  box.innerHTML='<div class="weightChartLayout"><svg class="weightYAxis" width="42" height="'+H+'" viewBox="0 0 42 '+H+'" aria-hidden="true">'+yAxis+'</svg><div class="chartWrap weightPlotScroll"><svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso, com um ponto por dia; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+xAxisLine+xTicks+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg></div></div>';
+  box.innerHTML='<div class="weightChartLayout"><svg class="weightYAxis" width="42" height="'+H+'" viewBox="0 0 42 '+H+'" aria-hidden="true">'+yAxis+'</svg><div class="chartWrap weightPlotScroll"><svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução do peso; role horizontalmente para ver registros anteriores"><title>Evolução do peso</title>'+grid+xAxisLine+xTicks+'<path d="'+connectedPath+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+circles+labels+'</svg></div></div>';
   const plot=box.querySelector('.weightPlotScroll');if(plot)plot.scrollLeft=plot.scrollWidth;
   // Conferência pós-desenho da aba Peso: se algo assentou depois do cálculo
   // (fonte, safe-area, barra do sistema, rolagem), o próximo frame mede de
