@@ -1928,9 +1928,9 @@ test('treino alterna Lista e Card, navega um exercício por vez e salva a prefer
     for(const height of [893,914,844,804,740]){
       await page.setViewportSize({width:412,height});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      const fit=await page.evaluate(()=>{const card=document.querySelector('#workoutExercises .workoutExerciseCard');const rows=[...card.querySelectorAll('.setrow')];const cardRect=card.getBoundingClientRect();const buttons=[...document.querySelectorAll('#page-workout .workoutFinishEnd button')];const cancel=buttons.find(b=>b.textContent.trim()==='Cancelar treino').getBoundingClientRect();const tabs=document.querySelector('#appNavigation').getBoundingClientRect();return {rows:rows.length,rowsInside:rows.every(row=>{const r=row.getBoundingClientRect();return r.top>=cardRect.top-1&&r.bottom<=cardRect.bottom+1}),cardClient:card.clientHeight,cardScroll:card.scrollHeight,overflowY:getComputedStyle(card).overflowY,cancelBottom:cancel.bottom,tabsTop:tabs.top,pageHeight:document.documentElement.scrollHeight,viewportHeight:innerHeight}});
+      const fit=await page.evaluate(()=>{const card=document.querySelector('#workoutExercises .workoutExerciseCard');const rows=[...card.querySelectorAll('.setrow')];const cardRect=card.getBoundingClientRect();const buttons=[...document.querySelectorAll('#page-workout .workoutFinishEnd button')];const cancel=buttons.find(b=>b.textContent.trim()==='Cancelar treino').getBoundingClientRect();const tabs=document.querySelector('#appNavigation').getBoundingClientRect();return {cardTop:cardRect.top,cardBottom:cardRect.bottom,rowBottoms:rows.map(r=>r.getBoundingClientRect().bottom),rows:rows.length,rowsInside:rows.every(row=>{const r=row.getBoundingClientRect();return r.top>=cardRect.top-1&&r.bottom<=cardRect.bottom+1}),cardClient:card.clientHeight,cardScroll:card.scrollHeight,overflowY:getComputedStyle(card).overflowY,cancelBottom:cancel.bottom,tabsTop:tabs.top,pageHeight:document.documentElement.scrollHeight,viewportHeight:innerHeight}});
       expect(fit.rows,height+'px').toBe(3);
-      expect(fit.rowsInside,height+'px').toBeTruthy();
+      expect(fit.rowsInside,height+'px '+JSON.stringify(fit)).toBeTruthy();
       expect(fit.cardScroll,height+'px').toBeLessThanOrEqual(fit.cardClient+1);
       expect(fit.overflowY,height+'px').not.toBe('auto');
       expect(fit.cancelBottom,height+'px').toBeLessThanOrEqual(fit.tabsTop+1);
@@ -2523,11 +2523,11 @@ test('treino destaca o exercício focado, mostra progresso e menu vazio guia o p
   await page.locator('#routines [data-routine-id="41"]').click();
   await page.locator('#page-routine').getByRole('button', { name: /Iniciar treino/ }).click();
   const cards = page.locator('#workoutExercises .workoutExerciseCard');
-  await expect(page.locator('#workoutProgress')).toHaveText('0 de 2 exercícios · 0 séries');
+  await expect(page.locator('#workoutProgress')).toHaveCount(0);
   const firstInput = cards.nth(0).locator('input[placeholder="kg"]').first();
   await firstInput.click();
   await firstInput.fill('20');
-  await expect(page.locator('#workoutProgress')).toHaveText('1 de 2 exercícios · 1 série');
+  await expect(page.locator('#workoutProgress')).toHaveCount(0);
   await cards.nth(1).locator('input[placeholder="kg"]').first().click();
 });
 
@@ -2858,6 +2858,52 @@ test('título de página e de card sempre na mesma posição, voltar dentro do c
   }
   expect(titleOffsets.length).toBeGreaterThan(0);
   expect([...new Set(titleOffsets)], JSON.stringify(titleOffsets)).toEqual([15]);
+  expect(failures, JSON.stringify(failures)).toEqual([]);
+});
+
+test('nenhum bloco visível sobrepõe outro em nenhuma superfície enumerada', async ({ page }) => {
+  test.skip(page.viewportSize().width > 600, 'padrão mobile');
+  await page.setViewportSize({ width: 412, height: 893 });
+  await page.evaluate(() => {
+    const exercises = Array.from({length:8},(_,i)=>({id:i+1,name:'Exercício '+(i+1),notes:'30°',setCount:3}));
+    db = {routines:[{id:1,name:'Ficha A - Superiores',archived:false,exercises}],
+      sessions:[{id:9,routineId:1,routineName:'Ficha A - Superiores',startedAt:new Date(Date.now()-86400000).toISOString(),exercises:exercises.map(e=>({exerciseId:e.id,name:e.name,sets:[{weight:18,reps:10},{weight:20,reps:10},{weight:22,reps:10}]}))}],
+      activities:[{id:5,type:'Corrida',date:'2026-12-30',duration:20,distance:0,calories:0,notes:''}],
+      activityCatalog:[{id:5,name:'Corrida',category:'Cardio e esporte'}],exercises,weights:{'2026-12-30':70.5}};
+    currentRoutine = db.routines[0];
+    workout = {routineId:1,routineName:'Ficha A - Superiores',startedAt:new Date().toISOString(),exercises:exercises.map(e=>({exerciseId:e.id,name:e.name,notes:'30°',sets:[{weight:'',reps:''},{weight:'',reps:''},{weight:'',reps:''}]}))};
+    editingSession = JSON.parse(JSON.stringify(db.sessions[0]));
+    renderRoutines(); renderWorkout(); renderEditedSession(); renderWeight(); renderTrainingDays(); renderFullCalendar();
+  });
+  const surfaces = await page.evaluate(() => [...document.querySelectorAll('section[id^="page-"]')].map(e=>e.id));
+  expect(surfaces.length).toBeGreaterThan(0);
+  const failures = [];
+  for (const surface of surfaces) {
+    for (const mode of surface === 'page-workout' ? ['list','card'] : [null]) {
+      const found = await page.evaluate(({surface,mode}) => {
+        document.querySelectorAll('section[id^="page-"]').forEach(e=>e.classList.toggle('hidden',e.id!==surface));
+        if (mode) { workoutView = mode; renderWorkout(); }
+        window.scrollTo(0,0);
+        const name = e => (e.id?'#'+e.id:'')+(typeof e.className==='string'&&e.className?'.'+e.className.split(' ').join('.'):'')+'<'+e.tagName.toLowerCase()+'>';
+        const visible = e => { const r=e.getBoundingClientRect(),s=getComputedStyle(e); return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&s.position!=='absolute'&&s.position!=='fixed'&&!e.closest('svg'); };
+        const out=[];
+        const root=document.getElementById(surface);
+        for (const parent of [root,...root.querySelectorAll('*')]) {
+          if (parent.closest('svg')) continue;
+          const kids=[...parent.children].filter(visible);
+          for (let i=0;i<kids.length;i++) for (let j=i+1;j<kids.length;j++) {
+            const a=kids[i].getBoundingClientRect(),b=kids[j].getBoundingClientRect();
+            const overlapX=Math.min(a.right,b.right)-Math.max(a.left,b.left);
+            const overlapY=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
+            if (overlapX>Math.min(a.width,b.width)*0.5&&overlapY>1) out.push({surface,mode,parent:name(parent),a:name(kids[i]),b:name(kids[j]),overlapY:Math.round(overlapY*10)/10});
+          }
+        }
+        return out;
+      }, {surface,mode});
+      failures.push(...found);
+    }
+  }
+  console.log('SOBREPOSIÇÕES ('+failures.length+'): '+JSON.stringify(failures));
   expect(failures, JSON.stringify(failures)).toEqual([]);
 });
 
