@@ -2037,6 +2037,69 @@ test('Card com muitas séries mantém página e botões fixos e rola só as sér
   expect(after.scrollY).toBe(before.scrollY);
 });
 
+
+test('Card preenche séries, fixa altura a partir de cinco e arrasta de qualquer área livre', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('meuTreinoDataV2', JSON.stringify({
+    routines:[{id:1301,name:'Ficha A',archived:false,exercises:[
+      {id:1302,name:'Três séries',setCount:3},{id:1303,name:'Quatro séries',setCount:4},{id:1304,name:'Cinco séries',setCount:5}]}],
+    sessions:[{id:1305,routineId:1301,routineName:'Ficha A',startedAt:new Date(Date.now()-86400000).toISOString(),exercises:[
+      {exerciseId:1302,name:'Três séries',sets:[{weight:18,reps:10},{weight:20,reps:10},{weight:22,reps:10}]},
+      {exerciseId:1303,name:'Quatro séries',sets:[{weight:18,reps:10},{weight:20,reps:10},{weight:22,reps:10},{weight:24,reps:10}]},
+      {exerciseId:1304,name:'Cinco séries',sets:[{weight:18,reps:10},{weight:20,reps:10},{weight:22,reps:10},{weight:24,reps:10},{weight:26,reps:10}]}]}],
+    activities:[],activityCatalog:[],
+    exercises:[{id:1302,name:'Três séries',notes:'30°'},{id:1303,name:'Quatro séries',notes:'30°'},{id:1304,name:'Cinco séries',notes:'30°'}],weights:{}
+  })));
+  await page.reload();
+  await page.getByRole('button',{name:/Academia/}).click();
+  await page.locator('#routines [data-routine-id="1301"]').click();
+  await page.locator('#page-routine').getByRole('button',{name:/Iniciar treino/}).click();
+  await expect(page.locator('#workoutExercises .setrow')).toHaveCount(3);
+  const measure=()=>page.evaluate(()=>{
+    const scroller=document.querySelector('.workoutSetsScroll');
+    const rows=[...scroller.querySelectorAll('.setrow')];
+    const sr=scroller.getBoundingClientRect();
+    return {count:rows.length,clientHeight:scroller.clientHeight,scrollHeight:scroller.scrollHeight,
+      rowHeights:rows.map(r=>r.getBoundingClientRect().height),
+      inputHeights:rows.map(r=>r.querySelector('input').getBoundingClientRect().height),
+      firstTop:rows[0].getBoundingClientRect().top-sr.top,
+      lastBottomGap:sr.bottom-rows.at(-1).getBoundingClientRect().bottom,
+      touchActions:[...document.querySelectorAll('#workoutExercises .workoutExerciseCard *')]
+        .filter(el=>!el.closest('input,select,textarea,button,a,label'))
+        .map(el=>getComputedStyle(el).touchAction)};
+  });
+  if(page.viewportSize().width<=600){
+    await page.setViewportSize({width:412,height:893});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const three=await measure();
+    expect(three.scrollHeight,'3 séries sem rolagem '+JSON.stringify(three)).toBeLessThanOrEqual(three.clientHeight+1);
+    expect(Math.abs(three.firstTop),'3 séries começam no topo da área').toBeLessThanOrEqual(1);
+    expect(Math.abs(three.lastBottomGap),'3 séries preenchem até o fim da área '+JSON.stringify(three)).toBeLessThanOrEqual(1);
+    expect(Math.min(...three.rowHeights),'linha de 3 séries cresce').toBeGreaterThan(64);
+    expect(Math.min(...three.inputHeights),'campo cresce com a linha').toBeGreaterThan(52);
+    expect(new Set(three.touchActions),'toda área livre do card aceita arrasto lateral').toEqual(new Set(['pan-y']));
+    // Arrasto a partir de áreas livres diferentes: recorde, referência, cabeçalho e data anterior.
+    const areas=['.workoutRecord','.reference','.sethead','.previousSessionDate'];
+    for(let i=0;i<areas.length;i++){
+      const forward=i%2===0;
+      await dragBy(page,page.locator('#workoutExercises '+areas[i]).first(),forward?-160:160,0);
+      await expect(page.locator('#workoutExercises .workoutPositionBadge'),areas[i]).toHaveText(forward?'2/3':'1/3');
+      await page.evaluate(()=>Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{}))));
+    }
+    await page.locator('#workoutCardNext').click();
+    await expect(page.locator('#workoutExercises .setrow')).toHaveCount(4);
+    const four=await measure();
+    expect(four.scrollHeight,'4 séries cabem sem rolagem '+JSON.stringify(four)).toBeLessThanOrEqual(four.clientHeight+1);
+    expect(Math.abs(four.lastBottomGap),'4 séries preenchem a área').toBeLessThanOrEqual(1);
+    expect(Math.min(...four.rowHeights),'linha de 4 séries não fica abaixo do alvo de toque').toBeGreaterThanOrEqual(48);
+    await page.locator('#workoutCardNext').click();
+    await expect(page.locator('#workoutExercises .setrow')).toHaveCount(5);
+    const five=await measure();
+    expect(five.scrollHeight,'5 séries rolam dentro do card').toBeGreaterThan(five.clientHeight);
+    expect(Math.abs(five.rowHeights[0]-four.rowHeights[0]),'5+ fixa a altura da linha de 4').toBeLessThanOrEqual(1);
+    expect(Math.min(...five.rowHeights)).toBeGreaterThanOrEqual(48);
+  }
+});
+
 test('todas as listas de histórico têm o mesmo filtro de período com três opções', async ({ page }) => {
   const filters=await page.evaluate(()=>[...document.querySelectorAll('.historyFilters')].map(wrapper=>({
     id:wrapper.id,

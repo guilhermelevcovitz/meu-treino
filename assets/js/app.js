@@ -498,7 +498,8 @@ function finishWorkoutCardSwipe(event,cancelled=false){
   if(!swipe||(event&&event.pointerId!==swipe.pointerId))return;
   workoutCardSwipe=null;
   if(!swipe.locked){swipe.card.classList.remove('workoutCardDragging');return}
-  const suppress=clickEvent=>{clickEvent.stopPropagation();clickEvent.preventDefault()};
+  const endedAt=performance.now();
+  const suppress=clickEvent=>{if(performance.now()-endedAt<100){clickEvent.stopPropagation();clickEvent.preventDefault()}};
   document.addEventListener('click',suppress,{capture:true,once:true});
   setTimeout(()=>document.removeEventListener('click',suppress,{capture:true}),350);
   const direction=swipe.dx<0?1:-1;
@@ -891,7 +892,7 @@ function renderWorkout(){
         <span class="workoutRecordDate">${esc(recordDate)}</span>
       </div>
       <div class="sethead"><span>Série</span><span>Anterior</span><span>Hoje · kg</span><span>Hoje · reps</span></div>
-      <div class="workoutSetsScroll">
+      <div class="workoutSetsScroll" style="--workout-set-rows:${Math.min(e.sets.length,4)}">
       ${e.sets.map((set,j)=>{
         const prior=previousSets[j];
         const priorDisplay=prior?`<strong>${esc(formatDecimalInput(prior.weight)||'—')} kg</strong>${esc(prior.reps??'—')} reps`:'—';
