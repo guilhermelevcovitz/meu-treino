@@ -1938,6 +1938,7 @@ test('treino abre em Card por padrÃ£o, alterna Card e Lista e respeita a preferÃ
   await page.evaluate(()=>Promise.all(document.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
   await dragBy(page,page.locator('#workoutExercises .workoutExerciseCard .note'),160,0);
   await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText('1/8');
+  await page.evaluate(()=>Promise.all(document.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
   const inputBox=await page.locator('#workoutExercises .setrow input').first().boundingBox();
   await page.mouse.move(inputBox.x+inputBox.width/2,inputBox.y+inputBox.height/2);
   await page.mouse.down();
