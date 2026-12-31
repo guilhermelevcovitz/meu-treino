@@ -42,6 +42,9 @@ test.beforeEach(async ({ page }) => {
     sessionStorage.setItem('__meuTreinoTestSessionSeeded', '1');
   });
   await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  // Turnstile real recusa localhost e polui o console; testes específicos
+  // registram o próprio mock depois e têm precedência sobre este padrão.
+  await page.route('**/turnstile/v0/api.js*', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: `let cb;window.turnstile={render(el,opts){cb=opts.callback;return 'widget-padrao';},execute(){setTimeout(()=>cb('token-padrao'),0);},reset(){}};` }));
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
   page.__pageErrors = pageErrors;
