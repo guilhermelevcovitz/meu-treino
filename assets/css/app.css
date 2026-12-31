@@ -21,7 +21,7 @@
   --space-bottom:var(--space-block);
   --title-height:20px;
   /* Campo de série no Card: alvo, piso e respiro derivam destes tokens. */
-  --workout-set-field-height:60px;
+  --workout-set-field-height:52px;
   --workout-set-field-min-height:44px;
   --workout-set-field-breathing:2px;
   /* Alturas reais do chrome, medidas em runtime (app.js) e usadas pelas
@@ -1553,8 +1553,10 @@ button.workoutExerciseHistoryButton{width:44px;height:44px;min-height:44px;paddi
 .referenceModeTitle{font-weight:650}
 
 .workoutExerciseCard{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
-.workoutExerciseCard:focus-within{background:var(--soft);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.workoutExerciseCard:focus-within .workoutRecord{background:var(--panel);border-color:var(--line)}
+/* Destaque do exercício focado só na Lista: no Card ele já é o único
+   na tela, então o card fica no fundo/borda padrão e só o campo mostra foco. */
+#page-workout:not(.workoutCardMode) .workoutExerciseCard:focus-within{background:var(--soft);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#page-workout:not(.workoutCardMode) .workoutExerciseCard:focus-within .workoutRecord{background:var(--panel);border-color:var(--line)}
 .workoutProgress{flex:1;color:var(--muted);font-size:13px;font-weight:600}
 .activityOptional summary{display:flex;align-items:center;cursor:pointer;font-weight:650;color:var(--muted);list-style:none}
 .activityOptional summary::-webkit-details-marker{display:none}
@@ -1900,7 +1902,7 @@ button.workoutExerciseHistoryButton{width:36px;height:36px;min-height:36px}
 #page-workout.workoutCardMode .workoutExerciseCard{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:8px var(--pad-card) 6px}
 /* Séries preenchem a área do card: até 4 linhas dividem a altura real;
    a partir de 5 a linha fixa na altura de 4 e só as linhas rolam.
-   O campo fica na opção B: alvo do token, centrado na linha; em linha
+   O campo fica na opção C: alvo do token, centrado na linha; em linha
    curta encolhe com ela até o piso, sem forçar rolagem. A divisória é
    sombra interna para não roubar 1px da altura útil do campo. */
 #page-workout.workoutCardMode .workoutSetsScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
