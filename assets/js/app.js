@@ -17,7 +17,7 @@ let quotaWarned=false;
 function pruneLocalHistory(){try{Object.keys(localStorage).filter(k=>k.startsWith('meuTreinoHistoryV1')).forEach(k=>{try{const list=JSON.parse(localStorage.getItem(k)||'[]');if(Array.isArray(list)&&list.length>3)localStorage.setItem(k,JSON.stringify(list.slice(0,3)))}catch{}})}catch{}}
 function safeSetItem(key,value){try{localStorage.setItem(key,value);return true}catch{pruneLocalHistory();try{localStorage.setItem(key,value);return true}catch{if(!quotaWarned){quotaWarned=true;try{toast('Espaço local cheio: baixe uma cópia em Configurações.')}catch{}}return false}}}
 function saveDB(){const serialized=JSON.stringify(db),hasActiveCachedAccount=CACHED_ACCOUNT_ID&&localStorage.getItem(CLOUD_LAST_USER_KEY)===CACHED_ACCOUNT_ID,storageKey=window.MeutreinoCloud?.dataKey?.()||(hasActiveCachedAccount?KEY+':'+CACHED_ACCOUNT_ID:KEY);safeSetItem(storageKey,serialized);window.MeutreinoCloud?.queueSave?.()}
-const {parseDecimalInput,formatDecimalInput,formatOneDecimal,plural,esc,localDate,dateLabel,stampLabel,shortStampLabel}=window.MeuTreinoCore;
+const {parseDecimalInput,formatDecimalInput,formatOneDecimal,plural,esc,localDate,dateLabel,stampLabel,shortStampLabel,workoutTopMetaLabel}=window.MeuTreinoCore;
 function validNameInput(value,max,label){const name=validText(value,max);if(!name)toast(label+' deve ter de 1 a '+max+' caracteres');return name}
 async function confirmOldDate(date){return date>=LIMITS.confirmBeforeDate||await appConfirm('Data muito antiga?',{message:'Confira o ano informado antes de salvar.',confirmText:'Salvar assim mesmo'})}
 function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(CACHED_ACCOUNT_ID?DRAFT_KEY+':'+CACHED_ACCOUNT_ID:DRAFT_KEY)}
@@ -469,58 +469,64 @@ document.addEventListener('pointerdown',event=>{
   if(workoutView!=='card'||!workout||workoutCardSwipe||(event.button!==undefined&&event.button!==0))return;
   const card=event.target.closest?.('#page-workout.workoutCardMode .workoutExerciseCard');
   if(!card||event.target.closest('input,select,textarea,button,a,label'))return;
-  card.getAnimations().forEach(animation=>animation.cancel());card.style.transform='';
-  workoutCardSwipe={card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,dx:0,locked:false,lastX:event.clientX,lastTime:performance.now(),velocity:0,frame:0};
+  card.getAnimations().forEach(animation=>animation.cancel());card.style.transform='';card.classList.add('workoutCardDragging');
+  workoutCardSwipe={card,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,dx:0,locked:false,lastX:event.clientX,lastTime:event.timeStamp||performance.now(),velocity:0};
 });
 document.addEventListener('pointermove',event=>{
   const swipe=workoutCardSwipe;
   if(!swipe||event.pointerId!==swipe.pointerId)return;
-  const dx=event.clientX-swipe.startX,dy=event.clientY-swipe.startY;
+  const points=event.getCoalescedEvents?event.getCoalescedEvents():[];
+  const point=points.length?points[points.length-1]:event;
+  const dx=point.clientX-swipe.startX,dy=point.clientY-swipe.startY;
   if(!swipe.locked){
-    if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){workoutCardSwipe=null;return}
-    if(Math.abs(dx)<=10||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){swipe.card.classList.remove('workoutCardDragging');workoutCardSwipe=null;return}
+    if(Math.abs(dx)<=8||Math.abs(dx)<Math.abs(dy)*1.25)return;
     swipe.locked=true;
   }
-  const now=performance.now();
-  if(now>swipe.lastTime)swipe.velocity=(event.clientX-swipe.lastX)/(now-swipe.lastTime);
-  swipe.lastX=event.clientX;swipe.lastTime=now;
+  const now=point.timeStamp||performance.now();
+  if(now>swipe.lastTime){
+    const instant=(point.clientX-swipe.lastX)/(now-swipe.lastTime);
+    swipe.velocity=swipe.velocity?swipe.velocity*.65+instant*.35:instant;
+  }
+  swipe.lastX=point.clientX;swipe.lastTime=now;
   const atEdge=(dx<0&&workoutCardIndex>=workout.exercises.length-1)||(dx>0&&workoutCardIndex<=0);
   swipe.dx=atEdge?dx*.35:dx;
-  if(!swipe.frame)swipe.frame=requestAnimationFrame(()=>{swipe.frame=0;if(workoutCardSwipe===swipe)swipe.card.style.transform='translate3d('+swipe.dx+'px,0,0)'});
-});
-function finishWorkoutCardSwipe(event){
+  swipe.card.style.transform='translate3d('+swipe.dx+'px,0,0) scale(1.01)';
+},{passive:true});
+function finishWorkoutCardSwipe(event,cancelled=false){
   const swipe=workoutCardSwipe;
   if(!swipe||(event&&event.pointerId!==swipe.pointerId))return;
   workoutCardSwipe=null;
-  if(swipe.frame)cancelAnimationFrame(swipe.frame);
-  if(!swipe.locked)return;
+  if(!swipe.locked){swipe.card.classList.remove('workoutCardDragging');return}
   const suppress=clickEvent=>{clickEvent.stopPropagation();clickEvent.preventDefault()};
   document.addEventListener('click',suppress,{capture:true,once:true});
   setTimeout(()=>document.removeEventListener('click',suppress,{capture:true}),350);
   const direction=swipe.dx<0?1:-1;
   const canMove=direction>0?workoutCardIndex<workout.exercises.length-1:workoutCardIndex>0;
-  const shouldMove=canMove&&(Math.abs(swipe.dx)>64||(Math.abs(swipe.dx)>24&&Math.abs(swipe.velocity)>.45&&Math.sign(swipe.velocity)===Math.sign(swipe.dx)));
+  const shouldMove=!cancelled&&canMove&&(Math.abs(swipe.dx)>64||(Math.abs(swipe.dx)>24&&Math.abs(swipe.velocity)>.45&&Math.sign(swipe.velocity)===Math.sign(swipe.dx)));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const easing='cubic-bezier(.2,.75,.25,1)';
   if(!shouldMove){
-    if(reduced){swipe.card.style.transform='';return}
-    swipe.card.animate([{transform:'translate3d('+swipe.dx+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:230,easing}).finished.catch(()=>{}).finally(()=>{swipe.card.style.transform=''});
+    if(reduced){swipe.card.style.transform='';swipe.card.classList.remove('workoutCardDragging');return}
+    const duration=Math.max(140,Math.min(230,Math.abs(swipe.dx)*1.4));
+    swipe.card.animate([{transform:'translate3d('+swipe.dx+'px,0,0) scale(1.01)'},{transform:'translate3d(0,0,0) scale(1)'}],{duration,easing}).finished.catch(()=>{}).finally(()=>{swipe.card.style.transform='';swipe.card.classList.remove('workoutCardDragging')});
     return;
   }
   const width=swipe.card.getBoundingClientRect().width;
-  const swap=()=>{
-    workoutCardIndex+=direction;
-    renderWorkout();
-    if(navigator.vibrate)navigator.vibrate(12);
-    if(reduced)return;
-    const next=document.querySelector('#page-workout.workoutCardMode .workoutExerciseCard');
-    next?.animate([{transform:'translate3d('+(-direction*width)+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:230,easing});
-  };
-  if(reduced){swipe.card.style.transform='';swap();return}
-  swipe.card.animate([{transform:'translate3d('+swipe.dx+'px,0,0)'},{transform:'translate3d('+(-direction*width)+'px,0,0)'}],{duration:180,easing}).finished.catch(()=>{}).finally(swap);
+  const offset=swipe.dx+direction*width;
+  workoutCardIndex+=direction;
+  renderWorkout();
+  if(navigator.vibrate)navigator.vibrate(12);
+  if(reduced)return;
+  const next=document.querySelector('#page-workout.workoutCardMode .workoutExerciseCard');
+  if(!next)return;
+  next.classList.add('workoutCardDragging');
+  const speed=Math.max(Math.abs(swipe.velocity),1.35);
+  const duration=Math.max(150,Math.min(230,Math.abs(offset)/speed));
+  next.animate([{transform:'translate3d('+offset+'px,0,0) scale(1.01)'},{transform:'translate3d(0,0,0) scale(1)'}],{duration,easing}).finished.catch(()=>{}).finally(()=>next.classList.remove('workoutCardDragging'));
 }
 document.addEventListener('pointerup',finishWorkoutCardSwipe);
-document.addEventListener('pointercancel',finishWorkoutCardSwipe);
+document.addEventListener('pointercancel',event=>finishWorkoutCardSwipe(event,true));
 function toggleReferenceMode(){referenceModeOpen=!referenceModeOpen;renderWorkout()}
 function exerciseMatches(entry,ex){return (entry.exerciseId&&entry.exerciseId===ex.id)||exerciseKey(entry.name)===exerciseKey(ex.name)}
 function exerciseHistory(ex){let sessions=db.sessions.filter(s=>s.exercises?.some(e=>exerciseMatches(e,ex))).sort((a,b)=>b.startedAt.localeCompare(a.startedAt));let history=sessions.map(session=>({session,entry:session.exercises.find(e=>exerciseMatches(e,ex))})).filter(x=>x.entry?.sets?.length);let previous=history[0]||null;let best=0,bestSession=null,totalSessions=history.length;history.forEach(({session,entry})=>(entry.sets||[]).forEach(set=>{let w=Number(set.weight)||0;if(w>best){best=w;bestSession=session}}));let previousVolume=previous?(previous.entry.sets||[]).reduce((sum,set)=>sum+(Number(set.weight)||0)*(Number(set.reps)||0),0):0;return {previous,best,bestSession,totalSessions,previousVolume}}
@@ -573,7 +579,14 @@ function previousExercise(ex){
   }
   return null;
 }
-function persistWorkoutDraft(){if(!workout)return;try{localStorage.setItem(workoutDraftStorageKey(),JSON.stringify({workout,refMode,savedAt:new Date().toISOString()}));let el=document.getElementById('draftStatus');if(el)el.textContent='· Rascunho salvo automaticamente · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});renderActiveWorkoutShortcut()}catch(e){let el=document.getElementById('draftStatus');if(el)el.textContent='· Não foi possível salvar automaticamente. Verifique o espaço disponível no aparelho.'}}
+let workoutDraftSavedAt=null;
+let workoutDraftSaveError=false;
+function renderWorkoutTopMeta(){
+  const meta=document.querySelector('.workoutTopMeta');
+  if(!meta||!workout)return;
+  const start=document.getElementById('workoutStart');const draft=document.getElementById('draftStatus');if(start)start.textContent=workoutDraftSaveError?'Não foi possível salvar o rascunho neste aparelho.':workoutTopMetaLabel(workout.startedAt,workoutDraftSavedAt||workout.startedAt);if(draft)draft.textContent='';
+}
+function persistWorkoutDraft(){if(!workout)return;try{const savedAt=new Date();localStorage.setItem(workoutDraftStorageKey(),JSON.stringify({workout,refMode,savedAt:savedAt.toISOString()}));workoutDraftSavedAt=savedAt;workoutDraftSaveError=false;renderWorkoutTopMeta();renderActiveWorkoutShortcut()}catch(e){workoutDraftSaveError=true;renderWorkoutTopMeta()}}
 function clearWorkoutDraft(){localStorage.removeItem(workoutDraftStorageKey())}
 let workoutPickerReturnFocus=null;
 function quickStartWorkout(){
@@ -717,11 +730,12 @@ function resumeActiveWorkout(){
     const saved=readSavedWorkoutDraft();
     if(!saved){renderActiveWorkoutShortcut();toast('Não há treino em andamento');return}
     workout=saved.draft.workout;
+    workoutDraftSavedAt=saved.draft.savedAt||workout.startedAt;workoutDraftSaveError=false;
     currentRoutine=saved.routine;
     refMode=saved.draft.refMode||'exercise';
   }
   document.getElementById('workoutTitle').textContent=workout.routineName;
-  document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);
+  renderWorkoutTopMeta();
   renderWorkout();
   showPage('workout');
   toast('Treino recuperado');
@@ -737,6 +751,7 @@ function beginWorkout(routineToStart=null){
     const saved=readSavedWorkoutDraft();
     if(saved){
       workout=saved.draft.workout;
+      workoutDraftSavedAt=saved.draft.savedAt||workout.startedAt;workoutDraftSaveError=false;
       currentRoutine=saved.routine;
       refMode=saved.draft.refMode||'exercise';
     }
@@ -763,7 +778,7 @@ function cancelReplaceWorkout(){
   if(dialog?.open)dialog.close();
   if(workout&&currentRoutine){
     document.getElementById('workoutTitle').textContent=workout.routineName;
-    document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);
+    renderWorkoutTopMeta();
     showPage('workout');
     renderWorkout();
   }
@@ -793,9 +808,9 @@ function startWorkoutNow(targetRoutine){
     }))
   };
   refMode='exercise';
-  workoutCardIndex=0;
+  workoutCardIndex=0;workoutDraftSavedAt=null;workoutDraftSaveError=false;
   document.getElementById('workoutTitle').textContent=currentRoutine.name;
-  document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);
+  renderWorkoutTopMeta();
   persistWorkoutDraft();
   showPage('workout');
   try{
@@ -816,11 +831,12 @@ async function resumeWorkoutDraft(){
   const shouldResume=await appConfirm('Treino não finalizado',{message:'Existe um treino não finalizado de '+draft.workout.routineName+' iniciado em '+stampLabel(draft.workout.startedAt)+'. Deseja continuar de onde parou?',confirmText:'Retomar treino',cancelText:'Agora não'});
   if(shouldResume){
     workout=draft.workout;
+    workoutDraftSavedAt=draft.savedAt||workout.startedAt;workoutDraftSaveError=false;
     currentRoutine=routine;
     refMode=draft.refMode||'exercise';
     workoutCardIndex=0;
     document.getElementById('workoutTitle').textContent=workout.routineName;
-    document.getElementById('workoutStart').textContent='Início: '+stampLabel(workout.startedAt);
+    renderWorkoutTopMeta();
     renderWorkout();
     showPage('workout');
     toast('Treino recuperado');
@@ -832,6 +848,7 @@ function setReferenceMode(mode){refMode=mode;referenceModeOpen=false;persistWork
 function updateWorkoutProgress(){const el=document.getElementById('workoutProgress');if(!el||!workout)return;const doneExercises=workout.exercises.filter(e=>e.sets.some(z=>String(z.weight).trim()!==''||String(z.reps).trim()!=='')).length;const doneSets=workout.exercises.reduce((a,e)=>a+e.sets.filter(z=>String(z.weight).trim()!==''||String(z.reps).trim()!=='').length,0);el.textContent=doneExercises+' de '+plural(workout.exercises.length,'exercício','exercícios')+' · '+plural(doneSets,'série','séries')}
 function renderWorkout(){
   if(!workout)return;
+  renderWorkoutTopMeta();
   workoutCardIndex=Math.max(0,Math.min(workout.exercises.length-1,workoutCardIndex));
   const page=document.getElementById('page-workout');
   page.classList.toggle('workoutCardMode',workoutView==='card');

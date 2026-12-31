@@ -40,6 +40,7 @@ test('localDate usa a data local com zeros', () => {
 test('dateLabel e stampLabel em pt-BR', () => {
   assert.match(core.dateLabel('2026-12-17'), /17\/12\/2026/);
   assert.match(core.stampLabel('2026-12-17T21:30:00'), /17\/12\/2026 às 21:30/);
+  assert.equal(core.workoutTopMetaLabel(new Date(2026,11,31,10,59),new Date(2026,11,31,13,1)),'Início qui, 31/12 às 10:59 · Rascunho salvo 13:01');
 });
 
 test('chartLabelIndexes mostra todos os dias quando há espaço', () => {

@@ -1904,8 +1904,10 @@ test('treino abre em Card por padrão, alterna Card e Lista e respeita a prefer�
   await expect(page.locator('#workoutExercises .workoutExerciseCard')).toHaveCount(8);
   const pattern=async()=>page.evaluate(()=>{const r=el=>el.getBoundingClientRect();const sw=r(document.querySelector('.workoutViewSwitch'));const compare=r(document.querySelector('#referenceModeToggle'));const badge=document.querySelector('#workoutExercises .workoutPositionBadge');const buttons=[...document.querySelectorAll('#page-workout .workoutFinishEnd button')];const cancel=r(buttons.find(b=>b.textContent.trim()==='Cancelar treino'));const finish=r(buttons.find(b=>b.textContent.trim()==='Finalizar treino'));return {controlsTop:Math.abs(sw.top-compare.top),controlsSide:compare.left-sw.right,badge:badge?.textContent.trim(),badgeBg:badge?getComputedStyle(badge).backgroundColor:'',badgeColor:badge?getComputedStyle(badge).color:'',cancelLeft:cancel.left,finishLeft:finish.left,actionsTop:Math.abs(cancel.top-finish.top),widthDiff:Math.abs(cancel.width-finish.width)}});
   if(page.viewportSize().width<=600){const listPattern=await pattern();expect(listPattern.controlsTop).toBeLessThanOrEqual(1);expect(listPattern.controlsSide).toBeGreaterThanOrEqual(11);expect(listPattern.badge).toBe('1/8');expect(listPattern.badgeBg).toBe('rgb(104, 116, 130)');expect(listPattern.badgeColor).toBe('rgb(255, 255, 255)');expect(listPattern.cancelLeft).toBeLessThan(listPattern.finishLeft);expect(listPattern.actionsTop).toBeLessThanOrEqual(1);expect(listPattern.widthDiff).toBeLessThanOrEqual(1);await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText(['1/8','2/8','3/8','4/8','5/8','6/8','7/8','8/8'])}
-  const topMeta=await page.evaluate(()=>{const start=document.querySelector('#workoutStart').getBoundingClientRect();const draft=document.querySelector('#draftStatus').getBoundingClientRect();return {startTop:start.top,draftTop:draft.top,startRight:start.right,draftLeft:draft.left}});
-  expect(Math.abs(topMeta.draftTop-topMeta.startTop),'topo em uma linha de texto corrido '+JSON.stringify(topMeta)).toBeLessThanOrEqual(1);
+  const topMeta=await page.evaluate(()=>{const meta=document.querySelector('.workoutTopMeta');const range=document.createRange();range.selectNodeContents(meta);return {text:meta.textContent.trim().replace(/\s+/g,' '),lines:new Set([...range.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.top))).size,height:meta.getBoundingClientRect().height,lineHeight:parseFloat(getComputedStyle(meta).lineHeight)}});
+  expect(topMeta.text).toMatch(/^Início (seg|ter|qua|qui|sex|sáb|dom), \d{2}\/\d{2} às \d{2}:\d{2} · Rascunho salvo \d{2}:\d{2}$/);
+  expect(topMeta.lines,'topo opção A em uma linha '+JSON.stringify(topMeta)).toBe(1);
+  expect(topMeta.height).toBeLessThanOrEqual(topMeta.lineHeight+1);
   const topGeometry=async()=>page.evaluate(()=>{const selectors=['#page-workout .pageTitleRow','#workoutStart','#draftStatus','.workoutControls','#workoutViewList','#workoutViewCard','#referenceModeToggle'];return Object.fromEntries(selectors.map(selector=>{const el=document.querySelector(selector);const r=el.getBoundingClientRect();return [selector,{x:r.x,y:r.y,width:r.width,height:r.height,fontSize:getComputedStyle(el).fontSize,lineHeight:getComputedStyle(el).lineHeight}]}))});
   const listTop=page.viewportSize().width<=600?await topGeometry():null;
   await expect(page.locator('.exerciseDoneCheck')).toHaveCount(0);
@@ -1924,11 +1926,19 @@ test('treino abre em Card por padrão, alterna Card e Lista e respeita a prefer�
   await expect(page.locator('.exerciseDoneCheck')).toHaveCount(0);
   await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.querySelector('#workoutExercises .workoutPositionBadge')).backgroundColor)).toBe('rgb(22, 132, 91)');
   if(listTop){const cardTop=await topGeometry();for(const [selector,before] of Object.entries(listTop)){const after=cardTop[selector];for(const key of ['x','y','width','height'])expect(Math.abs(after[key]-before[key]),selector+' '+key+' Lista '+JSON.stringify(before)+' Card '+JSON.stringify(after)).toBeLessThanOrEqual(0.5);expect(after.fontSize,selector+' fontSize').toBe(before.fontSize);expect(after.lineHeight,selector+' lineHeight').toBe(before.lineHeight)}}
-  await dragBy(page,page.locator('#workoutExercises .workoutExerciseCard .note'),-160,0);
-  await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText('2/8');
+  const syncDrag=await page.evaluate(()=>{const note=document.querySelector('#workoutExercises .workoutExerciseCard .note');const card=note.closest('.workoutExerciseCard');const r=note.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;note.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:41,button:0,clientX:x,clientY:y}));note.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:41,clientX:x-30,clientY:y}));const transform=card.style.transform;note.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:41,clientX:x-30,clientY:y}));return transform});
+  expect(syncDrag,'arrasto acompanha o dedo no mesmo frame, sem esperar rAF').toContain('translate3d(-30px');
+  await page.evaluate(()=>Promise.all(document.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
+  const dragBox=await page.locator('#workoutExercises .workoutExerciseCard .note').boundingBox();
+  await page.mouse.move(dragBox.x+dragBox.width/2,dragBox.y+dragBox.height/2);
+  await page.mouse.down();
+  await page.mouse.move(dragBox.x+dragBox.width/2-160,dragBox.y+dragBox.height/2,{steps:16});
+  await page.mouse.up();
+  expect(await page.locator('#workoutExercises .workoutPositionBadge').textContent(),'próximo card entra na mesma animação, sem saída e entrada em série').toBe('2/8');
   await page.evaluate(()=>Promise.all(document.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
   await dragBy(page,page.locator('#workoutExercises .workoutExerciseCard .note'),160,0);
   await expect(page.locator('#workoutExercises .workoutPositionBadge')).toHaveText('1/8');
+  await page.evaluate(()=>Promise.all(document.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
   const inputBox=await page.locator('#workoutExercises .setrow input').first().boundingBox();
   await page.mouse.move(inputBox.x+inputBox.width/2,inputBox.y+inputBox.height/2);
   await page.mouse.down();

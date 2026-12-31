@@ -135,6 +135,16 @@ function esc(value) {
     }) + ' às ' + date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
 
+  function workoutTopMetaLabel(startedAt, savedAt) {
+    const start = new Date(startedAt);
+    const saved = new Date(savedAt || startedAt);
+    const weekday = start.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    const day = String(start.getDate()).padStart(2, '0');
+    const month = String(start.getMonth() + 1).padStart(2, '0');
+    const time = date => date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return 'Início ' + weekday + ', ' + day + '/' + month + ' às ' + time(start) + ' · Rascunho salvo ' + time(saved);
+  }
+
   function sessionVolume(session) {
     if (!session || !Array.isArray(session.exercises)) return 0;
     return session.exercises.reduce((total, exercise) => {
@@ -484,7 +494,7 @@ function esc(value) {
   return {
     LIMITS, cleanText, textLength, truncateText, validText, validNumber,
     isValidDateString, validTimestamp, parseDecimalInput, formatDecimalInput, formatOneDecimal, plural, esc,
-    localDate, dateLabel, stampLabel, shortStampLabel, sessionVolume,
+    localDate, dateLabel, stampLabel, shortStampLabel, workoutTopMetaLabel, sessionVolume,
     chartLabelIndexes, exerciseKey, normalizeActivityCatalog,
     normalizeImportedBackup, normalizeStoredData, normalizeTrainingData, DEFAULT_ACTIVITY_CATALOG,
     canonicalSyncData, sameSyncData, emptyTrainingData, hasTrainingRecords,

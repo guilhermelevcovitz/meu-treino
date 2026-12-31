@@ -1907,3 +1907,6 @@ button.workoutExerciseHistoryButton{width:36px;height:36px;min-height:36px}
 #page-workout.workoutCardMode .sethead{padding:4px 0 0}
 #page-workout.workoutCardMode .setrow{padding:2px 0}
 #page-workout.workoutCardMode .previousSessionDate{padding-top:2px}
+
+.workoutTopMeta{white-space:nowrap}
+#page-workout.workoutCardMode .workoutExerciseCard.workoutCardDragging{will-change:transform;transition:none;user-select:none;-webkit-user-select:none;cursor:grabbing}
