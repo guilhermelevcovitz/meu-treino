@@ -2101,7 +2101,7 @@ test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 
     expect(Math.max(...five.centerDiffs.flat()),'conteúdo de 5 séries centralizado').toBeLessThanOrEqual(1);
     await page.locator('#workoutCardPrev').click();
     await expect(page.locator('#workoutExercises .setrow')).toHaveCount(4);
-    await page.setViewportSize({width:412,height:800});
+    await page.setViewportSize({width:412,height:780});
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const shortFour=await measure();
     expect(shortFour.scrollHeight,'4 séries em tela curta cabem sem rolagem '+JSON.stringify(shortFour)).toBeLessThanOrEqual(shortFour.clientHeight+1);
@@ -2263,12 +2263,10 @@ test('Card arrasta por toque de qualquer ponto, com vizinho visível e taps pres
 
   // Taps preservados: título foca o seletor e histórico abre o diálogo.
   await goTo(0);
-  const titlePoint=await center(card.locator('#workoutExercisePicker'));
-  await page.touchscreen.tap(titlePoint.x,titlePoint.y);
+  await card.locator('#workoutExercisePicker').tap();
   await expect(card.locator('#workoutExercisePicker')).toBeFocused();
   await page.keyboard.press('Escape');
-  const historyPoint=await center(card.locator('.workoutExerciseHistoryButton'));
-  await page.touchscreen.tap(historyPoint.x,historyPoint.y);
+  await card.locator('.workoutExerciseHistoryButton').tap();
   await expect(page.locator('#exerciseHistoryDialog')).toBeVisible();
   await page.locator('#exerciseHistoryDialog').getByRole('button',{name:'Fechar'}).click();
 
