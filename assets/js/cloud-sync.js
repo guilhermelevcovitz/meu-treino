@@ -47,6 +47,9 @@
   let cloudReady = false;
   let cloudStatus = '';
   let statusKind = 'info';
+  let loginStatus = '';
+  let loginStatusKind = 'info';
+  let authGeneration = 0;
   let conflictRemote = null;
   let syncTimer = null;
   let syncPromise = null;
@@ -62,13 +65,30 @@
   // desconfiar, o próprio widget apresenta o desafio nesse momento.
   const TURNSTILE_SITE_KEY = '0x4AAAAAAHJouMjDYuGQHx_B';
   let captchaToken = null;
+  let captchaTokenAt = 0;
+  let captchaPromise = null;
+  let captchaRefreshTimer = null;
   let captchaWidgetId = null;
   let captchaWaiters = [];
   let captchaLoading = false;
+  let captchaNextLoadAt = 0;
   let captchaReadyWaiters = [];
+  // Token Turnstile vale 300s e é de uso único. Pré-aquecemos ao primeiro
+  // foco/digitação e renovamos com folga, sem reutilizar token consumido.
+  const CAPTCHA_TOKEN_TTL_MS = 240 * 1000;
 
   function setCaptchaToken(token) {
     captchaToken = token || null;
+    captchaTokenAt = captchaToken ? Date.now() : 0;
+    clearTimeout(captchaRefreshTimer);
+    if (captchaToken && !currentUser) {
+      captchaRefreshTimer = setTimeout(() => {
+        captchaToken = null;
+        captchaTokenAt = 0;
+        try { if (window.turnstile && captchaWidgetId !== null) window.turnstile.reset(captchaWidgetId); } catch {}
+        prewarmCaptcha();
+      }, CAPTCHA_TOKEN_TTL_MS);
+    }
     const waiters = captchaWaiters;
     captchaWaiters = [];
     waiters.forEach(resolve => resolve(captchaToken));
@@ -81,6 +101,14 @@
   }
 
   function initCaptcha() {
+    ['cloudEmail', 'cloudPassword', 'cloudPasswordConfirm'].forEach(id => {
+      const field = document.getElementById(id);
+      if (field && !field.dataset.captchaPrewarm) {
+        field.dataset.captchaPrewarm = '1';
+        field.addEventListener('focus', prewarmCaptcha);
+        field.addEventListener('input', prewarmCaptcha);
+      }
+    });
     const container = document.getElementById('cloudCaptcha');
     if (!container || captchaWidgetId !== null) return;
     const render = () => {
@@ -100,37 +128,75 @@
       resolveCaptchaReady();
     };
     if (window.turnstile) return render();
-    if (captchaLoading) return;
+    if (captchaLoading || Date.now() < captchaNextLoadAt) return;
     captchaLoading = true;
     const script = document.createElement('script');
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
     script.async = true;
     script.onload = render;
-    script.onerror = () => { captchaLoading = false; resolveCaptchaReady(); };
+    script.onerror = () => { captchaLoading = false; captchaNextLoadAt = Date.now() + 30000; resolveCaptchaReady(); };
     document.head.appendChild(script);
   }
 
-  async function getCaptchaToken() {
-    initCaptcha();
-    if (captchaWidgetId === null) {
-      await Promise.race([
-        new Promise(resolve => captchaReadyWaiters.push(resolve)),
-        new Promise(resolve => setTimeout(resolve, 4000))
+  function requestCaptchaToken() {
+    if (captchaToken && Date.now() - captchaTokenAt < CAPTCHA_TOKEN_TTL_MS) return Promise.resolve(captchaToken);
+    if (captchaPromise) return captchaPromise;
+    captchaPromise = (async () => {
+      initCaptcha();
+      if (captchaWidgetId === null) {
+        await Promise.race([
+          new Promise(resolve => captchaReadyWaiters.push(resolve)),
+          new Promise(resolve => setTimeout(resolve, 4000))
+        ]);
+      }
+      if (captchaWidgetId === null || !window.turnstile) return null;
+      if (captchaToken && Date.now() - captchaTokenAt < CAPTCHA_TOKEN_TTL_MS) return captchaToken;
+      setCaptchaToken(null);
+      const tokenPromise = new Promise(resolve => captchaWaiters.push(resolve));
+      try { window.turnstile.execute(captchaWidgetId); } catch { return null; }
+      return Promise.race([
+        tokenPromise,
+        new Promise(resolve => setTimeout(() => resolve(captchaToken), 8000))
       ]);
+    })().finally(() => { captchaPromise = null; });
+    return captchaPromise;
+  }
+
+  function prewarmCaptcha() {
+    if (currentUser) return;
+    void requestCaptchaToken();
+  }
+
+  async function getCaptchaToken() {
+    const token = await requestCaptchaToken();
+    if (token && token === captchaToken) {
+      // Consumo único: limpa antes de enviar para nunca reutilizar.
+      captchaToken = null;
+      captchaTokenAt = 0;
+      clearTimeout(captchaRefreshTimer);
     }
-    if (captchaWidgetId === null || !window.turnstile) return null;
-    setCaptchaToken(null);
-    const tokenPromise = new Promise(resolve => captchaWaiters.push(resolve));
-    try { window.turnstile.execute(captchaWidgetId); } catch { return null; }
-    return Promise.race([
-      tokenPromise,
-      new Promise(resolve => setTimeout(() => resolve(captchaToken), 8000))
-    ]);
+    return token;
   }
 
   function resetCaptcha() {
     setCaptchaToken(null);
     try { if (window.turnstile && captchaWidgetId !== null) window.turnstile.reset(captchaWidgetId); } catch {}
+  }
+
+  function isCaptchaError(error) {
+    return error?.code === 'captcha_failed' || /captcha|timeout-or-duplicate/i.test(String(error?.message || error || ''));
+  }
+
+  async function withCaptchaRetry(call) {
+    let token = await getCaptchaToken();
+    if (!token) return { data: null, error: { code: 'captcha_failed', message: 'captcha token unavailable' } };
+    let result = await call(token);
+    if (result?.error && isCaptchaError(result.error)) {
+      resetCaptcha();
+      token = await getCaptchaToken();
+      if (token) result = await call(token);
+    }
+    return result;
   }
 
   const CAPTCHA_FAIL_MESSAGE = 'Não foi possível concluir a verificação de segurança. Tente novamente.';
@@ -169,8 +235,16 @@
   }
 
   function setStatus(message, kind = 'info') {
+    // Status de sincronização/conta nunca pertence à tela de login.
+    if (!currentUser && message) return;
     cloudStatus = message;
     statusKind = kind;
+    renderPanel();
+  }
+
+  function setLoginStatus(message, kind = 'info') {
+    loginStatus = message;
+    loginStatusKind = kind;
     renderPanel();
   }
 
@@ -185,11 +259,12 @@
     statusIds.forEach(id => {
       const status = document.getElementById(id);
       if (!status) return;
-      const displayStatus = id === 'cloudAccountStatus' && currentUser && statusKind === 'success'
-        ? 'Sincronização automática ativa'
-        : cloudStatus;
+      const isLogin = id === 'cloudLoginStatus';
+      const displayStatus = isLogin
+        ? (currentUser ? '' : loginStatus)
+        : (!currentUser ? '' : (statusKind === 'success' ? 'Sincronização automática ativa' : cloudStatus));
       status.textContent = displayStatus;
-      status.dataset.state = statusKind;
+      status.dataset.state = isLogin ? loginStatusKind : statusKind;
       status.classList.toggle('hidden', !displayStatus);
     });
     if (authForm) authForm.classList.toggle('hidden', Boolean(currentUser));
@@ -326,6 +401,7 @@
   }
 
   async function loadRemoteIntoDevice(remote, localPayload = null) {
+    if (!currentUser) return;
     if (localPayload && hasRecords(localPayload) && !sameData(localPayload, remote.payload)) {
       storeSafetyBackup(localPayload);
     }
@@ -391,7 +467,9 @@
     const canAdoptLegacy = !previousUserId || previousUserId === user.id;
     let localPayload = hadScopedData ? scopedData : (canAdoptLegacy ? clone(db) : null);
 
+    const generation = ++authGeneration;
     currentUser = user;
+    loginStatus = '';
     initializedUserId = user.id;
     void recordUserActivity();
     if (typeof showPage === 'function') showPage('home');
@@ -421,6 +499,7 @@
     activationPromise = (async () => {
       try {
         const remote = await fetchRemoteRow();
+        if (generation !== authGeneration || currentUser?.id !== user.id) return;
         const meta = readJson(metaKey(user.id));
 
         if (!remote) {
@@ -457,6 +536,7 @@
           enterConflict(remote);
         }
       } catch (error) {
+        if (generation !== authGeneration || currentUser?.id !== user.id) return;
         cloudReady = false;
         setStatus('Não foi possível consultar a nuvem. Seus dados continuam salvos neste aparelho. ' + friendlyError(error), 'warning');
       } finally {
@@ -480,6 +560,8 @@
       return syncPromise;
     }
 
+    const syncUserId = currentUser.id;
+    const syncGeneration = authGeneration;
     syncPromise = (async () => {
       const payload = clone(db);
       const expectedRevision = currentRevision;
@@ -501,6 +583,7 @@
           .eq('revision', expectedRevision)
           .select('revision,payload,updated_at')
           .maybeSingle();
+        if (syncGeneration !== authGeneration || currentUser?.id !== syncUserId) return false;
         if (response.error) throw response.error;
         if (!response.data) {
           const latest = await fetchRemoteRow();
@@ -513,6 +596,7 @@
         setStatus('Sincronização automática concluída. ' + summary(payload), 'success');
         return true;
       } catch (error) {
+        if (syncGeneration !== authGeneration || currentUser?.id !== syncUserId) return false;
         setStatus('Não foi possível sincronizar agora. A cópia local foi preservada. ' + friendlyError(error), 'warning');
         return false;
       } finally {
@@ -586,43 +670,41 @@
     if (!signUpMode) {
       signUpMode = true;
       renderPanel();
-      setStatus('', 'info');
+      setLoginStatus('', 'info');
       document.getElementById('cloudEmail')?.focus();
       return;
     }
-    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
+    if (!client) return setLoginStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
     const confirmation = document.getElementById('cloudPasswordConfirm')?.value || '';
-    if (!email || !password || !confirmation) return setStatus('Informe e-mail e preencha os dois campos de senha.', 'info');
-    if (email.length > 254) return setStatus('E-mail muito longo.', 'info');
-    if (password.length < 8 || password.length > 128) return setStatus('Use uma senha de 8 a 128 caracteres.', 'info');
-    if (password !== confirmation) return setStatus('As senhas não coincidem. Confira os dois campos.', 'info');
+    if (!email || !password || !confirmation) return setLoginStatus('Informe e-mail e preencha os dois campos de senha.', 'info');
+    if (email.length > 254) return setLoginStatus('E-mail muito longo.', 'info');
+    if (password.length < 8 || password.length > 128) return setLoginStatus('Use uma senha de 8 a 128 caracteres.', 'info');
+    if (password !== confirmation) return setLoginStatus('As senhas não coincidem. Confira os dois campos.', 'info');
     toggleBusy(true, 'cloudSignUpBtn', 'Cadastrando…');
     try {
-      const token = await getCaptchaToken();
-      if (!token) return setStatus(CAPTCHA_FAIL_MESSAGE, 'info');
-      const { data, error } = await client.auth.signUp({
+      const { data, error } = await withCaptchaRetry(token => client.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: REDIRECT_URL, captchaToken: token || undefined }
-      });
+        options: { emailRedirectTo: REDIRECT_URL, captchaToken: token }
+      }));
       if (error) throw error;
       if (data.session) {
-        await activateUser(data.session.user);
+        void activateUser(data.session.user);
       } else if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
         // Resposta anti-enumeração do Supabase para e-mail já cadastrado:
         // orientar sem confirmar a existência da conta para terceiros.
         signUpMode = false;
         renderPanel();
-        setStatus('Se este e-mail já tiver uma conta, entre com sua senha ou use “Esqueci minha senha”.', 'info');
+        setLoginStatus('Se este e-mail já tiver uma conta, entre com sua senha ou use “Esqueci minha senha”.', 'info');
       } else {
         signUpMode = false;
         renderPanel();
-        setStatus('Conta criada. Confirme seu e-mail pelo link enviado e depois entre com sua senha.', 'success');
+        setLoginStatus('Conta criada. Confirme seu e-mail pelo link enviado e depois entre com sua senha.', 'success');
       }
     } catch (error) {
-      setStatus(friendlyError(error), 'warning');
+      setLoginStatus(isCaptchaError(error) ? CAPTCHA_FAIL_MESSAGE : friendlyError(error), 'warning');
     } finally {
       toggleBusy(false);
       resetCaptcha();
@@ -633,25 +715,23 @@
     if (signUpMode) {
       signUpMode = false;
       renderPanel();
-      setStatus('', 'info');
+      setLoginStatus('', 'info');
       document.getElementById('cloudEmail')?.focus();
       return;
     }
-    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
+    if (!client) return setLoginStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     renderPanel();
     const email = document.getElementById('cloudEmail')?.value.trim();
     const password = document.getElementById('cloudPassword')?.value || '';
-    if (!email || !password) return setStatus('Informe e-mail e senha.', 'info');
-    if (email.length > 254 || password.length > 128) return setStatus('E-mail ou senha acima do limite.', 'info');
+    if (!email || !password) return setLoginStatus('Informe e-mail e senha.', 'info');
+    if (email.length > 254 || password.length > 128) return setLoginStatus('E-mail ou senha acima do limite.', 'info');
     toggleBusy(true, 'cloudSignInBtn', 'Entrando…');
     try {
-      const token = await getCaptchaToken();
-      if (!token) return setStatus(CAPTCHA_FAIL_MESSAGE, 'info');
-      const { data, error } = await client.auth.signInWithPassword({ email, password, options: { captchaToken: token || undefined } });
+      const { data, error } = await withCaptchaRetry(token => client.auth.signInWithPassword({ email, password, options: { captchaToken: token } }));
       if (error) throw error;
-      await activateUser(data.user || data.session.user);
+      void activateUser(data.user || data.session.user);
     } catch (error) {
-      setStatus(friendlyError(error), 'warning');
+      setLoginStatus(isCaptchaError(error) ? CAPTCHA_FAIL_MESSAGE : friendlyError(error), 'warning');
     } finally {
       toggleBusy(false);
       resetCaptcha();
@@ -659,7 +739,7 @@
   }
 
   async function signInWithGoogle() {
-    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
+    if (!client) return setLoginStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     toggleBusy(true, 'cloudGoogleBtn');
     try {
       const native = isNativeApp();
@@ -677,7 +757,7 @@
         else window.location.href = data.url;
       }
     } catch (error) {
-      setStatus(friendlyError(error), 'warning');
+      setLoginStatus(isCaptchaError(error) ? CAPTCHA_FAIL_MESSAGE : friendlyError(error), 'warning');
     } finally {
       toggleBusy(false);
     }
@@ -694,26 +774,24 @@
         if (!code || !client) return;
         const { data, error } = await client.auth.exchangeCodeForSession(code);
         if (error) throw error;
-        if (data?.user || data?.session?.user) await activateUser(data.user || data.session.user);
+        if (data?.user || data?.session?.user) void activateUser(data.user || data.session.user);
       } catch (error) {
-        setStatus(friendlyError(error), 'warning');
+        setLoginStatus(isCaptchaError(error) ? CAPTCHA_FAIL_MESSAGE : friendlyError(error), 'warning');
       }
     });
   }
 
   async function resetPassword() {
     const email = document.getElementById('cloudEmail')?.value.trim();
-    if (!email) return setStatus('Informe o e-mail da sua conta para receber o link.', 'info');
-    if (!client) return setStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
+    if (!email) return setLoginStatus('Informe o e-mail da sua conta para receber o link.', 'info');
+    if (!client) return setLoginStatus('O serviço de acesso não está disponível. Verifique sua conexão e tente novamente.', 'warning');
     toggleBusy(true, 'cloudResetPasswordBtn', 'Enviando…');
     try {
-      const token = await getCaptchaToken();
-      if (!token) return setStatus(CAPTCHA_FAIL_MESSAGE, 'info');
-      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT_URL, captchaToken: token || undefined });
+      const { error } = await withCaptchaRetry(token => client.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT_URL, captchaToken: token }));
       if (error) throw error;
-      setStatus('Enviamos um link para redefinir sua senha. Confira a caixa de entrada.', 'success');
+      setLoginStatus('Enviamos um link para redefinir sua senha. Confira a caixa de entrada.', 'success');
     } catch (error) {
-      setStatus(friendlyError(error), 'warning');
+      setLoginStatus(isCaptchaError(error) ? CAPTCHA_FAIL_MESSAGE : friendlyError(error), 'warning');
     } finally {
       toggleBusy(false);
       resetCaptcha();
@@ -763,7 +841,10 @@
   }
 
   function clearActiveUserView() {
+    authGeneration++;
     currentUser = null;
+    cloudStatus = '';
+    loginStatus = '';
     currentRevision = null;
     cloudReady = false;
     conflictRemote = null;
@@ -777,7 +858,7 @@
     renderRestoredData();
     signUpMode = false;
     if (typeof showPage === 'function') showPage('login');
-    setStatus('', 'info');
+    renderPanel();
   }
 
 
@@ -817,7 +898,7 @@
     if (!client) return;
     const { data, error } = await client.auth.getSession();
     if (error) return setStatus(friendlyError(error), 'warning');
-    if (data.session?.user) await activateUser(data.session.user, true);
+    if (data.session?.user) void activateUser(data.session.user, true);
     else clearActiveUserView();
   }
 
@@ -866,7 +947,7 @@
         if (cachedUser) restoreCachedUserOffline(cachedUser);
         else {
           if (typeof showPage === 'function') showPage('login');
-          setStatus('Não foi possível carregar o serviço de acesso. Confira sua conexão e recarregue o aplicativo.', 'warning');
+          setLoginStatus('Não foi possível carregar o serviço de acesso. Confira sua conexão e recarregue o aplicativo.', 'warning');
         }
         return;
       }
@@ -889,17 +970,17 @@
       if (!sessionResult) throw new Error('Tempo esgotado ao confirmar a sessão.');
       const { data, error } = sessionResult;
       if (error) throw error;
-      if (data.session?.user) await activateUser(data.session.user);
+      if (data.session?.user) void activateUser(data.session.user);
       else {
         if (typeof showPage === 'function') showPage('login');
-        setStatus('', 'info');
+        setLoginStatus('', 'info');
       }
     } catch (error) {
       const cachedUser = cachedSessionUser();
       if (cachedUser) restoreCachedUserOffline(cachedUser);
       else {
         if (typeof showPage === 'function') showPage('login');
-        setStatus('Não foi possível iniciar o acesso. ' + friendlyError(error), 'warning');
+        setLoginStatus('Não foi possível iniciar o acesso. ' + friendlyError(error), 'warning');
       }
     } finally {
       document.body.classList.remove('auth-pending');

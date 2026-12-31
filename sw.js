@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v167-release';
+const CACHE = 'meu-treino-v168-release';
 const ASSETS = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const ASSETS = [
   './assets/js/data-tools.js?v=37',
   './assets/js/core.js?v=44',
   './assets/vendor/supabase-2.120.0.js',
-  './assets/js/cloud-sync.js?v=28',
+  './assets/js/cloud-sync.js?v=29',
   './privacidade.html',
   './termos.html',
   './manifest.webmanifest?v=50',

@@ -1550,7 +1550,78 @@ test('cadastro permite visualizar senhas e exige confirmação idêntica antes d
 });
 
 
-test('CAPTCHA Turnstile invisível dispara ao agir e envia token no login, cadastro e recuperação', async ({ page }) => {
+test('login limpo: sync que termina após sair não vaza contagens para a tela de login', async ({ page }) => {
+  await page.route('**/turnstile/v0/api.js*', route => route.fulfill({ status: 200, contentType: 'application/javascript', body: `window.turnstile={render(){return 'widget-1';},execute(){},reset(){}};` }));
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `
+      window.__authListener=null; window.__resolveRemote=null;
+      window.supabase={createClient(){return{
+        auth:{
+          onAuthStateChange(cb){window.__authListener=cb;},
+          async getSession(){return{data:{session:{user:{id:'usuario-teste-login-limpo',email:'a@exemplo.com'}}},error:null};}
+        },
+        from(){const q={select(){return q;},eq(){return q;},maybeSingle(){return new Promise(resolve=>{window.__resolveRemote=()=>resolve({data:{user_id:'usuario-teste-login-limpo',payload:{routines:[{id:1,name:'A',exercises:[]}],sessions:[],activities:[],weights:{}},revision:1,updated_at:new Date().toISOString()},error:null});});}};return q;}
+      };}};
+    `
+  }));
+  await page.evaluate(() => {
+    localStorage.setItem('meu-treino-auth-v1', JSON.stringify({ user: { id: 'usuario-teste-login-limpo', email: 'a@exemplo.com' } }));
+    localStorage.setItem('meuTreinoCloudLastUserV1', 'usuario-teste-login-limpo');
+  });
+  await page.reload();
+  await expect(page.locator('#page-home')).toBeVisible();
+  await page.waitForFunction(() => typeof window.__resolveRemote === 'function');
+  await page.evaluate(() => window.__authListener('SIGNED_OUT', null));
+  await expect(page.locator('#page-login')).toBeVisible();
+  await page.evaluate(() => window.__resolveRemote());
+  await page.waitForTimeout(150);
+  await expect(page.locator('#cloudLoginStatus')).toBeHidden();
+  await expect(page.locator('#cloudLoginStatus')).not.toContainText('Sincronização automática');
+  await expect(page.locator('#cloudLoginStatus')).not.toContainText('fichas');
+});
+
+test('login rápido: CAPTCHA pré-aquece ao preencher, token é consumido uma vez e erro de CAPTCHA tenta de novo com token fresco', async ({ page }) => {
+  await page.route('**/turnstile/v0/api.js*', route => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `let cb,n=0;window.__captchaExecutions=0;window.turnstile={render(el,opts){cb=opts.callback;return 'widget-1';},execute(){window.__captchaExecutions++;const token='token-'+(++n);setTimeout(()=>cb(token),250);},reset(){}};`
+  }));
+  await page.route(SUPABASE_VENDOR_ROUTE, route => route.fulfill({
+    status: 200, contentType: 'application/javascript',
+    body: `
+      window.__authCalls=[];
+      window.supabase={createClient(){return{
+        auth:{
+          onAuthStateChange(){},
+          async getSession(){return{data:{session:null},error:null};},
+          async signInWithPassword(args){
+            window.__authCalls.push(args.options?.captchaToken);
+            if(window.__authCalls.length===1)return{data:{},error:{code:'captcha_failed',message:'captcha protection: request disallowed (timeout-or-duplicate)'}};
+            return{data:{user:{id:'usuario-login-rapido',email:args.email},session:{user:{id:'usuario-login-rapido',email:args.email}}},error:null};
+          }
+        },
+        from(){return{select(){return{eq(){return{maybeSingle:async()=>({data:null,error:null})};}};},insert(){return{select(){return{single:async()=>({data:{revision:1},error:null})};}};}};}
+      };}};
+    `
+  }));
+  await page.evaluate(() => { localStorage.removeItem('meu-treino-auth-v1'); localStorage.removeItem('meuTreinoCloudLastUserV1'); });
+  await page.reload();
+  await expect(page.locator('#page-login')).toBeVisible();
+  expect(await page.evaluate(() => window.__captchaExecutions)).toBe(0);
+  await page.locator('#cloudEmail').fill('rapido@exemplo.com');
+  await page.locator('#cloudPassword').fill('SenhaSegura123');
+  await expect.poll(() => page.evaluate(() => window.__captchaExecutions)).toBe(1);
+  await page.waitForTimeout(350);
+  const started = Date.now();
+  await page.locator('#cloudSignInBtn').click();
+  await expect(page.locator('#page-home')).toBeVisible();
+  const elapsed = Date.now() - started;
+  expect(elapsed).toBeLessThan(800);
+  expect(await page.evaluate(() => window.__authCalls)).toEqual(['token-1', 'token-2']);
+  expect(await page.evaluate(() => window.__captchaExecutions)).toBe(2);
+});
+
+test('CAPTCHA Turnstile invisível pré-aquece ao preencher e envia token e envia token no login, cadastro e recuperação', async ({ page }) => {
   await page.route('**/turnstile/v0/api.js*', route => route.fulfill({
     status: 200, contentType: 'application/javascript',
     body: `let cb;window.__captchaOpts=null;window.__captchaExecutions=0;window.turnstile={render(el,opts){cb=opts.callback;window.__captchaOpts=opts;return 'widget-1';},execute(){window.__captchaExecutions++;setTimeout(()=>cb('token-teste'),10);},reset(){}};`
@@ -1606,8 +1677,8 @@ test('login mostra estado ocupado imediato, erro em largura total e cadastro exi
       window.supabase={createClient(){return{auth:{
         onAuthStateChange(){},
         async getSession(){return{data:{session:null},error:null};},
-        async signInWithPassword(){return{data:{},error:{message:'Invalid login credentials'}};},
-        async signUp(){return{data:{session:null,user:{identities:[]}},error:null};}
+        async signInWithPassword(){await new Promise(r=>setTimeout(r,300));return{data:{},error:{message:'Invalid login credentials'}};},
+        async signUp(){await new Promise(r=>setTimeout(r,300));return{data:{session:null,user:{identities:[]}},error:null};}
       }};}};
     `
   }));
