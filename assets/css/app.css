@@ -1810,3 +1810,36 @@ main>section>*{margin-top:0!important;margin-bottom:0!important}
 #actionSheetTitle,.cloudUserEmail,.activeWorkoutName,.appDialogMessage{
   min-width:0;overflow-wrap:anywhere;
 }
+
+/* Padronização 1.13.39: bloco sempre no parâmetro único de 12px.
+   Diálogo empilha filhos com o mesmo gap das telas, sem margem própria
+   somando; lista de cards idem. */
+dialog.workoutPickerDialog[open]{display:flex;flex-direction:column;gap:var(--space-block)}
+dialog.workoutPickerDialog>*{margin-top:0;margin-bottom:0}
+.workoutPickerList{gap:var(--space-block)}
+.routinesInside{gap:var(--space-block)}
+#routineExercises{gap:var(--space-block)}
+.replaceWorkoutActions{gap:var(--space-block);margin-top:0}
+.segmented{margin-top:var(--space-block)}
+.historyScroll{margin-top:var(--space-block)}
+.panel>b:first-child+*{margin-top:var(--space-block)}
+.catalogListPanel{gap:var(--space-block)}
+.sheetCancel{margin-top:var(--space-block)}
+.loginPanel .cloudPasswordField{margin-top:var(--space-block)}
+.loginPanel #cloudPasswordConfirmField .cloudPasswordField{margin-top:var(--space-block)}
+.calendarFilters{gap:var(--space-block)}
+/* Opção de lista suspensa na altura natural: o checkbox não herda a
+   altura mínima de campo de texto nem a margem de rótulo. */
+.calendarOption{margin:0;min-height:44px}
+.calendarOption input{min-height:0;flex:0 0 auto}
+/* Texto do card de ficha centrado verticalmente no card. */
+.routinesInside .routineCard>.row{align-items:center;min-height:0}
+/* Editar treino antigo: exercícios e séries no parâmetro único. */
+#editSessionExercises{display:flex;flex-direction:column;gap:var(--space-block)}
+#editSessionExercises>.panel{margin:0}
+.editedExercisePanel{display:flex;flex-direction:column;gap:var(--space-block)}
+.editedExercisePanel>*{margin-top:0;margin-bottom:0}
+.editedExercisePanel .editedSetRow{padding-top:0;padding-bottom:0}
+
+dialog.workoutPickerDialog>*:empty{display:none}
+.catalogListPanel>*{margin-top:0;margin-bottom:0}

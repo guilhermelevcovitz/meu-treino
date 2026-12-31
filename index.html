@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com https://vqeyhoectwpkycmnkxix.supabase.co wss://vqeyhoectwpkycmnkxix.supabase.co https://thigngjkmpyulfaujguk.supabase.co wss://thigngjkmpyulfaujguk.supabase.co; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#101318"><meta name="description" content="Registre seus treinos, séries e evolução do peso."><link rel="manifest" href="./manifest.webmanifest?v=50"><link rel="icon" href="./assets/img/meu-treino-logo.svg?v=50" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Meu Treino"><title>Meu Treino</title>
-<link rel="stylesheet" href="./assets/css/app.css?v=159"></head>
+<link rel="stylesheet" href="./assets/css/app.css?v=160"></head>
 <body class="auth-pending">
 <div id="bootScreen" class="bootScreen" role="status" aria-label="Carregando"><img class="bootLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="" width="88" height="88"></div>
 <header><div class="brand"><img class="brandLogo" src="./assets/img/meu-treino-logo.svg?v=50" alt="Logo Meu Treino" width="44" height="44"><h1>Meu Treino</h1></div><div class="headerActions"><button class="ghost themeToggle" id="themeBtn" type="button" aria-label="Ativar modo escuro" title="Ativar modo escuro">
@@ -139,7 +139,7 @@
   <a href="./termos.html" target="_blank" rel="noopener">Termos de Uso</a>
   <a href="https://github.com/guilhermelevcovitz/meu-treino/issues" target="_blank" rel="noopener">Suporte</a>
 </div>
-<div class="muted small appVersion" id="appVersion">Versão 1.13.38</div>
+<div class="muted small appVersion" id="appVersion">Versão 1.13.39</div>
 </section>
 <section id="page-activity-catalog" class="hidden">
 <div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para atividades" data-onclick="showPage('activities')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Catálogo de atividades</h2></div>
@@ -187,7 +187,7 @@
 <div id="workoutExercises"></div><div class="workoutFinishEnd"><span id="workoutProgress" class="workoutProgress" aria-live="polite"></span><button class="full" data-onclick="confirmFinishWorkout()">Finalizar treino</button><button type="button" class="dangerOutline full workoutCancelEnd" data-onclick="openCancelWorkoutDialog()">Cancelar treino</button></div>
 </section>
 <section id="page-edit-session" class="hidden">
-<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para a ficha" data-onclick="cancelEditSession()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Editar treino antigo</h2><button type="button" class="headerAction" data-onclick="saveEditedSession()">Salvar</button></div><div class="panel"><label for="editSessionDate">Data e horário do treino</label><input id="editSessionDate" type="datetime-local"></div><div id="editSessionExercises"></div><button class="secondary full top" data-onclick="addEditedExercise()">+ Adicionar exercício</button><button class="full top" data-onclick="saveEditedSession()">Salvar alterações</button>
+<div class="pageTitleRow"><button type="button" class="backBtn" aria-label="Voltar para a ficha" data-onclick="cancelEditSession()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="pageTitle">Editar treino antigo</h2></div><button class="full" data-onclick="saveEditedSession()">Salvar alterações</button><div class="panel"><label for="editSessionDate">Data e horário do treino</label><input id="editSessionDate" type="datetime-local"></div><div id="editSessionExercises"></div><button class="secondary full top" data-onclick="addEditedExercise()">+ Adicionar exercício</button><button class="full top" data-onclick="saveEditedSession()">Salvar alterações</button>
 </section>
 <section id="page-weight" class="hidden">
 <h2 class="pageTitle">Peso</h2>
@@ -201,7 +201,6 @@
     <div>
       <h2 id="workoutPickerTitle">Escolha sua ficha</h2>
     </div>
-    <button type="button" class="pickerClose" data-onclick="closeWorkoutPicker()" aria-label="Fechar seleção">×</button>
   </div>
   <div id="workoutPickerList" class="workoutPickerList"></div>
   <button type="button" class="secondary full pickerCancel" data-onclick="closeWorkoutPicker()">Voltar</button>
@@ -209,7 +208,6 @@
 <dialog id="quickWeightDialog" class="workoutPickerDialog quickFormDialog" aria-labelledby="quickWeightTitle">
   <div class="workoutPickerHeader">
     <div><h2 id="quickWeightTitle">Registrar peso</h2></div>
-    <button type="button" class="pickerClose" data-onclick="closeQuickWeight()" aria-label="Fechar registro de peso">×</button>
   </div>
   <div class="grid2">
     <div><label for="quickWeightDate">Data</label><input id="quickWeightDate" type="date"></div>
@@ -223,7 +221,6 @@
 <dialog id="quickActivityDialog" class="workoutPickerDialog quickFormDialog" aria-labelledby="quickActivityTitle">
   <div class="workoutPickerHeader">
     <div><h2 id="quickActivityTitle">Registrar atividade</h2></div>
-    <button type="button" class="pickerClose" data-onclick="closeQuickActivity()" aria-label="Fechar registro de atividade">×</button>
   </div>
   <div class="activityForm">
     <div><label for="quickActivityType">Atividade</label><select id="quickActivityType"><option value="">Selecione uma atividade do catálogo</option></select></div>
@@ -267,7 +264,6 @@
     <button type="button" class="pickerClose" data-onclick="document.getElementById('daySummaryDialog').close()" aria-label="Fechar resumo">×</button>
   </div>
   <div id="daySummaryContent" class="daySummaryContent"></div>
-  <button type="button" class="secondary full pickerCancel" data-onclick="document.getElementById('daySummaryDialog').close()">Fechar</button>
 </dialog>
 <nav id="appNavigation" class="tabs hidden" aria-label="Navegação principal">
   <button id="tab-home" class="active" data-onclick="showPage('home')" aria-label="Menu">
@@ -316,7 +312,7 @@
 <script src="./assets/js/charts.js?v=123" defer></script>
 <script src="./assets/js/activities.js?v=43" defer></script>
 <script src="./assets/js/data-tools.js?v=37" defer></script>
-<script src="./assets/js/app.js?v=133" defer></script>
+<script src="./assets/js/app.js?v=134" defer></script>
 <script src="./assets/js/cloud-sync.js?v=28" defer></script><div id="exercisePicker" class="sheetOverlay hidden" data-onclick="if(event.target===this)closeExercisePicker()">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Selecionar exercício">
     <div class="sheetHandle"></div>
