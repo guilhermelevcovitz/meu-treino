@@ -418,6 +418,7 @@ label {
 .dateMeta:empty{display:none}
 .dateMeta {
   font-size:12px;
+  line-height:1.25;
   color:var(--muted);
   margin-top:4px;
 }
@@ -1541,7 +1542,7 @@ button.workoutExerciseHistoryButton{width:44px;height:44px;min-height:44px;paddi
 .routineExerciseItem .danger{min-width:48px;min-height:48px}
 
 .emptyState{text-align:left}
-.segmented{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:8px}
+.segmented{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:8px}
 .segmented button{background:transparent;color:var(--muted);min-height:44px;padding:8px 6px;font-size:13px;border-radius:8px}
 .segmented button[aria-checked="true"]{background:var(--accent);color:#fff}
 .referenceModeTitle{font-weight:650}
@@ -1866,8 +1867,10 @@ dialog.workoutPickerDialog>*:empty{display:none}
 .workoutExerciseHeading{gap:8px;font-size:17px}
 .workoutExerciseHeading b{flex:1}
 .workoutPositionBadge{flex:0 0 auto;background:var(--badge-bg);color:#fff;border-radius:99px;padding:4px 8px;font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
-.workoutExercisePickerWrap{flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:inherit}
-.workoutExercisePicker{flex:1;min-width:0;width:auto;min-height:44px;height:44px;padding:0;border:0;background:transparent;color:var(--text);font:inherit;font-weight:750;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;cursor:pointer}
+.workoutExercisePickerWrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:inherit;cursor:pointer}
+.workoutExercisePickerWrap:focus-within{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.workoutExercisePickerLabel{flex:1;min-width:0;font-weight:750;line-height:1.2;overflow-wrap:anywhere}
+.workoutExercisePicker{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;appearance:none;-webkit-appearance:none;cursor:pointer}
 .workoutExercisePickerChevron{flex:0 0 auto;color:var(--muted);font-size:15px}
 .workoutExerciseCard .note{margin-top:2px}
 .workoutExerciseCard .workoutRecord{margin-top:8px}
@@ -1888,8 +1891,6 @@ dialog.workoutPickerDialog>*:empty{display:none}
 #page-workout.workoutCardMode #workoutExercises{display:flex;flex:1;min-height:0}
 #page-workout.workoutCardMode .workoutExerciseCard{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:12px var(--pad-card)}
 #page-workout.workoutCardMode .setrow input{min-height:40px;padding:6px 5px}
-#page-workout.workoutCardMode .dateMeta{font-size:12.5px;line-height:1.25}
-#page-workout.workoutCardMode .workoutExercisePicker{min-height:36px;height:36px}
 #page-workout.workoutCardMode .previousSessionDate{margin-top:auto;padding-top:6px}
 .exerciseHistoryDialog .historyFilters{margin-top:0}
 .weightRecordsPanel .historyFilters{margin-top:var(--space-block)}
