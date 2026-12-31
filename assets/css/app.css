@@ -20,6 +20,10 @@
      bloco logo abaixo não espiar nem exigir regra específica. */
   --space-bottom:var(--space-block);
   --title-height:20px;
+  /* Campo de série no Card: alvo, piso e respiro derivam destes tokens. */
+  --workout-set-field-height:60px;
+  --workout-set-field-min-height:44px;
+  --workout-set-field-breathing:2px;
   /* Alturas reais do chrome, medidas em runtime (app.js) e usadas pelas
      telas que fecham a página; os valores aqui são só o ponto de partida. */
   --header-height:65px;
@@ -1891,16 +1895,19 @@ button.workoutExerciseHistoryButton{width:36px;height:36px;min-height:36px}
 .workoutFinishEnd button{min-width:0;min-height:var(--target);padding:11px 8px;white-space:nowrap}
 .workoutFinishEnd .workoutCancelEnd{background:var(--panel)}
 #page-workout.workoutCardMode{height:calc(100dvh - var(--header-height) - var(--tabs-height) - var(--space-bottom) - var(--space-bottom))}
-#page-workout.workoutCardMode #workoutExercises{display:flex;flex:1;min-height:0;overflow:hidden}
+#page-workout.workoutCardMode #workoutExercises{position:relative;display:flex;flex:1;min-height:0;overflow:hidden}
 #page-workout.workoutCardMode .workoutExerciseCard,#page-workout.workoutCardMode .workoutExerciseCard *{touch-action:pan-y}
 #page-workout.workoutCardMode .workoutExerciseCard{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:8px var(--pad-card) 6px}
 /* Séries preenchem a área do card: até 4 linhas dividem a altura real;
    a partir de 5 a linha fixa na altura de 4 e só as linhas rolam.
-   Piso da linha: campo de 44px mais respiro de 2px em cima e em
-   baixo; abaixo disso, em tela curta, rola. */
+   O campo fica na opção B: alvo do token, centrado na linha; em linha
+   curta encolhe com ela até o piso, sem forçar rolagem. A divisória é
+   sombra interna para não roubar 1px da altura útil do campo. */
 #page-workout.workoutCardMode .workoutSetsScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
-#page-workout.workoutCardMode .workoutSetsScroll .setrow{flex:1 0 calc(100%/var(--workout-set-rows,3));min-height:48px}
-#page-workout.workoutCardMode .setrow input{height:min(100%,calc(var(--target) + 8px));min-height:44px;padding:6px 5px}
+#page-workout.workoutCardMode .workoutSetsScroll .setrow{flex:1 0 calc(100%/var(--workout-set-rows,3));min-height:calc(var(--workout-set-field-min-height) + var(--workout-set-field-breathing) * 2);padding:var(--workout-set-field-breathing) 0;border-bottom:0;box-shadow:inset 0 -1px var(--line)}
+#page-workout.workoutCardMode .workoutSetsScroll .setrow:last-child{box-shadow:none}
+#page-workout.workoutCardMode .setrow input{height:clamp(var(--workout-set-field-min-height),100%,var(--workout-set-field-height));min-height:var(--workout-set-field-min-height);padding:6px 5px}
+#page-workout.workoutCardMode .workoutCardPreview{position:absolute;inset:0;z-index:1;pointer-events:none}
 #page-workout.workoutCardMode .previousSessionDate{margin-top:auto;padding-top:6px}
 .exerciseHistoryDialog .historyFilters{margin-top:0}
 .weightRecordsPanel .historyFilters{margin-top:var(--space-block)}
@@ -1910,8 +1917,7 @@ button.workoutExerciseHistoryButton{width:36px;height:36px;min-height:36px}
 #page-workout.workoutCardMode .note{margin-top:0}
 #page-workout.workoutCardMode .workoutRecord{margin-top:6px;padding:8px 10px}
 #page-workout.workoutCardMode .sethead{padding:4px 0 0}
-#page-workout.workoutCardMode .setrow{padding:2px 0}
 #page-workout.workoutCardMode .previousSessionDate{padding-top:2px}
 
 .workoutTopMeta{white-space:nowrap}
-#page-workout.workoutCardMode .workoutExerciseCard.workoutCardDragging{will-change:transform;transition:none;user-select:none;-webkit-user-select:none;cursor:grabbing}
+#page-workout.workoutCardMode .workoutExerciseCard.workoutCardDragging{position:relative;z-index:2;will-change:transform;transition:none;user-select:none;-webkit-user-select:none;cursor:grabbing}
