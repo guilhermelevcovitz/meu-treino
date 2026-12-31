@@ -7,6 +7,7 @@
   --muted:#687482;
   --line:#e3e8ed;
   --accent:#2867e8;
+  --badge-bg:#2867e8;
   --soft:#eaf0ff;
   --danger:#c0392b;
   --good:#16845b;
@@ -1850,26 +1851,43 @@ dialog.workoutPickerDialog>*{margin-top:0;margin-bottom:0}
 dialog.workoutPickerDialog>*:empty{display:none}
 .catalogListPanel>*{margin-top:0;margin-bottom:0}
 
-/* Treino Lista/Card: mesmo card de exercício, um por vez no modo Card. */
-.workoutViewSwitch{margin-top:0;background:var(--panel)}
-.workoutViewSwitch button{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
-.workoutViewSwitch svg{width:20px;height:20px}
-.referenceModeToggle{display:flex;align-items:center;gap:8px;width:100%;color:var(--muted);text-align:left}
-.referenceModeToggle b{color:var(--text)}
-.referenceModeToggle>span:last-child{margin-left:auto}
+/* Treino Lista/Card: padrão compacto aprovado. Controles numa linha,
+   selo de posição nos dois modos e ações em metades iguais. */
+.workoutControls{display:flex;gap:var(--space-block);align-items:stretch}
+.workoutControls .workoutViewSwitch{flex:1.05 1 0;min-width:0;margin-top:0;background:var(--panel)}
+.workoutViewSwitch button{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;min-width:0}
+.workoutViewSwitch svg{width:20px;height:20px;flex:0 0 auto}
+.workoutControls .referenceModeToggle{flex:1 1 0;min-width:0;width:auto;display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);color:var(--muted);text-align:left;font-size:13px;line-height:1.25}
+.referenceModeToggleText{display:grid;min-width:0}
+.referenceModeToggleText>span,.referenceModeToggle b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.referenceModeToggle b{color:var(--text);font-size:13.5px}
+.referenceModeToggle>span:last-child{margin-left:auto;flex:0 0 auto}
 .referenceModePanel{margin:0}
-.workoutExercisePicker{width:100%;background:var(--panel);font-weight:650}
+.workoutExerciseHeading{gap:8px;font-size:17px}
+.workoutExerciseHeading b{flex:1}
+.workoutPositionBadge{flex:0 0 auto;background:var(--badge-bg);color:#fff;border-radius:99px;padding:4px 8px;font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
+.workoutExercisePickerWrap{flex:1;min-width:0;display:flex;align-items:center;gap:6px;margin:0;color:var(--text);font-size:inherit}
+.workoutExercisePicker{flex:1;min-width:0;width:auto;min-height:44px;height:44px;padding:0;border:0;background:transparent;color:var(--text);font:inherit;font-weight:750;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;cursor:pointer}
+.workoutExercisePickerChevron{flex:0 0 auto;color:var(--muted);font-size:15px}
+.workoutExerciseCard .note{margin-top:2px}
+.workoutExerciseCard .workoutRecord{margin-top:8px}
+.workoutExerciseCard .sethead{padding:6px 0 2px}
+.workoutExerciseCard .setrow{padding:3px 0}
+.workoutExerciseCard .setrow input{min-height:44px;padding:8px 5px}
 .workoutCardNav{display:flex;gap:var(--space-block)}
 .workoutCardNav button{min-height:var(--target);display:flex;align-items:center;justify-content:center}
 .workoutCardNav .workoutCardEdge{flex:0 0 52px;padding:0;color:var(--muted)}
 .workoutCardNav .workoutCardEdge svg{width:24px;height:24px}
-.workoutCardNav #workoutCardPrev,.workoutCardNav #workoutCardNext{flex:1}
+.workoutCardNav #workoutCardPrev,.workoutCardNav #workoutCardNext{flex:1;min-width:0}
 .workoutCardNav .workoutCardNext{background:var(--soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}
 .workoutCardNav button:disabled{opacity:.38;cursor:default}
+.workoutFinishEnd{position:sticky;bottom:calc(var(--tabs-height) + var(--space-bottom));z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:var(--space-block);margin:0}
+.workoutFinishEnd button{min-width:0;min-height:var(--target);padding:11px 8px;white-space:nowrap}
+.workoutFinishEnd .workoutCancelEnd{background:var(--panel)}
 #page-workout.workoutCardMode{height:calc(100dvh - var(--header-height) - var(--tabs-height) - var(--space-bottom) - var(--space-bottom))}
 #page-workout.workoutCardMode .workoutListOnly{display:none}
-#page-workout.workoutCardMode #workoutExercises{flex:1;min-height:0}
-#page-workout.workoutCardMode .workoutExerciseCard{height:100%;overflow-y:auto;overscroll-behavior:contain}
-#page-workout.workoutCardMode .workoutFinishEnd .workoutProgress{display:none}
+#page-workout.workoutCardMode #workoutExercises{display:flex;flex:1;min-height:0}
+#page-workout.workoutCardMode .workoutExerciseCard{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px var(--pad-card)}
+#page-workout.workoutCardMode .previousSessionDate{margin-top:auto;padding-top:6px}
 .exerciseHistoryDialog .historyFilters{margin-top:0}
 .weightRecordsPanel .historyFilters{margin-top:var(--space-block)}

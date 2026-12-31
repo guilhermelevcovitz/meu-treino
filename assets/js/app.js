@@ -783,12 +783,6 @@ function renderWorkout(){
   if(summary)summary.textContent=refMode==='routine'?'Último da ficha':'Último do exercício';
   document.getElementById('referenceModePanel')?.classList.toggle('hidden',!referenceModeOpen);
   document.getElementById('referenceModeToggle')?.setAttribute('aria-expanded',String(referenceModeOpen));
-  const picker=document.getElementById('workoutExercisePicker');
-  if(picker){
-    picker.classList.toggle('hidden',workoutView!=='card');
-    picker.innerHTML=workout.exercises.map((exercise,index)=>'<option value="'+index+'">'+(index+1)+' de '+workout.exercises.length+' · '+esc(exercise.name)+'</option>').join('');
-    picker.value=String(workoutCardIndex);
-  }
   const nav=document.getElementById('workoutCardNav');
   nav?.classList.toggle('hidden',workoutView!=='card');
   const first=document.getElementById('workoutCardFirst'),prev=document.getElementById('workoutCardPrev'),next=document.getElementById('workoutCardNext'),last=document.getElementById('workoutCardLast');
@@ -807,8 +801,11 @@ function renderWorkout(){
     const recordValue=history.best?history.best.toLocaleString('pt-BR')+' kg':'—';
     const recordDate=history.bestSession?new Date(history.bestSession.startedAt).toLocaleDateString('pt-BR'):'sem registro';
     const allDone=e.sets.length&&e.sets.every(set=>String(set.weight??'').trim()!==''&&String(set.reps??'').trim()!=='');
+    const heading=workoutView==='card'
+      ? `<span class="workoutPositionBadge" aria-label="Exercício ${i+1} de ${workout.exercises.length}">${i+1}/${workout.exercises.length}</span><label class="workoutExercisePickerWrap"><select id="workoutExercisePicker" class="workoutExercisePicker" aria-label="Escolher exercício" data-onchange="setWorkoutCardIndex(this)">${workout.exercises.map((exercise,index)=>`<option value="${index}"${index===i?' selected':''}>${esc(exercise.name)}</option>`).join('')}</select><span class="exerciseDoneCheck${allDone?'':' hidden'}" aria-label="Exercício concluído">✓</span><span class="workoutExercisePickerChevron" aria-hidden="true">▾</span></label>`
+      : `<span class="workoutPositionBadge" aria-label="Exercício ${i+1} de ${workout.exercises.length}">${i+1}/${workout.exercises.length}</span><b>${esc(e.name)}<span class="exerciseDoneCheck${allDone?'':' hidden'}" aria-label="Exercício concluído">✓</span></b>`;
     return `<div class="panel workoutExerciseCard">
-      <div class="workoutExerciseHeading"><b>${esc(e.name)}<span class="exerciseDoneCheck${allDone?'':' hidden'}" aria-label="Exercício concluído">✓</span></b><button type="button" class="workoutExerciseHistoryButton" data-onclick="openExerciseHistory(${i})" aria-label="Ver histórico de ${esc(e.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div>
+      <div class="workoutExerciseHeading">${heading}<button type="button" class="workoutExerciseHistoryButton" data-onclick="openExerciseHistory(${i})" aria-label="Ver histórico de ${esc(e.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button></div>
       ${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}
       <div class="workoutRecord">
         <span class="workoutRecordLabel">Maior carga registrada</span>
