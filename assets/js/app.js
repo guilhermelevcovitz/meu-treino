@@ -23,12 +23,14 @@ async function confirmOldDate(date){return date>=LIMITS.confirmBeforeDate||await
 function workoutDraftStorageKey(){return window.MeutreinoCloud?.draftKey?.()||(CACHED_ACCOUNT_ID?DRAFT_KEY+':'+CACHED_ACCOUNT_ID:DRAFT_KEY)}
 /* Navegação e fichas de treino */
 let currentPage='login';
+let settingsReturnPage='home';
 function showPage(p,fromPopState=false){
   document.body.classList.remove('auth-pending');
   document.getElementById('exercisePicker')?.classList.add('hidden');
   const target=document.getElementById('page-'+p);
   if(!target)return;
   const changed=p!==currentPage;
+  if(p==='settings'&&currentPage!=='settings'&&currentPage!=='login')settingsReturnPage=currentPage;
   if(changed&&!fromPopState)history.pushState({meuTreinoPage:p},'',location.href);
   currentPage=p;
   const settingsButton=document.getElementById('settingsBtn');
@@ -69,6 +71,7 @@ function showPage(p,fromPopState=false){
 
   if(changed)window.scrollTo({top:0,behavior:'instant'});
 }
+function settingsBack(){const target=settingsReturnPage||'home';showPage(target,true);history.replaceState({meuTreinoPage:target},'',location.href)}
 /* Parâmetros de chrome medidos da tela real de cada aparelho: cabeçalho e
    navegação viram --header-height/--tabs-height, e as telas que fecham a
    página (Peso, catálogos, Academia) derivam a altura só desses parâmetros
@@ -240,7 +243,7 @@ function openDaySummary(date){
     parts.push(`<article class="daySummaryEntry"><div class="daySummaryEntryHead"><b>Academia · ${esc(session.routineName||'Treino')}</b><span class="pill">${plural(completed.length,'exercício','exercícios')}</span></div><div class="muted small">${new Date(session.startedAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>${completed.length?'<ul>'+completed.map(ex=>'<li>'+esc(ex.name)+' · '+plural(ex.sets.length,'série','séries')+'</li>').join('')+'</ul>':'<div class="muted small top">Sem exercícios registrados.</div>'}</article>`);
   });
   activities.forEach(activity=>{
-    const details=[activity.duration?activity.duration+' min':null,activity.distance!==null&&activity.distance!==undefined?activity.distance+' km':null,activity.calories!==null&&activity.calories!==undefined?activity.calories+' kcal':null].filter(Boolean).join(' · ');
+    const details=[activity.duration?activity.duration+' min':null,activity.distance>0?activity.distance+' km':null,activity.calories>0?activity.calories+' kcal':null].filter(Boolean).join(' · ');
     parts.push(`<article class="daySummaryEntry"><div class="daySummaryEntryHead"><b>${esc(activity.type)}</b><span class="pill">Cardio / esporte</span></div>${details?'<div class="muted small">'+esc(details)+'</div>':''}${activity.notes?'<div class="note">'+esc(activity.notes)+'</div>':''}</article>`);
   });
   content.innerHTML=parts.length?parts.join(''):'<div class="empty">Nenhuma atividade registrada neste dia.</div>';
@@ -437,7 +440,7 @@ function renderAnalysisExerciseOptions(){
 async function deleteSession(id){if(!await appConfirm('Excluir treino do histórico?',{message:'Esta ação não pode ser desfeita.',confirmText:'Excluir',tone:'danger'}))return;recordHistorySnapshot('Antes de excluir um treino do histórico');db.sessions=db.sessions.filter(s=>s.id!==id);saveDB();renderRoutine();renderRoutines();toast('Treino excluído')}
 let selectedCatalogExerciseId=null;
 let exercisePickerContext={mode:'routine'};
-function openExercisePicker(context={mode:'routine'}){exercisePickerContext=context;const picker=document.getElementById('exercisePicker');const sheet=picker?.querySelector('.sheet');if(sheet)sheet.style.transform='';if(picker.classList.contains('hidden'))history.pushState({meuTreinoPage:currentPage,meuTreinoSheet:true},'',location.href);picker.classList.remove('hidden');let q=document.getElementById('exercisePickerSearch');q.value='';renderExercisePickerList();setTimeout(()=>q.focus(),60)}
+function openExercisePicker(context={mode:'routine'}){exercisePickerContext=context;const picker=document.getElementById('exercisePicker');const sheet=picker?.querySelector('.sheet');if(sheet)sheet.style.transform='';if(picker.classList.contains('hidden'))history.pushState({meuTreinoPage:currentPage,meuTreinoSheet:true},'',location.href);picker.classList.remove('hidden');let q=document.getElementById('exercisePickerSearch');q.value='';renderExercisePickerList()}
 function closeExercisePicker(){const picker=document.getElementById('exercisePicker');if(picker.classList.contains('hidden'))return;if(history.state?.meuTreinoSheet){history.back();return}picker.classList.add('hidden')}
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeExercisePicker()});
 function renderExercisePickerList(){let list=document.getElementById('exercisePickerList');if(!list)return;let q=exerciseKey(document.getElementById('exercisePickerSearch')?.value||'');let used=new Set();let currentId=null;if(exercisePickerContext.mode==='routine'&&currentRoutine)used=new Set(currentRoutine.exercises.map(e=>e.id));else if(exercisePickerContext.mode==='edit-add'&&editingSession)used=new Set(editingSession.exercises.map(e=>e.exerciseId));else if(exercisePickerContext.mode==='edit-replace'&&editingSession){used=new Set(editingSession.exercises.map((e,index)=>index===exercisePickerContext.index?null:e.exerciseId));currentId=editingSession.exercises[exercisePickerContext.index]?.exerciseId}let items=db.exercises.filter(e=>!used.has(e.id)&&exerciseKey(e.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));list.innerHTML=items.length?items.map(e=>`<button type="button" class="sheetItem" data-onclick="selectCatalogExercise(${e.id})"><span>${esc(e.name)}</span>${e.id===currentId||(exercisePickerContext.mode==='routine'&&e.id===selectedCatalogExerciseId)?'<span aria-hidden="true">✓</span>':''}</button>`).join(''):'<p class="muted">Nenhum exercício encontrado no catálogo.</p>'}
@@ -586,9 +589,8 @@ function quickRegisterWeight(){
   const date=document.getElementById('quickWeightDate');
   date.max=localDate();
   date.value=localDate();
-  document.getElementById('quickWeightValue').value=db.weights[date.value]===undefined?'':formatDecimalInput(db.weights[date.value]);
+  document.getElementById('quickWeightValue').value='';
   dialog.showModal();
-  document.getElementById('quickWeightValue')?.focus();
 }
 function closeQuickWeight(){
   const dialog=document.getElementById('quickWeightDialog');
@@ -882,25 +884,21 @@ function setToday(){
   loadWeightDate();
 }
 function loadWeightDate(){
-  const date=document.getElementById('weightDate').value;
-  document.getElementById('weightValue').value=db.weights[date]===undefined?'':formatDecimalInput(db.weights[date]);
+  document.getElementById('weightValue').value='';
 }
 async function saveWeightData(date,value){
   if(!isValidDateString(date)){toast(date>localDate()?'Não é possível registrar peso em uma data futura':'Escolha uma data válida, sem futuro');return false}
   if(!await confirmOldDate(date))return false;
-  if(value===''){
-    if(db.weights[date]!==undefined&&await appConfirm('Apagar registro de peso?',{message:'O registro desta data será removido.',confirmText:'Apagar',tone:'danger'})){recordHistorySnapshot('Antes de excluir o peso de '+dateLabel(date));delete db.weights[date];}
-    else return false;
-  }else{
-    const parsed=validNumber(value,{min:1,max:LIMITS.bodyWeightKg,decimals:1});
-    if(parsed===null){toast('Informe um peso de 1 a 1.000 kg, com uma casa decimal');return false}
-    db.weights[date]=parsed;
-  }
+  if(value===''){toast('Informe um peso de 1 a 1.000 kg, com uma casa decimal');return false}
+  const parsed=validNumber(value,{min:1,max:LIMITS.bodyWeightKg,decimals:1});
+  if(parsed===null){toast('Informe um peso de 1 a 1.000 kg, com uma casa decimal');return false}
+  if(db.weights[date]!==undefined&&!await appConfirm('Sobrescrever peso já registrado?',{message:'Já existe '+formatOneDecimal(db.weights[date])+' kg em '+dateLabel(date)+'. Sobrescrever por '+formatOneDecimal(parsed)+' kg?',confirmText:'Sobrescrever'}))return false;
+  db.weights[date]=parsed;
   saveDB();
   renderWeight();
   drawChart('dashboardWeightChart');
   renderTrainingDays();
-  toast(value===''?'Registro de peso apagado':'Peso salvo');
+  toast('Peso salvo');
   return true;
 }
 async function saveWeight(){
@@ -931,7 +929,6 @@ function editWeight(date){
   document.getElementById('weightDate').value=date;
   loadWeightDate();
   window.scrollTo({top:0,behavior:'smooth'});
-  document.getElementById('weightValue')?.focus({preventScroll:true});
 }
 window.addEventListener('pagehide',persistWorkoutDraft);
 document.getElementById('weightDate').addEventListener('change',loadWeightDate);

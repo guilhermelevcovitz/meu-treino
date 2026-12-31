@@ -139,9 +139,9 @@ function editActivity(id){
   renderActivityTypeOptions(activity.type);
   document.getElementById('activityDate').value=activity.date;
   document.getElementById('activityDuration').value=activity.duration;
-  document.getElementById('activityDistance').value=activity.distance??'';
-  document.getElementById('activityCalories').value=activity.calories??'';
-  document.getElementById('activityNotes').value=activity.notes||'';const opt=document.getElementById('activityOptional');if(opt)opt.open=Boolean(activity.distance??activity.calories??activity.notes);
+  document.getElementById('activityDistance').value=activity.distance>0?activity.distance:'';
+  document.getElementById('activityCalories').value=activity.calories>0?activity.calories:'';
+  document.getElementById('activityNotes').value=activity.notes||'';const opt=document.getElementById('activityOptional');if(opt)opt.open=Boolean(activity.distance>0||activity.calories>0||activity.notes);
   document.getElementById('activityFormTitle').textContent='Editar atividade';
   document.getElementById('saveActivityBtn').textContent='Salvar alterações';
   document.getElementById('cancelActivityEdit').classList.remove('hidden');
@@ -165,7 +165,7 @@ function renderActivityHistory(){
 }
 
 
-function openActivityActions(id){const activity=db.activities.find(item=>item.id===id);if(!activity)return;const details=[activity.distance!==null&&activity.distance!==undefined?activity.distance+' km':null,activity.calories!==null&&activity.calories!==undefined?activity.calories+' kcal':null,activity.notes||null].filter(Boolean);openActionSheet(activity.type+' · '+activity.date.split('-').reverse().join('/'),(details.length?'<p class="sheetText">'+esc(details.join(' · '))+'</p>':'<p class="sheetText muted">Sem detalhes opcionais.</p>')+sheetAction('Editar atividade','editActivity('+id+')')+'<div class="sheetDivider"></div>'+sheetAction('Excluir atividade','deleteActivity('+id+')',true))}
+function openActivityActions(id){const activity=db.activities.find(item=>item.id===id);if(!activity)return;const details=[activity.distance>0?activity.distance+' km':null,activity.calories>0?activity.calories+' kcal':null,activity.notes||null].filter(Boolean);openActionSheet(activity.type+' · '+activity.date.split('-').reverse().join('/'),(details.length?'<p class="sheetText">'+esc(details.join(' · '))+'</p>':'<p class="sheetText muted">Sem detalhes opcionais.</p>')+sheetAction('Editar atividade','editActivity('+id+')')+'<div class="sheetDivider"></div>'+sheetAction('Excluir atividade','deleteActivity('+id+')',true))}
 
 function openActivityCatalogActions(id){
   const item=db.activityCatalog.find(entry=>String(entry.id)===String(id));
