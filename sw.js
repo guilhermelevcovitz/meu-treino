@@ -1,9 +1,9 @@
 const CACHE_PREFIX = 'meu-treino-';
-const CACHE = 'meu-treino-v158-release';
+const CACHE = 'meu-treino-v159-release';
 const ASSETS = [
   './',
   './index.html',
-  './assets/css/app.css?v=162',
+  './assets/css/app.css?v=163',
   './assets/img/meu-treino-logo.png',
   './assets/img/meu-treino-logo.svg?v=50',
   './assets/js/app.js?v=136',

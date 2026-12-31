@@ -1873,4 +1873,3 @@ dialog.workoutPickerDialog>*:empty{display:none}
 #page-workout.workoutCardMode .workoutFinishEnd .workoutProgress{display:none}
 .exerciseHistoryDialog .historyFilters{margin-top:0}
 .weightRecordsPanel .historyFilters{margin-top:var(--space-block)}
-#page-workout.workoutCardMode .workoutCancelEnd{display:none}
