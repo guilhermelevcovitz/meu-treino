@@ -22,8 +22,8 @@
   --title-height:20px;
   /* Campo de série no Card: alvo, piso e respiro derivam destes tokens. */
   --workout-set-field-height:52px;
-  --workout-set-field-min-height:44px;
-  --workout-set-field-breathing:2px;
+  --workout-set-field-min-height:36px;
+  --workout-set-field-breathing:6px;
   /* Alturas reais do chrome, medidas em runtime (app.js) e usadas pelas
      telas que fecham a página; os valores aqui são só o ponto de partida. */
   --header-height:65px;
@@ -1902,8 +1902,8 @@ button.workoutExerciseHistoryButton{width:36px;height:36px;min-height:36px}
 #page-workout.workoutCardMode .workoutExerciseCard{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:8px var(--pad-card) 6px}
 /* Séries preenchem a área do card: até 4 linhas dividem a altura real;
    a partir de 5 a linha fixa na altura de 4 e só as linhas rolam.
-   O campo fica na opção C: alvo do token, centrado na linha; em linha
-   curta encolhe com ela até o piso, sem forçar rolagem. A divisória é
+   O campo fica na opção C: alvo do token, centrado na linha, com
+   respiro total de 12px; em linha curta encolhe até 36px. A divisória é
    sombra interna para não roubar 1px da altura útil do campo. */
 #page-workout.workoutCardMode .workoutSetsScroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
 #page-workout.workoutCardMode .workoutSetsScroll .setrow{flex:1 0 calc(100%/var(--workout-set-rows,3));min-height:calc(var(--workout-set-field-min-height) + var(--workout-set-field-breathing) * 2);padding:var(--workout-set-field-breathing) 0;border-bottom:0;box-shadow:inset 0 -1px var(--line)}

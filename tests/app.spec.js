@@ -2172,6 +2172,23 @@ test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 
     expect(Math.max(...five.centerDiffs.flat()),'conteúdo de 5 séries centralizado').toBeLessThanOrEqual(1);
     await page.locator('#workoutCardPrev').click();
     await expect(page.locator('#workoutExercises .setrow')).toHaveCount(4);
+    await page.setViewportSize({width:384,height:752});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const deviceFour=await measure();
+    expect(deviceFour.scrollHeight,'4 séries no aparelho no piso da linha '+JSON.stringify(deviceFour)).toBe(192);
+    for(const rowHeight of deviceFour.rowHeights)expect(Math.abs(rowHeight-48),'linha do aparelho em 48px').toBeLessThanOrEqual(1);
+    expect(deviceFour.inputHeights,'4 séries no aparelho campo de 36px').toEqual([36,36,36,36]);
+    await page.locator('#workoutCardPrev').click();
+    await expect(page.locator('#workoutExercises .setrow')).toHaveCount(3);
+    const deviceThree=await measure();
+    for(let i=0;i<3;i++)expect(Math.abs(deviceThree.inputHeights[i]-Math.min(52,deviceThree.rowHeights[i]-12)),'3 séries no aparelho segue clamp(36,linha-12,52) '+JSON.stringify(deviceThree)).toBeLessThanOrEqual(1);
+    await page.locator('#workoutCardNext').click();
+    await page.locator('#workoutCardNext').click();
+    await expect(page.locator('#workoutExercises .setrow')).toHaveCount(5);
+    const deviceFive=await measure();
+    expect(deviceFive.inputHeights,'5 séries no aparelho segue 36px').toEqual([36,36,36,36,36]);
+    await page.locator('#workoutCardPrev').click();
+    await expect(page.locator('#workoutExercises .setrow')).toHaveCount(4);
     await page.setViewportSize({width:412,height:780});
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const shortFour=await measure();
@@ -2179,7 +2196,7 @@ test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 
     expect(Math.min(...shortFour.rowHeights),'linha curta fica entre o piso e o campo cheio').toBeGreaterThanOrEqual(48);
     expect(Math.max(...shortFour.rowHeights),'linha curta fica abaixo de 56px').toBeLessThan(56);
     for(let i=0;i<shortFour.rowHeights.length;i++){
-      expect(Math.abs(shortFour.inputHeights[i]-(shortFour.rowHeights[i]-4)),'campo encolhe com a linha mantendo 2px em cima e embaixo '+JSON.stringify(shortFour)).toBeLessThanOrEqual(1);
+      expect(Math.abs(shortFour.inputHeights[i]-(shortFour.rowHeights[i]-12)),'campo encolhe com a linha mantendo 6px em cima e embaixo '+JSON.stringify(shortFour)).toBeLessThanOrEqual(1);
     }
     expect(Math.max(...shortFour.centerDiffs.flat()),'conteúdo curto centralizado').toBeLessThanOrEqual(1);
     await page.setViewportSize({width:412,height:760});
@@ -2187,7 +2204,7 @@ test('Card preenche séries, fixa altura a partir de cinco e campo dinâmico de 
     const floorFour=await measure();
     expect(floorFour.scrollHeight,'abaixo do piso as séries rolam dentro do card '+JSON.stringify(floorFour)).toBeGreaterThan(floorFour.clientHeight);
     for(const rowHeight of floorFour.rowHeights)expect(Math.abs(rowHeight-48),'linha no piso de 48px').toBeLessThanOrEqual(1);
-    expect(floorFour.inputHeights,'campo no piso de 44px').toEqual([44,44,44,44]);
+    expect(floorFour.inputHeights,'campo no piso de 36px').toEqual([36,36,36,36]);
     expect(Math.max(...floorFour.centerDiffs.flat()),'conteúdo no piso centralizado').toBeLessThanOrEqual(1);
   }
 });
