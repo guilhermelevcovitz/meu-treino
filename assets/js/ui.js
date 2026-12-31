@@ -39,7 +39,7 @@ function openNextAppDialog(){
     field.className='appDialogControl';
     if(!options.multiline)field.type=options.inputType==='password'?'password':'text';
     else field.rows=5;
-    field.autocomplete=options.autocomplete||'off';
+    field.autocomplete=options.autocomplete||'off';if(options.maxLength)field.maxLength=options.maxLength;
     field.value=String(options.value??'');
     field.setAttribute('aria-label',label.textContent);
     if(options.placeholder)field.placeholder=options.placeholder;

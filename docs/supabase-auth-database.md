@@ -107,6 +107,7 @@ A URL de redirecionamento usada pelo app é calculada a partir da página atual.
 - Autenticação, sincronização, histórico do servidor (últimas 20 versões), validação de payload e exclusão de conta já estão em uso.
 - Configurações de Auth no painel (confirmação de e-mail, redirect URLs, rate limits, SMTP) não estão versionadas no repo; conferir no painel antes de abrir cadastro ao público, junto com CAPTCHA.
 - Pendente: aplicar `20261229190000_hardening.sql` no QAS, validar e só depois aplicar em produção.
+- Edge cases 30/12/2026: limites de domínio no cliente/normalizador e migration `20261230210000_edge_case_limits.sql` versionada para o servidor recusar nomes, datas e números absurdos; aplicar no QAS, rodar `node scripts/test-qas.mjs` e só depois aplicar em produção.
 - Nunca testar exclusão de conta em produção; validação só com conta descartável no QAS.
 
 ## Login com Google (código pronto, falta credencial)

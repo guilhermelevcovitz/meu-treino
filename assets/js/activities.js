@@ -14,9 +14,9 @@ function renderActivityCatalogCount(){
   if(counter)counter.textContent=db.activityCatalog.length;
 }
 async function createCatalogActivity(){
-  const n=await appPrompt('Cadastrar atividade',{label:'Nome da atividade',confirmText:'Salvar'});
+  const n=await appPrompt('Cadastrar atividade',{label:'Nome da atividade',confirmText:'Salvar',maxLength:LIMITS.activityName});
   if(n===null)return;
-  const name=n.trim();
+  const name=validNameInput(n,LIMITS.activityName,'O nome da atividade');if(!name)return;if(db.activityCatalog.length>=LIMITS.activityCatalog){toast('Limite de atividades atingido');return}
   if(!name){await appAlert('Nome inválido','O nome da atividade não pode ficar vazio.');return}
   if(db.activityCatalog.some(item=>exerciseKey(item.name)===exerciseKey(name))){toast('Esta atividade já existe no catálogo');return}
   db.activityCatalog.push({id:Date.now(),name,createdAt:new Date().toISOString()});
@@ -26,9 +26,9 @@ async function createCatalogActivity(){
 async function editActivityCatalogItem(id){
   const item=db.activityCatalog.find(entry=>String(entry.id)===String(id));
   if(!item)return;
-  const nextName=await appPrompt('Editar atividade',{label:'Nome da atividade',value:item.name});
+  const nextName=await appPrompt('Editar atividade',{label:'Nome da atividade',value:item.name,maxLength:LIMITS.activityName});
   if(nextName===null)return;
-  const name=nextName.trim();
+  const name=validNameInput(nextName,LIMITS.activityName,'O nome da atividade');if(!name)return;
   if(!name){await appAlert('Nome inválido','O nome da atividade não pode ficar vazio.');return}
   if(db.activityCatalog.some(entry=>String(entry.id)!==String(id)&&exerciseKey(entry.name)===exerciseKey(name))){
     toast('Já existe uma atividade com esse nome');
@@ -87,29 +87,30 @@ function resetActivityForm(){
   document.getElementById('activityCalories').value='';
   document.getElementById('activityNotes').value='';
 }
-function saveActivityData(values,editingId=null){
+async function saveActivityData(values,editingId=null){
   const type=values.type;
   const date=values.date;
-  const duration=Number(values.duration);
   if(!type||!db.activityCatalog.some(item=>exerciseKey(item.name)===exerciseKey(type))){
     toast('Selecione uma atividade do catálogo');
     return false;
   }
-  if(!date){toast('Informe a data');return false}
-  if(!Number.isFinite(duration)||duration<=0){toast('Informe a duração em minutos');return false}
-  const item={
-    id:editingId||Date.now(),
-    type,
-    date,
-    duration,
-    distance:values.distance===''||values.distance===null||values.distance===undefined?null:Number(values.distance),
-    calories:values.calories===''||values.calories===null||values.calories===undefined?null:Number(values.calories),
-    notes:String(values.notes||'').trim()
-  };
+  if(!isValidDateString(date)){toast('Informe uma data válida, sem futuro');return false}
+  if(!await confirmOldDate(date))return false;
+  const duration=validNumber(values.duration,{min:1,max:LIMITS.durationMinutes,integer:true});
+  if(duration===null){toast('Duração de 1 a 1.440 minutos inteiros');return false}
+  const optional=(value,rules)=>value===''||value===null||value===undefined?null:validNumber(value,rules);
+  const distance=optional(values.distance,{min:0,max:LIMITS.distanceKm,decimals:2});
+  const calories=optional(values.calories,{min:0,max:LIMITS.calories,integer:true});
+  if(distance===null&&values.distance!==''&&values.distance!=null){toast('Distância de 0 a 1.000 km');return false}
+  if(calories===null&&values.calories!==''&&values.calories!=null){toast('Calorias de 0 a 20.000');return false}
+  const notes=cleanText(values.notes,{multiline:true});
+  if(textLength(notes)>LIMITS.activityNotes){toast('Observações até 1.000 caracteres');return false}
+  const item={id:editingId||Date.now(),type:db.activityCatalog.find(item=>exerciseKey(item.name)===exerciseKey(type)).name,date,duration,distance,calories,notes};
   if(editingId){
     const index=db.activities.findIndex(activity=>activity.id===editingId);
     if(index>=0)db.activities[index]=item;
   }else{
+    if(db.activities.length>=LIMITS.activities){toast('Limite de atividades registradas atingido');return false}
     db.activities.push(item);
   }
   saveDB();
@@ -117,9 +118,9 @@ function saveActivityData(values,editingId=null){
   renderTrainingDays();
   return true;
 }
-function saveActivity(){
+async function saveActivity(){
   const wasEditing=!!editingActivityId;
-  const saved=saveActivityData({
+  const saved=await saveActivityData({
     type:document.getElementById('activityType').value,
     date:document.getElementById('activityDate').value,
     duration:document.getElementById('activityDuration').value,
